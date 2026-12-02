@@ -1,0 +1,158 @@
+# Decisions and sources
+
+Design approved by the user on 2026-12-02.
+
+## Decided by the user
+
+- MVP first.
+- Internal tool for one company now, ready for many companies later (`org_id` on every table).
+- The Super Admin creates workspaces and workspace admins. Workspace admins create users and projects, and assign users to projects.
+- Next.js and Postgres.
+- In-app bell notifications only.
+- Work items first (changed on 2026-12-02):
+  - Every activity must exist as a work item before it can be planned. The daily plan only picks work items.
+  - A work item has a type, a description and an estimate.
+  - Types are fixed: Task, Bug, Feature, Improvement, Research, Support.
+  - The estimate is in working days, in 0.5 steps.
+  - There is no time tracking.
+  - Days worked are the days the item appeared in anyone's plan. Going past the estimate flags the item, and the next EOD update on it asks for a reason and a new estimate, recorded in the item.
+  - Routine work (meetings, reviews) is not tracked in the plan.
+  - Work items are a flat list, with no parent and child items in the MVP.
+- Tags on work items (added on 2026-12-02): free-form and shared per workspace. Typing a new name creates the tag. WS admins manage tags in settings.
+- The scheduled check runs every 2 hours (changed on 2026-12-02 from every 5 minutes). Scheduled alerts can arrive up to 2 hours after a due time.
+- A 30-day member summary on the project board (added on 2026-12-02).
+- A separate Project Lead role in each project receives the alerts.
+- Cutoff times are set per workspace.
+- Unfinished work is suggested the next morning, and the member picks.
+- Email and password login.
+- Leave and holidays are supported.
+- **Pilot hosting: stay on free tiers** (decided on 2026-12-02). The pilot runs on Vercel Hobby with Neon Free. The user accepts that Vercel Hobby is non-commercial only and can be suspended without notice, and that company work data is stored on Neon. The code stays portable, so a move to Vercel Pro or a company server stays possible.
+- **Repository and CI: GitHub with GitHub Actions** (decided on 2026-12-02). CI runs lint, typecheck and tests on every push and pull request.
+- **Who did what on which date: the project board is enough** (decided on 2026-12-02). Leads and WS admins use the board's Day tab with a date and a member filter. No new view.
+- **Ten implementation sprints** (decided on 2026-12-02), each with implementation, tests and a manual test script. See [sprints](../sprints/README.md).
+- Scheduled checks use a tick function.
+- Project name: Dinacharya.
+- Docs split into architecture and features, one folder per feature.
+
+## Agent's calls
+
+- Yesterday's EOD section and day lock.
+- Tasks with no EOD count as `not_done`.
+- Blockers stay open across days.
+- `/today` groups projects by workspace.
+- Any project member can change work item status and assignee.
+- Leads and workspace admins can record leave for others.
+- Limit on who workspace admins can reset or deactivate.
+- Better Auth for login.
+- Drizzle 0.45 stable, not the v1 release candidate.
+- shadcn/ui components.
+- Bell polling every 30 seconds.
+- Members can read teammates' plans.
+- Edit windows for plan and EOD.
+- "No work today" option.
+- Alerts go to workspace admins when a project has no lead.
+- Default timezone Asia/Kolkata.
+- Minimum password length 10.
+- Project path `~/code/dev/dinacharya`.
+
+Added while splitting the docs into features (agent's calls):
+- Name fields (user, workspace, project, holiday) are 1-100 characters.
+- Blocker description is 1-1 000 characters.
+- Change password is also reachable from the user menu.
+- A "Generate" button for temporary passwords, which are shown to the admin once.
+- A password reset revokes the user's open sessions.
+- The app header has a workspace and project switcher, the bell and a user menu.
+- Archived projects are hidden from `/today` and skipped by checks; their boards and work items stay readable.
+- The comment author, leads and admins can delete a comment.
+- A work item keeps its assignee when that person leaves the project.
+- The bell endpoint returns the latest 20 notifications.
+
+Added with the "work items first" change (agent's calls):
+- "+ New work item" on `/today` opens the same create form as a pop-up. The item is still created before it is planned, and it is assigned to its creator.
+- Planning an unassigned item assigns it to the planner. The first planning moves the item to `in_progress`.
+- Members can plan only items assigned to them or unassigned.
+- Over estimate means days worked > the estimate rounded up, because days worked are whole days.
+- A new estimate must be greater than days worked. Marking the item complete at the same EOD needs only the reason.
+- Overrun and re-estimate notes cannot be deleted.
+- An item with any plan entry cannot be deleted, only cancelled.
+- Blockers attach to the work item, not to one day's entry.
+- Going over estimate is shown in the EOD digest and on the board, with no instant alert.
+
+Added with tags (agent's calls):
+- Any project member can add or remove tags on a work item.
+- Tag name: 1-30 characters; letters, digits, spaces, `-` and `_`. A case-insensitive match reuses the existing tag.
+- At most 10 tags per work item.
+- 8 preset colours; a new tag gets a default colour.
+- Unused tags stay until an admin deletes them.
+- No notifications for tag changes.
+- A tag filter shows items that have any of the selected tags.
+
+Added with the 2-hour check and the member summary (agent's calls):
+- The check runs at minute 15 of every odd hour, Asia/Kolkata time, so default due times get alerts at 11:15 and 19:15.
+- Each run also catches up the previous working day, so a late EOD-due never loses its digest. No `plan_reminder` is sent for a past day.
+- The summary covers a fixed range of the last 30 calendar days.
+- A member sees only their own summary row. Leads and admins see every row.
+- `work_items.completed_at` is set on `done` and cleared on reopen.
+
+Added with the readiness review on 2026-12-02 (agent's calls):
+- **Build order:** phase 1 creates the whole database schema. Users and workspaces are built together in phase 2. The user starts each phase and accepts it.
+- **One delete rule:** a work item can be deleted only if no `plan_entries` row points to it.
+- **Status `open` means not started.** Reopening or un-cancelling an item sets `in_progress` if it has plan entries, otherwise `open`.
+- **"Missing EOD" has one meaning:** a submitted plan with no EOD update after EOD-due. Members with no plan are listed separately.
+- **Common columns:** the `org_id` rule covers app tables. Better Auth tables keep their own shape, plus `user.org_id`. `work_item_tags` and `check_runs` have no `updated_at`.
+- **Leads are participants:** they post plans and EOD updates and are checked like members.
+- **Workspace slug:** used in `/w/[ws]`; lower-case letters, digits and `-`, 2-40 characters, unique per organisation; filled from the name and editable at creation; fixed afterwards so stored links stay valid. Project keys are fixed after creation for the same reason.
+- **Membership history:** `joined_at` and `removed_at` on workspace and project memberships. Removal is soft. Adding the person again starts a new period. The board also shows a member on any date they have a plan.
+- **EOD storage:** `plan_entries.item_completed`. An overrun note has no new estimate when the item was completed. Days worked count only submitted plans. "No work today" is never late.
+- **Day lock is calculated when read.** Nothing is written when a day locks. Notifications show the state at send time and are not re-sent. A submitted EOD for yesterday stays editable until plan-due.
+- **New actions:** reactivate a user, rename and un-archive a project, un-cancel a work item, demote or remove a WS admin (Super Admin), remove a plain user from a workspace (WS admin), and remove leave.
+- **Super Admin navigation:** the switcher lists every workspace for the Super Admin, and `/admin` workspace rows link to their settings.
+- **Configuration:** `pnpm db:seed` (idempotent) replaces seeding on first start. Seed-only variables are not stored in Vercel. App variables are set for Production only.
+- **Board parameters:** `?date=YYYY-MM-DD&member=<userId>`. A member's open blockers are blockers on items assigned to them. `blockers.raised_on` is the workspace-local date.
+- **Smaller rules:** no empty digest or empty `plan_missing`; a re-estimate cannot go below days worked; after creation the estimate changes only through Re-estimate or the overrun prompt; the summary counts today only after EOD-due; logs go to the host's runtime logs only; pnpm is the package manager.
+- **Cron for the pilot:** a GitHub Actions scheduled workflow (`45 1-23/2 * * *` UTC) calls the tick URL, with `CRON_SECRET` as an Actions secret. The repository stays private, because GitHub disables schedules in inactive public repositories. Fallback: cron-job.org.
+- **Leave removal:** users remove their own future leave. Leads and admins can remove any leave they can record, including past leave, to fix mistakes.
+- **Workspace admins** cannot be removed from a workspace by a WS admin. The Super Admin demotes or removes them.
+
+## Considered, not taken (2026-12-02 review)
+
+The user did not take these. The reasons are kept for a later look.
+- **Email alerts** for the plan reminder, EOD digest and blockers, plus password reset by email. Without them, reminders reach only people who already open the app, and leads see digests only when they log in.
+- **Tick heartbeat:** a warning on `/admin` when scheduled checks stop. Without it, a stopped cron service fails silently. A failed GitHub Actions run shows as failed in GitHub, which covers part of this.
+- **"Daily updates expected" flag per project membership.** Without it, members in several projects must post for each one every day, or leads get "missing" alerts.
+- **Super Admin recovery and backups:** 2 or more Super Admins, a reset through server settings, and a backup and restore decision before real use.
+- **Phone-friendly layout** as a stated requirement.
+- **Change history:** an activity log on work items and an "edited after digest" marker on EOD updates.
+- **Employee timeline:** one page per member listing what they did across dates and projects. The board's member filter covers one project at a time.
+- **Workspace day view:** one page per workspace and date covering every project. Leads and admins open each project's board instead.
+
+## Superseded
+
+Replaced by "work items first" on 2026-12-02:
+- Free-text daily tasks with an optional link to an issue.
+- The separate Issues module, with types bug, task and question. It is now Work items.
+- Per-task daily priority and time estimate in minutes. Priority and estimate now live on the work item.
+- Carry-over by copying tasks (`carried_from_task_id`, `carry_count`) and the "carried 3+ days" digest line. These are replaced by open work items, days worked and over-estimate items.
+
+Replaced by the readiness review on 2026-12-02:
+- "Build on Vercel Hobby, and decide production hosting before real use." Replaced by the pilot-on-free-tiers decision.
+- Seeding the organisation and Super Admin on the app's first start. Replaced by `pnpm db:seed`.
+- An external free cron service as the default trigger. Replaced by a GitHub Actions scheduled workflow, with cron-job.org as the fallback.
+- Separate build phases for "auth and admin" and "workspaces and projects". Merged into one phase.
+- The 8 build phases. Replaced by the 10 sprints on 2026-12-02.
+
+## Rejected options
+
+- **Full build in one go:** higher risk of building parts nobody uses. MVP first instead.
+- **Existing tools** (Geekbot, Standuply or Status Hero for standups, plus Jira or Linear for issues): no custom workspace -> project structure.
+- **pg-boss worker and BullMQ with Redis:** both need a long-running process, which rules out Vercel.
+
+## Sources (checked 2026-12-02)
+
+- Drizzle v1 is still a release candidate: https://orm.drizzle.team/docs/upgrade-v1
+- Better Auth releases (stable 1.6.x): https://better-auth.com/changelogs
+- pg-boss (rejected) needs Node >= 22.12: https://github.com/timgit/pg-boss/releases
+- Vercel Hobby cron limits (once per day, ±59 minutes): https://vercel.com/docs/cron-jobs/usage-and-pricing
+- Vercel Hobby is non-commercial only: https://vercel.com/docs/limits/fair-use-guidelines and https://vercel.com/terms
+- Neon Free limits (1 GB storage, 100 CU-hours per project per month): https://neon.com/docs/introduction/plans
+- GitHub Actions `schedule` event (delays under load, 60-day disable in public repositories): https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows

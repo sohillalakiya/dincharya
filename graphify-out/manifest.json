@@ -1,0 +1,236 @@
+{
+  ".claude/settings.json": {
+    "mtime": 1796234652.2346277,
+    "seen": 1796234672.1679277,
+    "ast_hash": "ccb097495da049cba637587d6e9571dc",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1796234652.2340784,
+    "seen": 1796234672.1679513,
+    "ast_hash": "dfe5fa7939121e96d61b54077cc9ab84",
+    "semantic_hash": ""
+  },
+  "docs/README.md": {
+    "mtime": 1796233647.3694522,
+    "seen": 1796234672.167962,
+    "ast_hash": "3f810501db839f9849eba6b6a62282b2",
+    "semantic_hash": ""
+  },
+  "docs/architecture/auth-permissions.md": {
+    "mtime": 1796232452.880137,
+    "seen": 1796234672.1679683,
+    "ast_hash": "ce98bbe588e4c88c774306cb4126f147",
+    "semantic_hash": ""
+  },
+  "docs/architecture/configuration.md": {
+    "mtime": 1796233647.370107,
+    "seen": 1796234672.1679733,
+    "ast_hash": "fb5bfd43413a5ec9a45d5be3848bfb53",
+    "semantic_hash": ""
+  },
+  "docs/architecture/data-model.md": {
+    "mtime": 1796232438.4741611,
+    "seen": 1796234672.167978,
+    "ast_hash": "0cdcce2f4cdd48f2839be72ab33dc419",
+    "semantic_hash": ""
+  },
+  "docs/architecture/decisions.md": {
+    "mtime": 1796233647.3705716,
+    "seen": 1796234672.1679828,
+    "ast_hash": "0659b447d74c15086f5121eed7d903ab",
+    "semantic_hash": ""
+  },
+  "docs/architecture/error-handling.md": {
+    "mtime": 1796232501.6770554,
+    "seen": 1796234672.1679878,
+    "ast_hash": "d3351b95189ec48a646b96fdd171eca7",
+    "semantic_hash": ""
+  },
+  "docs/architecture/overview.md": {
+    "mtime": 1796232472.2221048,
+    "seen": 1796234672.167992,
+    "ast_hash": "79d2277b1b0b97ab3127a5b30008d9bf",
+    "semantic_hash": ""
+  },
+  "docs/architecture/scheduler.md": {
+    "mtime": 1796232501.6750555,
+    "seen": 1796234672.167997,
+    "ast_hash": "43d66112c670d12b87c0a26a423ca612",
+    "semantic_hash": ""
+  },
+  "docs/architecture/testing.md": {
+    "mtime": 1796232501.6790555,
+    "seen": 1796234672.1680012,
+    "ast_hash": "fdf51ec0ff29f8e848c896d231152bdc",
+    "semantic_hash": ""
+  },
+  "docs/features/README.md": {
+    "mtime": 1796233647.3697722,
+    "seen": 1796234672.168006,
+    "ast_hash": "b548983b783a73fb5c05d8b31024eceb",
+    "semantic_hash": ""
+  },
+  "docs/features/blockers/functionality.md": {
+    "mtime": 1796232685.9727488,
+    "seen": 1796234672.1680105,
+    "ast_hash": "cdee9690a22e0f7dfbc818a2328bfd82",
+    "semantic_hash": ""
+  },
+  "docs/features/blockers/screens.md": {
+    "mtime": 1796213139.9763453,
+    "seen": 1796234672.1680162,
+    "ast_hash": "9349b84a00d308833325fabf3db615ff",
+    "semantic_hash": ""
+  },
+  "docs/features/daily-plan-and-eod/functionality.md": {
+    "mtime": 1796232721.39869,
+    "seen": 1796234672.1680222,
+    "ast_hash": "074cb9d1b2370590384145dc427c43cf",
+    "semantic_hash": ""
+  },
+  "docs/features/daily-plan-and-eod/screens.md": {
+    "mtime": 1796232640.586824,
+    "seen": 1796234672.168028,
+    "ast_hash": "83b0cc7c5529b5997f91e57de3e7df47",
+    "semantic_hash": ""
+  },
+  "docs/features/leave-and-holidays/functionality.md": {
+    "mtime": 1796232698.1507285,
+    "seen": 1796234672.1680343,
+    "ast_hash": "b3e6033a0ec160bd627ebea569331552",
+    "semantic_hash": ""
+  },
+  "docs/features/leave-and-holidays/screens.md": {
+    "mtime": 1796232698.1527286,
+    "seen": 1796234672.16804,
+    "ast_hash": "ab28e5a478ee873855a01aaef457f28e",
+    "semantic_hash": ""
+  },
+  "docs/features/notifications/functionality.md": {
+    "mtime": 1796232685.9697487,
+    "seen": 1796234672.168045,
+    "ast_hash": "570f01838b995a70e2d9795e0561f6cd",
+    "semantic_hash": ""
+  },
+  "docs/features/notifications/screens.md": {
+    "mtime": 1796232685.9717488,
+    "seen": 1796234672.1680496,
+    "ast_hash": "5a7dabdef8f2d80806382db5a3a29a13",
+    "semantic_hash": ""
+  },
+  "docs/features/project-board/functionality.md": {
+    "mtime": 1796232665.1217833,
+    "seen": 1796234672.168055,
+    "ast_hash": "215ce72360bf4ce998f962a351e8dba8",
+    "semantic_hash": ""
+  },
+  "docs/features/project-board/screens.md": {
+    "mtime": 1796232665.1237833,
+    "seen": 1796234672.1680598,
+    "ast_hash": "e4bb6f19889b2f2b0023d7d7fd1d06f7",
+    "semantic_hash": ""
+  },
+  "docs/features/users-and-auth/functionality.md": {
+    "mtime": 1796232555.1249661,
+    "seen": 1796234672.1680682,
+    "ast_hash": "6fb598cdddbb4acb1addf1db956d5728",
+    "semantic_hash": ""
+  },
+  "docs/features/users-and-auth/screens.md": {
+    "mtime": 1796232555.1279662,
+    "seen": 1796234672.168075,
+    "ast_hash": "4df91901f0af1df7cb177c4db4c4426c",
+    "semantic_hash": ""
+  },
+  "docs/features/work-items/functionality.md": {
+    "mtime": 1796232614.5408673,
+    "seen": 1796234672.1680799,
+    "ast_hash": "79a2940a25cac3b4c556eefe7600e056",
+    "semantic_hash": ""
+  },
+  "docs/features/work-items/screens.md": {
+    "mtime": 1796232614.5428674,
+    "seen": 1796234672.168085,
+    "ast_hash": "f6da57f8bf993d2ef177fda7e9ed13ef",
+    "semantic_hash": ""
+  },
+  "docs/features/workspaces-and-projects/functionality.md": {
+    "mtime": 1796232579.334926,
+    "seen": 1796234672.1680899,
+    "ast_hash": "ad73d788071efc2b2d7ad4d61468ba7c",
+    "semantic_hash": ""
+  },
+  "docs/features/workspaces-and-projects/screens.md": {
+    "mtime": 1796232579.336926,
+    "seen": 1796234672.1680946,
+    "ast_hash": "3addb554823fb38b8b779abbd4ca03a8",
+    "semantic_hash": ""
+  },
+  "docs/sprints/README.md": {
+    "mtime": 1796233363.0820162,
+    "seen": 1796234672.1680996,
+    "ast_hash": "bd26137c046e3c7345e49a47cd76cd3a",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-01-foundation.md": {
+    "mtime": 1796233269.5639057,
+    "seen": 1796234672.168104,
+    "ast_hash": "a204d1077e334f805bc5b8f07d5f9026",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-02-login-and-super-admin.md": {
+    "mtime": 1796233323.9882956,
+    "seen": 1796234672.168108,
+    "ast_hash": "aa7d63153a9ec4f7322ccfab37748fc2",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-03-workspace-settings.md": {
+    "mtime": 1796233363.078985,
+    "seen": 1796234672.1681128,
+    "ast_hash": "d4abf2c8ecb6190d49753742201e3924",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-04-work-items-and-tags.md": {
+    "mtime": 1796233413.412889,
+    "seen": 1796234672.168117,
+    "ast_hash": "41e377d3eb9075fbc618dca50e5ea43f",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-05-daily-plan.md": {
+    "mtime": 1796233447.3547642,
+    "seen": 1796234672.1681213,
+    "ast_hash": "07699fdf7f1b1061a30bda4033d0f89b",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-06-eod-and-blockers.md": {
+    "mtime": 1796233495.2136207,
+    "seen": 1796234672.168126,
+    "ast_hash": "37010ebe998d047401ed3829298ef07d",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-07-project-board.md": {
+    "mtime": 1796233533.2391858,
+    "seen": 1796234672.1681306,
+    "ast_hash": "1464d6073ab624b073d6e111f52e912c",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-08-leave-and-holidays.md": {
+    "mtime": 1796233554.921288,
+    "seen": 1796234672.1681347,
+    "ast_hash": "f502588a29d081e909ae494374eafc16",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-09-scheduler-and-bell.md": {
+    "mtime": 1796233599.0704482,
+    "seen": 1796234672.1681395,
+    "ast_hash": "59879eaf1940dff39f7039ee285d0a4f",
+    "semantic_hash": ""
+  },
+  "docs/sprints/sprint-10-pilot-deploy.md": {
+    "mtime": 1796233647.3673928,
+    "seen": 1796234672.1681435,
+    "ast_hash": "85d95451ab46b7200f16c870fd54400a",
+    "semantic_hash": ""
+  }
+}

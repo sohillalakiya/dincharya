@@ -1,0 +1,101 @@
+# Sprint 10: Pilot deploy
+
+**Goal:** the app runs on Vercel Hobby with Neon Free, the GitHub Actions workflow calls the tick every 2 hours, and the pilot team can log in.
+**Depends on:** sprint 9.
+**Design:** [configuration.md](../architecture/configuration.md), [overview.md](../architecture/overview.md#constraints), [decisions.md](../architecture/decisions.md#decided-by-the-user).
+
+Several steps need the owner's accounts and secrets (GitHub, Vercel, Neon). They are marked **owner**. The agent prepares everything else and guides those steps.
+
+## Coverage (deploy checks)
+
+| Check | Source |
+|---|---|
+| `POST https://<app>/api/cron/tick` with the secret returns a JSON summary; without it returns 401 | [testing.md](../architecture/testing.md#build-verification-future-work) |
+| A manual run of `tick.yml` succeeds and its log shows the JSON summary | [configuration.md](../architecture/configuration.md#pilot-deploy) |
+| The seed ran once on Neon: one organisation, one Super Admin | [configuration.md](../architecture/configuration.md#pnpm-dbseed-rules) |
+| The production smoke test passes against the live URL | this sprint |
+| Preview deployments cannot reach the pilot database | [configuration.md](../architecture/configuration.md#environment-variables) |
+
+## Review focus
+
+- `BETTER_AUTH_URL` must be the exact production URL, or login cookies and redirects fail.
+- Seed-only variables must not be stored in Vercel.
+- The tick workflow must fail visibly (red run) on a 401 or 500, not pass silently.
+- `pnpm db:seed:demo` must never run against Neon: the script refuses when `DATABASE_URL` does not point to `localhost` (agent's call).
+- Neon's pooled connection string may not work for migrations; use the direct string for `pnpm db:migrate` if it fails.
+
+## Tasks
+
+### Task 10.1: Tick workflow
+
+**Files:** `.github/workflows/tick.yml`
+- `on: schedule: - cron: '45 1-23/2 * * *'` and `workflow_dispatch`.
+- One step: `curl -fsS -X POST -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" "${{ secrets.TICK_URL }}"`, with a 60-second timeout.
+- **Check:** `actionlint` (or the GitHub workflow editor) reports no errors.
+- **Commit:** `ci: add scheduled tick workflow`
+
+### Task 10.2: Production guards
+
+**Files:** `scripts/seed-demo.ts` (extend), `next.config.ts`, `tests/unit/seed-guard.test.ts`, `tests/e2e/smoke-prod.spec.ts`, `playwright.prod.config.ts`
+**Produces:** `assertLocalDatabase(url: string): void` (throws unless the host is `localhost` or `127.0.0.1`)
+
+- `next.config.ts`: `poweredByHeader: false`.
+- `smoke-prod.spec.ts` runs against `BASE_URL` with no login: `/login` loads; a wrong login shows the generic message; `POST /api/cron/tick` with no header returns 401; `/api/notifications` with no session returns 401.
+- Add a script `test:smoke` that runs it with `playwright.prod.config.ts`.
+- **Tests:** unit: `assertLocalDatabase('postgres://u:p@localhost:5432/x')` passes; a `neon.tech` host throws "Demo seed runs only on a local database".
+- **Commit:** `chore: add production guards and smoke test`
+
+### Task 10.3: Neon and Vercel (owner, guided)
+
+1. **Owner:** create a Neon Free project in the region nearest the team; copy the connection strings.
+2. **Owner:** import the GitHub repository into Vercel Hobby; set the Vercel function region nearest the Neon region.
+3. **Owner:** in Vercel, set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` (the production URL) and `CRON_SECRET` for **Production only**. Turn off preview deployments for the pilot, or leave previews without database variables.
+4. **Owner:** from a local shell, with `DATABASE_URL` set to Neon, run `pnpm db:migrate`. Then run `ORG_NAME=... SUPERADMIN_EMAIL=... SUPERADMIN_PASSWORD=... pnpm db:seed`. Expected: `{ orgCreated: true, superAdminCreated: true }`. Run the seed again. Expected: both false.
+5. Deploy `main`. Expected: the build passes and `/login` loads at the production URL.
+
+### Task 10.4: Tick on GitHub (owner, guided)
+
+1. **Owner:** in the GitHub repository, add Actions secrets `CRON_SECRET` (same value as Vercel) and `TICK_URL` (`https://<app>/api/cron/tick`).
+2. Run **tick** from the Actions tab (**Run workflow**). Expected: a green run whose log shows the JSON summary.
+3. Temporarily set a wrong `CRON_SECRET` secret and run it again. Expected: a red run (401). Put the right value back.
+4. Check the next scheduled run in the Actions tab within about 2 hours. Expected: a green run at about minute 45 UTC.
+
+### Task 10.5: Operations note
+
+**Files:** `docs/operations.md`
+- How to: rotate `CRON_SECRET` (Vercel and GitHub together); re-enable a disabled workflow; run a migration before a deploy; read Vercel runtime logs; reset a Super Admin password (another Super Admin, or `setUserPassword` from a local script); what to do if Vercel suspends the Hobby project (move to Vercel Pro or a company server; the code is portable).
+- **Commit:** `docs: add operations note for the pilot`
+
+### Task 10.6: Pilot set-up (owner, guided)
+
+1. Log in as the Super Admin and change the temporary password.
+2. Create the pilot workspace with its slug, timezone, working days and due times.
+3. Add holidays, workspace admins, projects, leads and members.
+4. Each pilot member logs in and changes their temporary password.
+
+## Test plan
+
+| What | Command or place | Expected |
+|---|---|---|
+| All earlier tests | `pnpm lint && pnpm typecheck && pnpm test && pnpm test:e2e` | pass |
+| Production smoke | `BASE_URL=https://<app> pnpm test:smoke` | pass |
+| Tick with secret | `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<app>/api/cron/tick` | JSON summary |
+| Tick without secret | `curl -i -X POST https://<app>/api/cron/tick` | `401` |
+| Scheduled tick | GitHub Actions tab | green runs every 2 hours |
+
+## Manual test script (on the live app)
+
+1. Open the production URL. Expected: `/login`.
+2. Log in as the Super Admin, change the password. Expected: `/today`.
+3. Create a test workspace "Pilot Check" (`pilot-check`) with plan-due and EOD-due a few minutes in the past, a project `CHK`, and two test users.
+4. As test user 1, create a work item and submit a plan. As test user 2, do nothing.
+5. Run the **tick** workflow by hand. Expected: green run.
+6. As the lead, open the bell. Expected: `plan_missing` for user 2 and a digest with user 1 under "Missing EOD".
+7. Open the board for today. Expected: both users with the right states.
+8. Archive `CHK` and deactivate the two test users. The "Pilot Check" workspace stays, because the MVP has no workspace delete.
+
+## Done when
+
+- [ ] Every deploy check in the coverage table passes.
+- [ ] The pilot workspace is set up and the first scheduled tick ran green.
+- [ ] The owner accepts the pilot launch.

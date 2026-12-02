@@ -1,0 +1,150 @@
+# Work items: functionality
+
+Screens: [screens.md](screens.md). Tables: `work_items`, `work_item_notes` in [data-model.md](../../architecture/data-model.md).
+
+## Work items first
+
+Every activity in a daily plan must be a work item. The work item is created first, with a type, a description and an estimate, and only then can it be planned. See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md).
+
+Routine work that never finishes (meetings, code reviews, helping teammates) is not tracked in the plan.
+
+## Work items
+
+- Work items belong to one project. The list is flat: no parent or child items in the MVP.
+- **Types (fixed):** Task, Bug, Feature, Improvement, Research, Support.
+- **Numbering:** each project counts up on its own (`WEB-1`, `WEB-2`). The number comes from `projects.next_item_number`, updated with `UPDATE ... RETURNING` inside the create transaction, so concurrent creates get unique numbers with no gaps.
+- **Statuses:**
+  - `open`: not started. The item has no plan entries.
+  - `in_progress`: set automatically the first time the item is planned. A project member can also set it by hand.
+  - `done`: set by the "work item complete" toggle at EOD, or by a status change. Setting `done` records `completed_at`.
+  - `cancelled`: will not be done.
+
+  Done and cancelled items cannot be planned.
+- **Reopen and un-cancel:** reopening a `done` item, or un-cancelling a `cancelled` item, sets `in_progress` if the item has any plan entries, otherwise `open`. Reopening clears `completed_at`. An item with plan entries never goes back to `open` (agent's call).
+- **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen starts unassigned (agent's call).
+
+## Tags
+
+- Tags are free-form labels (for example `frontend` or `client-x`) used to group and filter work items.
+- **Scope:** a tag belongs to a workspace and is shared by every project in it. Tags from another workspace are never offered.
+- **Creating:** typing a new name on a work item creates the tag and attaches it. There is no separate create step.
+- **No duplicates:** names are compared without letter case. Typing `Frontend` when `frontend` exists reuses the existing tag.
+- **Limits:** a name is 1-30 characters, trimmed, using letters, digits, spaces, `-` and `_`. A work item has at most 10 tags (agent's calls).
+- **Colour:** each tag has one of 8 preset colours. A new tag gets a default colour, which an admin can change (agent's call).
+- **Managing:** WS admins and the Super Admin can rename, recolour and delete tags in the settings Tags tab. Renaming to a name that is already used gives `CONFLICT`. Deleting a tag removes it from every work item.
+- **Unused tags** stay until an admin deletes them (agent's call).
+- **Filter:** picking several tags shows items that have any of them (agent's call).
+- Tag changes send no notifications.
+
+## Estimate and days worked
+
+- The estimate is in working days, from 0.5 to 60, in 0.5 steps. It is required at creation.
+- After creation, the estimate changes only through **Re-estimate** or the EOD overrun prompt. The edit form does not show it (agent's call).
+- `original_estimate_days` is set at creation and never changes. `estimate_days` is the current estimate.
+- **Days worked:** the number of distinct dates on which the item appeared in anyone's submitted daily plan. It is calculated from `plan_entries`, not typed in. There is no time tracking.
+- **Over estimate:** when days worked is greater than the current estimate rounded up to a whole day. Days worked count whole days, so an item estimated at 0.5 days is flagged on its second planned day (agent's call).
+
+## Overrun
+
+- An over-estimate item shows an "over estimate" badge on the list, the detail page, `/today` and the board.
+- The next EOD entry on that item requires:
+  - an **overrun reason**, and
+  - a **new estimate** greater than days worked, unless the entry also marks the item complete. In that case only the reason is required.
+- The reason is saved as an `overrun` note with the old estimate and the new one. When the item was marked complete, the note has no new estimate. The original estimate is kept.
+- The flag clears when the new estimate covers days worked, and comes back if work runs past it again.
+- Leads see over-estimate items in the EOD digest and on the board. See [notifications](../notifications/functionality.md).
+
+## Re-estimate
+
+- The assignee, the reporter, project leads, workspace admins and the Super Admin can change the estimate at any time.
+- The new estimate cannot be below days worked (agent's call).
+- A re-estimate needs a reason and is saved as a `re_estimate` note with the old and new estimate.
+
+## Notes
+
+- **Kinds:**
+  - `comment`: added by hand.
+  - `progress`: added by hand.
+  - `overrun`: added by the EOD overrun prompt.
+  - `re_estimate`: added by the re-estimate action.
+- Any project member can add comment and progress notes.
+- Only comment and progress notes can be deleted, by their author, project leads, workspace admins or the Super Admin. Overrun and re-estimate notes are permanent history (agent's call).
+
+## Who can do what
+
+| Action | Who |
+|---|---|
+| Create work item, add comment or progress note | any project member, plus leads, WS admins and Super Admin |
+| Change status (in progress, done, reopen) or assignee, including self-assign | any project member |
+| Edit title, description, type, priority; cancel or un-cancel | the reporter, project leads, WS admins, Super Admin |
+| Re-estimate | the assignee, the reporter, project leads, WS admins, Super Admin |
+| Delete (only if it has no plan entries) | the reporter, project leads, WS admins, Super Admin |
+| Add or remove tags on an item (creating new tags by name) | any project member |
+| Rename, recolour or delete workspace tags | WS admins, Super Admin |
+
+Full matrix: [auth-permissions.md](../../architecture/auth-permissions.md).
+
+## Delete and cancel
+
+- An item can be deleted only if no plan entry points to it. Deleting sets `deleted_at`: the item leaves the list but stays in the database.
+- An item with plan entries cannot be deleted (`CONFLICT`). It can be cancelled instead, which keeps its daily log (agent's call).
+- A cancelled item can be un-cancelled. See [Reopen and un-cancel](#work-items).
+
+## Notifications
+
+- `work_item_assigned` goes to the new assignee.
+- `work_item_noted` goes to the reporter and the assignee, not the note author.
+
+See [notifications](../notifications/functionality.md).
+
+## Inputs
+
+| Input | Type | Required | Constraints | Default |
+|---|---|---|---|---|
+| item.type | enum | yes | task, bug, feature, improvement, research, support | none |
+| item.title | string | yes | 1-200 chars, trimmed | none |
+| item.description | string | yes | 1-10 000 chars | none |
+| item.estimate_days | number | yes, at creation only | 0.5-60, step 0.5 | none |
+| item.priority | enum | yes | high, medium, low | medium |
+| item.assignee_id | uuid | no | a member of the project | creator (from `/today`) or null |
+| re_estimate.new_estimate_days | number | yes | 0.5-60, step 0.5, not below days worked | none |
+| re_estimate.reason | string | yes | 1-1 000 chars | none |
+| note.body | string | yes | 1-5 000 chars | none |
+| item.tags | string[] | no | at most 10; each 1-30 chars, letters, digits, spaces, `-`, `_` | empty |
+| tag.color | enum | yes | one of 8 preset colours | default colour |
+
+## Edge cases
+
+| Case | Expected behaviour |
+|---|---|
+| Two people create items at the same moment | Each gets its own number; no gaps or duplicates |
+| Item over estimate and completed in the same EOD | Reason required; no new estimate |
+| Item cancelled while planned today | The plan entry stays; EOD for it is still allowed (agent's call) |
+| Item reassigned after it was planned today | Today's entry stays with the member who planned it |
+| Assignee removed from the project | Item keeps the assignee until someone changes it (agent's call) |
+| Delete an item that has plan entries | `CONFLICT`; cancel instead |
+| Re-estimate below days worked | `VALIDATION` |
+| Estimate sent in the edit form after creation | Ignored; only Re-estimate changes it |
+| Done item with plan entries reopened | Becomes `in_progress`, `completed_at` cleared |
+| Cancelled item with no plan entries un-cancelled | Becomes `open` |
+| Tag typed in a different case from an existing tag | Existing tag is reused |
+| Tag renamed to a name that already exists | `CONFLICT` |
+| 11th tag added to one item | `VALIDATION` |
+| Tag deleted while a list filter uses it | The filter drops that tag |
+| Tag id from another workspace sent to an item | `NOT_FOUND` |
+
+## Acceptance criteria
+
+- [ ] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
+- [ ] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
+- [ ] A member can delete their own item that has no plan entries but not another member's, and a lead can delete any item that has no plan entries. Deleting an item that has plan entries fails with `CONFLICT`, and cancelling it works. Deleted items leave the list but stay in the database.
+- [ ] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
+- [ ] A user cannot open another project's work item by URL (`NOT_FOUND`).
+- [ ] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
+- [ ] Adding an 11th tag to one work item fails with `VALIDATION`.
+- [ ] Filtering the work item list by a tag shows only items that have that tag.
+- [ ] A tag created in project A is offered in project B of the same workspace, and is never offered in another workspace.
+- [ ] Only a WS admin or the Super Admin can rename or delete a tag (others get `NOT_FOUND`). Deleting a tag removes it from every work item.
+- [ ] Reopening a done item that has plan entries sets `in_progress` and clears `completed_at`. Un-cancelling a cancelled item with no plan entries sets `open`.
+- [ ] A re-estimate below days worked fails with `VALIDATION`.
+- [ ] Days worked count only dates whose day plan was submitted.

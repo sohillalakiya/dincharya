@@ -1,0 +1,80 @@
+# Users and auth: functionality
+
+Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../architecture/auth-permissions.md).
+
+## Super Admin seed
+
+- `pnpm db:seed` creates the organisation (`ORG_NAME`) and the first Super Admin (`SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`). It skips each one that already exists, so running it again changes nothing.
+- The seeded Super Admin has `must_change_password` set.
+- The app never seeds at start-up. See [configuration.md](../../architecture/configuration.md#pnpm-dbseed-rules).
+
+## Account creation
+
+- There is no self sign-up.
+- The Super Admin creates workspace admin accounts. Workspace admins create user accounts in their own workspace.
+- A new account gets a temporary password and `must_change_password`.
+- Adding an email that already has an account links that account to the workspace. It never creates a second account. If the person was removed from the workspace before, the membership is restored.
+
+## Forced password change
+
+While `must_change_password` is set, middleware redirects every page to `/change-password`. Changing the password clears the flag.
+
+## Reset password
+
+- An admin sets a new temporary password, which sets `must_change_password` again.
+- The Super Admin can reset anyone.
+- A workspace admin can reset only plain users (not admins) whose every workspace membership is in workspaces that admin administers.
+- This limit stops an admin of workspace A from resetting the password of someone who is also in workspace B and then logging in as them there (agent's call, for security).
+- A reset revokes the user's open sessions (agent's call).
+
+## Deactivation and reactivation
+
+- Deactivation uses Better Auth ban. The user cannot log in, and their open sessions stop working.
+- Deactivated users are left out of scheduled checks. Their memberships, past plans and work items stay.
+- Reactivation lifts the ban. The user logs in with their existing password and keeps their memberships. An admin can reset the password as well if needed (agent's call).
+- The same limit as password reset applies to who can deactivate or reactivate whom.
+
+## Removal from a workspace
+
+- A workspace admin can remove a plain user from their workspace. The Super Admin can remove anyone.
+- Removal is soft: it sets `removed_at` on the workspace membership and on every project membership in that workspace. Past plans and work items stay, and assigned items keep their assignee.
+- The account stays active for the person's other workspaces. A user with no workspace left can still log in and sees the empty state on `/today`.
+- Adding the person again by email restores the workspace membership. Project memberships are added again one by one.
+- Removing or demoting a workspace admin is a Super Admin action. See [workspaces-and-projects](../workspaces-and-projects/functionality.md#workspace-admins).
+
+## Password and login rules
+
+- Minimum password length: 10 (agent's call).
+- Login is rate-limited by Better Auth's built-in limiter (verify at bootstrap).
+
+## Inputs
+
+| Input | Type | Required | Constraints | Default |
+|---|---|---|---|---|
+| user.name | string | yes | 1-100 chars, trimmed | none |
+| user.email | string | yes | valid email, stored lower-case, unique | none |
+| user.temp_password | string | yes | at least 10 chars | generated |
+| new_password | string | yes | at least 10 chars, different from the temporary one | none |
+
+## Edge cases
+
+| Case | Expected behaviour |
+|---|---|
+| Deactivated user tries to log in | Generic login error; no session |
+| Deactivated user has an open session | The session stops working |
+| Reactivating a user who is not deactivated | No change |
+| Admin adds an email that already exists | Existing account is linked; no duplicate |
+| Admin adds an email that was removed from the workspace | The membership is restored with a new `joined_at` |
+| WS admin tries to reset, deactivate, reactivate or remove another WS admin or the Super Admin | `NOT_FOUND` |
+| WS admin tries to reset a user who is also in another workspace | `NOT_FOUND` |
+| `pnpm db:seed` run a second time | No change; no second organisation or Super Admin |
+
+## Acceptance criteria
+
+- [ ] Running `pnpm db:seed` twice with `ORG_NAME`, `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` set leaves exactly one organisation and one Super Admin, flagged to change the password.
+- [ ] A user created by an admin must change the temporary password before any other page loads.
+- [ ] A WS admin can create a user, who then appears as a member of that workspace. Adding an existing email links the existing account instead of creating a second one.
+- [ ] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
+- [ ] A deactivated user cannot log in, and their open sessions stop working.
+- [ ] A reactivated user can log in again with their existing password, and still has their workspace and project memberships.
+- [ ] A user removed from a workspace no longer sees it in the switcher, is left out of its checks, and opening its pages returns `NOT_FOUND`. Their past plans still show on the board for earlier dates.

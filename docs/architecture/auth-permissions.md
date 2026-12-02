@@ -1,0 +1,64 @@
+# Authentication and permissions
+
+## Authentication
+
+- **Library:** Better Auth 1.6.x, with email and password and sessions stored in Postgres. Its admin plugin is used to create users, set passwords, and ban and unban users. Verify the plugin API at bootstrap.
+- **No self sign-up.** Admins create every account. See [users-and-auth](../features/users-and-auth/functionality.md).
+- **Temporary passwords:** a new or reset account has `must_change_password` set. Middleware sends the user to `/change-password` and blocks every other page until the password is changed.
+- **Password rule:** minimum length 10 (agent's call).
+- **Rate limit:** Better Auth's built-in login rate limiter (verify at bootstrap).
+- **Deactivation:** uses Better Auth ban. The user cannot log in, and their open sessions are revoked. Reactivation lifts the ban.
+- **No email in the MVP,** so there are no invite or reset emails. An admin resets passwords.
+
+## Authorization
+
+- One module, `src/server/authz.ts`, exposes `can(actor, action, resource)`. Every server action calls it before doing anything.
+- Every query filters by `org_id` and by the actor's active membership (`removed_at` not set).
+- A resource outside the actor's scope returns `NOT_FOUND`, not `FORBIDDEN`, so its existence does not leak.
+
+## Roles
+
+| Role | Scope | Stored in |
+|---|---|---|
+| Super Admin | whole organisation | `user.is_super_admin` |
+| Workspace admin | one workspace | `workspace_members.role = admin` |
+| Project lead | one project | `project_members.role = lead` |
+| Member | one project | `project_members.role = member` |
+
+- Roles are per membership. One user can be a workspace admin in one workspace, a lead in one project and a member in another.
+- A lead is also a participant: a lead posts plans and EOD updates and is checked like any member.
+
+## Permission matrix
+
+| Action | Super Admin | WS admin | Lead | Member |
+|---|---|---|---|---|
+| Create workspace; create WS admin accounts; demote or remove a WS admin | yes | no | no | no |
+| Create user accounts; add existing user by email; assign users and leads to projects | yes | own WS | no | no |
+| Reset password, deactivate or reactivate a user | yes | only plain users whose every membership is in workspaces they administer | no | no |
+| Remove a user from a workspace | yes | own WS, plain users only | no | no |
+| WS schedule; create, rename, archive and un-archive projects; project members and leads; holidays | yes | own WS | no | no |
+| View project board, for any date and member | yes | own WS | own project | own project (read-only) |
+| View 30-day member summary | all rows | all rows, own WS | all rows, own project | own row only |
+| Own plan, EOD and leave | yes | yes | yes | yes |
+| Resolve blocker | yes | own WS | own project | own blocker |
+| Create work item; add comment or progress note | yes | own WS | own project | own project |
+| Plan a work item in my daily plan | own or unassigned items | own or unassigned items | own or unassigned items | own or unassigned items |
+| Change work item status (in progress, done, reopen) or assignee (including self-assign) | yes | own WS | own project | own project |
+| Edit work item title, description, type, priority; cancel or un-cancel | yes | own WS | any in project | own items only |
+| Re-estimate a work item | yes | own WS | any in project | items I reported or am assigned to |
+| Delete a work item that has no plan entries | yes | own WS | any in project | own items only |
+| Delete a comment or progress note | yes | own WS | any in project | own notes only |
+| Add or remove tags on a work item (creating a new tag by name) | yes | own WS | own project | own project |
+| Rename, recolour or delete workspace tags | yes | own WS | no | no |
+| Record or remove leave for another user | yes | own WS members | own project members | no |
+
+"Own items" for a member means items they reported.
+
+## Notes
+
+- User management follows the user's rule. The Super Admin creates workspaces and workspace admins. Workspace admins create users and projects, and assign users to projects.
+- The password-reset limit is an agent's call for security. Without it, an admin of workspace A could reset the password of someone who also belongs to workspace B, and then log in as them there. Reactivation and removal from a workspace follow the same idea: a WS admin manages only plain users.
+- The status, assignee and proxy-leave rows are agent's calls from the builder check.
+- The work item rows (plan own or unassigned items, re-estimate, delete only with no plan entries, permanent overrun notes) come from the "work items first" change. See [work-items](../features/work-items/functionality.md).
+- Members can read their teammates' plans in the same project (agent's call). This keeps visibility two-way.
+- The reactivate, demote, remove, un-archive, un-cancel and remove-leave rows were added by the readiness review (agent's calls).

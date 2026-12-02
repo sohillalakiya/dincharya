@@ -1,0 +1,68 @@
+# Data model
+
+## Common columns
+
+- Every app table has `id uuid`, `org_id` and `created_at`. The `org_id` column lets a second company be added later without a data migration. The MVP has one organisation.
+- Tables whose rows change also have `updated_at`. Rows in `work_item_tags` and `check_runs` never change, so these two tables have no `updated_at`.
+- Better Auth tables keep the columns Better Auth defines, plus the extra `user` columns below. `user.org_id` ties each account to its organisation.
+
+## Tables
+
+| Table | Columns | Constraints and notes |
+|---|---|---|
+| `organizations` | name | `pnpm db:seed` creates the one row. See [configuration.md](configuration.md#pnpm-dbseed-rules) |
+| Better Auth tables (`user`, `session`, `account`, `verification`) | plus `user.org_id`, `user.is_super_admin`, `user.must_change_password` | Deactivation uses Better Auth ban, which revokes sessions. Reactivation lifts the ban |
+| `workspaces` | name, slug, timezone (IANA), working_days (int[], ISO 1-7), plan_due_time, eod_due_time | slug unique per org; lower-case letters, digits and `-`, 2-40 chars; cannot change after creation |
+| `workspace_members` | workspace_id, user_id, role `admin \| member`, joined_at, removed_at | unique (workspace_id, user_id); removal sets removed_at; adding again clears removed_at and sets a new joined_at |
+| `projects` | workspace_id, name, key (2-6 upper-case letters), next_item_number, archived_at | key unique per workspace; key cannot change after creation |
+| `project_members` | project_id, user_id, role `lead \| member`, joined_at, removed_at | unique (project_id, user_id); same removal rule as `workspace_members`; adding a user to a project also adds them (or adds them again) to the workspace as a member |
+| `work_items` | project_id, number, type `task \| bug \| feature \| improvement \| research \| support`, title (1-200), description (1-10 000), priority `high \| medium \| low`, status `open \| in_progress \| done \| cancelled`, assignee_id, reporter_id, estimate_days (0.5-60, step 0.5), original_estimate_days, completed_at, deleted_at | unique (project_id, number); shown as `WEB-12`; days worked and "over estimate" are calculated, not stored |
+| `work_item_notes` | work_item_id, author_id, kind `comment \| progress \| overrun \| re_estimate`, body (1-5 000), old_estimate_days, new_estimate_days, deleted_at | estimate columns used by `overrun` and `re_estimate` only; on an `overrun` note, new_estimate_days is empty when the item was completed at the same EOD |
+| `tags` | workspace_id, name (1-30), color | unique (workspace_id, lower(name)); shared by all projects in the workspace |
+| `work_item_tags` | work_item_id, tag_id | unique (work_item_id, tag_id); at most 10 per work item; rows removed when the tag is deleted |
+| `day_plans` | user_id, project_id, date, no_work (bool), plan_submitted_at, eod_submitted_at, late_plan, late_eod | unique (user_id, project_id, date); `no_work` sets both submitted times and never sets `late_plan` or `late_eod` |
+| `plan_entries` | day_plan_id, work_item_id, today_note (up to 500), position, status `planned \| done \| partial \| not_done`, eod_note, item_completed (bool, default false) | unique (day_plan_id, work_item_id); work_item_id required; item_completed records the EOD "Work item complete" toggle |
+| `blockers` | work_item_id, description, raised_by, raised_at, raised_on (date), resolved_at, resolved_by | raised_on is the date in the workspace's timezone when the blocker was raised |
+| `leaves` | user_id, date, part `full \| am \| pm` | unique (user_id, date) |
+| `holidays` | workspace_id, date, name | unique (workspace_id, date) |
+| `notifications` | recipient_id, type, payload jsonb, link, read_at | |
+| `check_runs` | project_id, date, kind `plan_missing \| eod_digest` | unique (project_id, date, kind), for idempotency |
+
+## Calculated values
+
+- **Days worked** for a work item: `COUNT(DISTINCT day_plans.date)` over its `plan_entries`, counting only day plans that were submitted (`plan_submitted_at` is set).
+- **Over estimate:** days worked > `ceil(estimate_days)`.
+- **Completed at:** `work_items.completed_at` is set when the status becomes `done` and cleared if the item is reopened. The 30-day member summary uses it.
+- **Day lock:** a day locks at the next working day's plan-due time. An entry still `planned` on a locked day is shown and counted as `not_done`, with the note "no EOD". This is calculated when read. Nothing is written to the row (agent's call).
+- **Member of a project on a date:** the local date is on or after `joined_at` and, if `removed_at` is set, before it. The board and the 30-day summary use this.
+
+These values are calculated in queries, and the 30-day member summary is also calculated when the page is read. They can be cached later if the board gets slow.
+
+## Relationships
+
+- An organisation has many workspaces, and a workspace has many projects.
+- A user can belong to many workspaces (`workspace_members`) and many projects (`project_members`). The role is per membership, so one user can be a lead in project A and a member in project B.
+- A project has many work items. A work item has many notes and many blockers.
+- A workspace has many tags. A work item has up to 10 tags through `work_item_tags`, and a tag can be on many work items in any project of its workspace.
+- A user has one `day_plans` row per project per date. Each day plan has many `plan_entries`, and each entry points to exactly one work item in the same project.
+- `check_runs` records which scheduled checks already ran. See [scheduler.md](scheduler.md#idempotency).
+
+## Soft delete and soft remove
+
+- `work_items` and `work_item_notes` use `deleted_at`. Deleted rows are hidden from lists but stay in the database.
+- A work item can be deleted only if no `plan_entries` row points to it. Otherwise it can only be set to `cancelled`.
+- Only `comment` and `progress` notes can be deleted.
+- Projects use `archived_at` instead of deletion. Un-archiving clears it.
+- Memberships use `removed_at` instead of deletion, so past plans keep their member. A membership has one period: adding the person again starts a new period from the new `joined_at` (agent's call).
+
+## Feature docs that own each table
+
+| Tables | Feature |
+|---|---|
+| `organizations`, Better Auth tables | [users-and-auth](../features/users-and-auth/functionality.md) |
+| `workspaces`, `workspace_members`, `projects`, `project_members` | [workspaces-and-projects](../features/workspaces-and-projects/functionality.md) |
+| `work_items`, `work_item_notes`, `tags`, `work_item_tags` | [work-items](../features/work-items/functionality.md) |
+| `day_plans`, `plan_entries` | [daily-plan-and-eod](../features/daily-plan-and-eod/functionality.md) |
+| `blockers` | [blockers](../features/blockers/functionality.md) |
+| `notifications`, `check_runs` | [notifications](../features/notifications/functionality.md), [scheduler](scheduler.md) |
+| `leaves`, `holidays` | [leave-and-holidays](../features/leave-and-holidays/functionality.md) |
