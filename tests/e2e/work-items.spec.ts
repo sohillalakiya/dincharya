@@ -1,0 +1,81 @@
+import { expect, test } from "@playwright/test";
+import { ASHA_EMAIL, ASHA_PASSWORD, LEO_EMAIL, LEO_PASSWORD, WEB_PROJECT_KEY, WEB_TEAM_SLUG } from "./fixtures";
+
+const NEW_ITEM_TITLE = "Nav menu collapses on small screens";
+
+// Better Auth rate-limits /sign-in/email to 3 requests per 10s per IP (src/server/auth.ts's
+// `rateLimit: { enabled: true }`). This file runs after auth.spec.ts in file order (two sign-in
+// requests there) and itself logs in twice (Asha, Leo); without this pause the second login here can
+// land in the same 10s window as auth.spec.ts's and get "Too many attempts" instead of succeeding.
+test.beforeAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 10_500));
+});
+
+test("Asha creates and re-estimates a work item; Leo sees it's over estimate", async ({ browser }) => {
+  const ashaContext = await browser.newContext();
+  const ashaPage = await ashaContext.newPage();
+  const leoContext = await browser.newContext();
+  const leoPage = await leoContext.newPage();
+
+  const workItemsUrl = `/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/work-items`;
+
+  await test.step("Asha logs in", async () => {
+    await ashaPage.goto("/login");
+    await ashaPage.getByLabel("Email").fill(ASHA_EMAIL);
+    await ashaPage.getByLabel("Password").fill(ASHA_PASSWORD);
+    await ashaPage.getByRole("button", { name: "Log in" }).click();
+    await expect(ashaPage).toHaveURL(/\/today$/);
+  });
+
+  await test.step("Asha creates a Bug with tags frontend and Urgent", async () => {
+    await ashaPage.goto(workItemsUrl);
+    await ashaPage.getByRole("button", { name: "New work item" }).click();
+
+    const createForm = ashaPage.locator("form").filter({ hasText: "New work item" });
+    await createForm.getByLabel("Type").selectOption("bug");
+    await createForm.getByLabel("Title").fill(NEW_ITEM_TITLE);
+    await createForm.getByLabel("Description").fill("On narrow viewports the nav menu overlaps the page content.");
+    await createForm.getByLabel("Estimate (days)").fill("2");
+
+    const tagInput = createForm.getByPlaceholder("Add a tag");
+    await tagInput.fill("frontend");
+    await tagInput.press("Enter");
+    await tagInput.fill("Urgent");
+    await tagInput.press("Enter");
+
+    await createForm.getByRole("button", { name: "Create" }).click();
+
+    await expect(ashaPage.getByRole("link", { name: NEW_ITEM_TITLE, exact: true })).toBeVisible();
+  });
+
+  await test.step("Asha filters the list by frontend and still sees it", async () => {
+    await ashaPage.getByLabel("frontend").click();
+    await expect(ashaPage.getByLabel("frontend")).toBeChecked();
+    await expect(ashaPage.getByRole("link", { name: NEW_ITEM_TITLE, exact: true })).toBeVisible();
+  });
+
+  await test.step("Asha opens the item and re-estimates it with a reason", async () => {
+    await ashaPage.getByRole("link", { name: NEW_ITEM_TITLE, exact: true }).click();
+    await expect(ashaPage.getByRole("heading", { name: new RegExp(NEW_ITEM_TITLE) })).toBeVisible();
+
+    await ashaPage.getByRole("button", { name: "Re-estimate" }).click();
+    await ashaPage.getByLabel("New estimate (days)").fill("3");
+    await ashaPage.getByLabel("Reason").fill("Found extra breakpoints that need handling");
+    await ashaPage.getByRole("button", { name: "Save" }).click();
+
+    await expect(ashaPage.getByText("Found extra breakpoints that need handling")).toBeVisible();
+    await expect(ashaPage.getByText("2 → 3 days")).toBeVisible();
+  });
+
+  await test.step("Leo logs in and opens WEB-3", async () => {
+    await leoPage.goto("/login");
+    await leoPage.getByLabel("Email").fill(LEO_EMAIL);
+    await leoPage.getByLabel("Password").fill(LEO_PASSWORD);
+    await leoPage.getByRole("button", { name: "Log in" }).click();
+    await expect(leoPage).toHaveURL(/\/today$/);
+
+    await leoPage.goto(`${workItemsUrl}/3`);
+    const estimateSection = leoPage.locator("section").filter({ hasText: "Estimate" });
+    await expect(estimateSection.locator("span", { hasText: "Over estimate" })).toBeVisible();
+  });
+});
