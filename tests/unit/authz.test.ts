@@ -34,6 +34,8 @@ const noWorkspaces: Resource = { type: "user", isSuperAdmin: false, workspaceRol
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
   ["Super Admin",   superAdmin,     "workspace.create", org,           true],
   ["WS admin of A", adminOfA,       "workspace.create", org,           false],
+  ["WS admin of A", adminOfA,       "workspace.view",    wsA,           true],
+  ["WS admin of A", adminOfA,       "workspace.view",    wsB,           false],
   ["WS admin of A", adminOfA,       "workspace.manage", wsA,           true],
   ["WS admin of A", adminOfA,       "workspace.manage", wsB,           false],
   ["Member of A",   memberOfAActor, "workspace.manage", wsA,           false],

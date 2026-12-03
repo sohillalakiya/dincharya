@@ -636,9 +636,9 @@
     "semantic_hash": ""
   },
   "tests/unit/authz.test.ts": {
-    "mtime": 1796278561.76738,
-    "seen": 1796278599.4842417,
-    "ast_hash": "5fb6227f558494a2bd2798a6443a5345",
+    "mtime": 1796279023.5934706,
+    "seen": 1796279052.39676,
+    "ast_hash": "b76d867dba5bd8067fc3cf757c40d75c",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
