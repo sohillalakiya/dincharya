@@ -1,17 +1,17 @@
 # Graph Report - dinacharya  (2026-12-03)
 
 ## Corpus Check
-- 134 files · ~57,151 words
+- 137 files · ~58,052 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
 ## Summary
-- 860 nodes · 1613 edges · 48 communities (44 shown, 4 thin omitted)
+- 871 nodes · 1673 edges · 51 communities (47 shown, 4 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `e948acb5`
+- Built from commit: `afdde918`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -44,10 +44,12 @@
 - `/today`: the member's home page
 - Authentication and permissions
 - Blockers: functionality
-- package.json
-- cn
+- switcher.ts
+- better-auth
+- app/layout.tsx
 - Workspaces and projects: functionality
 - time.ts
+- log.ts
 - schema.test.ts
 - CLAUDE.md
 - env
@@ -58,7 +60,8 @@
 - dependencies
 - dotenv
 - scripts
-- next
+- services/workspaces.ts
+- @playwright/test
 - AppError
 - eslint.config.mjs
 - allowBuilds
@@ -66,11 +69,11 @@
 - AGENTS.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `AppError` - 28 edges
-2. `drizzle-orm` - 27 edges
-3. `db` - 22 edges
-4. `next` - 22 edges
-5. `vitest` - 21 edges
+1. `AppError` - 29 edges
+2. `drizzle-orm` - 29 edges
+3. `db` - 23 edges
+4. `vitest` - 22 edges
+5. `next` - 22 edges
 6. `assertCan()` - 19 edges
 7. `compilerOptions` - 16 edges
 8. `scripts` - 16 edges
@@ -80,19 +83,19 @@
 ## Surprising Connections (you probably didn't know these)
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → tests/helpers/db.ts
-- `Task 1.6: Result types` --references--> `fromZodError()`  [INFERRED]
-  docs/sprints/sprint-01-foundation.md → src/server/result.ts
 - `Task 8.2: Holidays service` --references--> `previousWorkingDay()`  [INFERRED]
   docs/sprints/sprint-08-leave-and-holidays.md → src/server/time.ts
+- `Task 1.6: Result types` --references--> `fromZodError()`  [INFERRED]
+  docs/sprints/sprint-01-foundation.md → src/server/result.ts
 - `Shared names` --references--> `AppError`  [INFERRED]
   docs/sprints/README.md → src/server/result.ts
-- `Task 2.2: Actor, session and actions` --references--> `AppError`  [INFERRED]
-  docs/sprints/sprint-02-login-and-super-admin.md → src/server/result.ts
+- `Testing` --references--> `resetDb()`  [INFERRED]
+  docs/sprints/README.md → tests/helpers/db.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (48 total, 4 thin omitted)
+## Communities (51 total, 4 thin omitted)
 
 ### Community 0 - "overview.md"
 Cohesion: 0.07
@@ -100,15 +103,15 @@ Nodes (34): Concurrency, Error handling, Outputs by case, Server action results,
 
 ### Community 1 - "factories.ts"
 Cohesion: 0.08
-Nodes (41): vitest, main(), AppLayout(), instant, instant, TodayPage(), AppHeader(), register() (+33 more)
+Nodes (45): Task 1.2: Environment and logging, vitest, LOCAL_HOSTNAMES, main(), main(), register(), auth, createDb() (+37 more)
 
 ### Community 2 - "Tasks"
 Cohesion: 0.12
 Nodes (16): Coverage, Done when, Manual test script, Review focus, Sprint 4: Work items and tags, Task 4.1: Validation and estimate rule, Task 4.2: Create with numbering, and notifications, Task 4.3: Days worked (+8 more)
 
 ### Community 3 - "Tasks"
-Cohesion: 0.13
-Nodes (15): Coverage, Done when, Manual test script, Review focus, Sprint 2: Login and Super Admin, Task 2.1: Seed command, Task 2.2: Actor, session and actions, Task 2.3: Permission module (+7 more)
+Cohesion: 0.14
+Nodes (14): Coverage, Done when, Manual test script, Review focus, Sprint 2: Login and Super Admin, Task 2.1: Seed command, Task 2.3: Permission module, Task 2.4: Login and change password (+6 more)
 
 ### Community 4 - "Daily plan and EOD: functionality"
 Cohesion: 0.14
@@ -202,9 +205,17 @@ Nodes (6): Authentication, Authentication and permissions, Authorization, Notes,
 Cohesion: 0.33
 Nodes (6): Acceptance criteria, Across days, Blockers: functionality, Inputs, Raising a blocker, Resolving a blocker
 
-### Community 28 - "package.json"
-Cohesion: 0.18
-Nodes (10): @date-fns/tz@1.5.0, tsx@4.23.15, vite@8.4.1, name, packageManager, private, version, @date-fns/tz (+2 more)
+### Community 28 - "switcher.ts"
+Cohesion: 0.19
+Nodes (10): AppLayout(), instant, instant, TodayPage(), AppHeader(), authClient, Db, listSwitcher() (+2 more)
+
+### Community 29 - "better-auth"
+Cohesion: 0.25
+Nodes (5): better-auth@1.6.35, better-auth, GET, POST, config
+
+### Community 30 - "app/layout.tsx"
+Cohesion: 0.33
+Nodes (3): geistMono, geistSans, metadata
 
 ### Community 31 - "Workspaces and projects: functionality"
 Cohesion: 0.20
@@ -212,19 +223,23 @@ Nodes (10): Acceptance criteria, Edge cases, Hierarchy, Inputs, Memberships, Pro
 
 ### Community 32 - "time.ts"
 Cohesion: 0.09
-Nodes (39): Acceptance criteria, Build verification (future work), Test levels, Testing, Shared names, Acceptance (foundation checks), Global constraints, Manual test script (+31 more)
+Nodes (38): Acceptance criteria, Build verification (future work), Test levels, Testing, Shared names, Acceptance (foundation checks), Global constraints, Manual test script (+30 more)
+
+### Community 33 - "log.ts"
+Cohesion: 0.53
+Nodes (3): logError(), logInfo(), serializeError()
 
 ### Community 34 - "schema.test.ts"
-Cohesion: 0.10
-Nodes (36): Testing, drizzle-orm, account, session, user, verification, blockers, dayPlans (+28 more)
+Cohesion: 0.11
+Nodes (33): Testing, drizzle-orm, user, blockers, dayPlans, planEntries, planEntryStatusEnum, holidays (+25 more)
 
 ### Community 36 - "env"
 Cohesion: 0.07
 Nodes (32): runs-on, services, steps, runs-on, services, steps, env, BETTER_AUTH_SECRET (+24 more)
 
 ### Community 37 - "package.json"
-Cohesion: 0.12
-Nodes (16): devDependencies, tailwindcss@4.3.3, @tailwindcss/turbopack@4.3.3, @types/node@^20, @types/pg@8.23.1, @types/react@^19, @types/react-dom@^19, typescript@^5 (+8 more)
+Cohesion: 0.10
+Nodes (26): react-dom@19.3.1, devDependencies, tailwindcss@4.3.3, @tailwindcss/turbopack@4.3.3, tsx@4.23.15, @types/node@^20, @types/pg@8.23.1, @types/react@^19 (+18 more)
 
 ### Community 38 - "components.json"
 Cohesion: 0.09
@@ -240,23 +255,23 @@ Nodes (17): environment, healthcheck, image, ports, restart, volumes, POSTGRES_D
 
 ### Community 41 - "dependencies"
 Cohesion: 0.11
-Nodes (18): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, date-fns@4.4.0, drizzle-orm@0.45.4, lucide-react@^1.85.0, next@16.5.0, react-dom@19.3.1 (+10 more)
+Nodes (18): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, date-fns@4.4.0, @date-fns/tz@1.5.0, drizzle-orm@0.45.4, lucide-react@^1.85.0, next@16.5.0 (+10 more)
 
 ### Community 42 - "dotenv"
-Cohesion: 0.15
-Nodes (8): pg@8.23.1, dotenv@18.0.10, @playwright/test@1.65.2, dotenv, pg, @playwright/test, root, root
+Cohesion: 0.21
+Nodes (6): pg@8.23.1, dotenv@18.0.10, dotenv, pg, root, root
 
 ### Community 43 - "scripts"
 Cohesion: 0.12
 Nodes (16): scripts, build, db:generate, db:migrate, db:seed, db:seed:demo, dev, lint (+8 more)
 
-### Community 44 - "next"
-Cohesion: 0.06
-Nodes (36): nextConfig, better-auth@1.6.35, react@19.3.1, better-auth, next, react, GET, POST (+28 more)
+### Community 44 - "services/workspaces.ts"
+Cohesion: 0.08
+Nodes (32): cn@^0.5.2, react@19.3.1, cn, react, CreateWorkspaceForm(), handleNameChange(), handleSubmit(), DAYS (+24 more)
 
 ### Community 46 - "AppError"
-Cohesion: 0.05
-Nodes (69): zod, AdminPage(), instant, instant, WorkspaceLayout(), instant, WorkspaceSettingsLayout(), instant (+61 more)
+Cohesion: 0.06
+Nodes (63): Task 2.2: Actor, session and actions, nextConfig, next, zod, AdminPage(), instant, WorkspaceAdminsForm(), handleSubmit() (+55 more)
 
 ### Community 47 - "eslint.config.mjs"
 Cohesion: 0.33
@@ -277,16 +292,16 @@ Nodes (3): Commands, Dinacharya, Local setup
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Implementation sprints` connect `Implementation sprints` to `overview.md`?**
-  _High betweenness centrality (0.148) - this node is a cross-community bridge._
+  _High betweenness centrality (0.149) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `AppError` (e.g. with `Shared names` and `Task 2.2: Actor, session and actions`) actually correct?**
   _`AppError` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `overview.md` be split into smaller, more focused modules?**
   _Cohesion score 0.06599597585513078 - nodes in this community are weakly interconnected._
 - **Why does `Shared conventions` connect `Implementation sprints` to `time.ts`, `schema.test.ts`?**
-  _High betweenness centrality (0.148) - this node is a cross-community bridge._
+  _High betweenness centrality (0.149) - this node is a cross-community bridge._
 - **Should `factories.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08069620253164557 - nodes in this community are weakly interconnected._
-- **Why does `Shared names` connect `time.ts` to `Implementation sprints`, `AppError`?**
-  _High betweenness centrality (0.127) - this node is a cross-community bridge._
+  _Cohesion score 0.07592592592592592 - nodes in this community are weakly interconnected._
+- **Why does `AppError` connect `AppError` to `time.ts`, `factories.ts`, `services/workspaces.ts`?**
+  _High betweenness centrality (0.135) - this node is a cross-community bridge._
 - **Should `Tasks` be split into smaller, more focused modules?**
   _Cohesion score 0.125 - nodes in this community are weakly interconnected._
