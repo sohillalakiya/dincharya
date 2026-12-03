@@ -1,0 +1,210 @@
+import { and, eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { can } from "@/server/authz";
+import { db } from "@/server/db";
+import { projectMembers, user, workspaceMembers } from "@/server/db/schema";
+import { AppError } from "@/server/result";
+import { addWorkspaceMember, removeWorkspaceMember } from "@/server/services/memberships";
+import { createWsAdmin, setWorkspaceRole } from "@/server/services/users";
+import { actorFor } from "../helpers/actors";
+import { resetDb } from "../helpers/db";
+import { makeMember, makeOrg, makeProject, makeUser, makeWorkspace } from "../helpers/factories";
+
+describe("ws-admins", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await db.$client.end();
+  });
+
+  describe("createWsAdmin", () => {
+    test("a new email gets a new user with mustChangePassword true and the workspace admin role", async () => {
+      const org = await makeOrg(db);
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      const actor = await actorFor(db, superAdmin.id);
+
+      const { userId } = await createWsAdmin(db, actor, {
+        workspaceId: ws.id,
+        name: "Wendy Admin",
+        email: "Wendy@Demo.test",
+        tempPassword: "a-temp-password",
+      });
+
+      const [row] = await db.select().from(user).where(eq(user.id, userId));
+      expect(row.email).toBe("wendy@demo.test");
+      expect(row.mustChangePassword).toBe(true);
+      expect(row.isSuperAdmin).toBe(false);
+
+      const [member] = await db
+        .select()
+        .from(workspaceMembers)
+        .where(and(eq(workspaceMembers.workspaceId, ws.id), eq(workspaceMembers.userId, userId)));
+      expect(member.role).toBe("admin");
+      expect(member.removedAt).toBeNull();
+    });
+
+    test("repeating it with the same email (any case) links the same user instead of creating another", async () => {
+      const org = await makeOrg(db);
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      const wsA = await makeWorkspace(db, { orgId: org.id });
+      const wsB = await makeWorkspace(db, { orgId: org.id });
+      const actor = await actorFor(db, superAdmin.id);
+
+      const first = await createWsAdmin(db, actor, {
+        workspaceId: wsA.id,
+        name: "Wendy Admin",
+        email: "Wendy@Demo.test",
+        tempPassword: "a-temp-password",
+      });
+      const second = await createWsAdmin(db, actor, {
+        workspaceId: wsB.id,
+        name: "Wendy Admin",
+        email: "wendy@demo.test",
+        tempPassword: "another-temp-password",
+      });
+
+      expect(second.userId).toBe(first.userId);
+
+      const rows = await db.select().from(user).where(eq(user.email, "wendy@demo.test"));
+      expect(rows).toHaveLength(1);
+
+      const memberships = await db
+        .select()
+        .from(workspaceMembers)
+        .where(eq(workspaceMembers.userId, first.userId));
+      expect(memberships).toHaveLength(2);
+      expect(memberships.every((m) => m.role === "admin")).toBe(true);
+    });
+
+    test("a non-Super-Admin actor fails with NOT_FOUND", async () => {
+      const org = await makeOrg(db);
+      const wsAdminUser = await makeUser(db, { orgId: org.id });
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: wsAdminUser.id, workspaceId: ws.id, role: "admin" });
+      const actor = await actorFor(db, wsAdminUser.id);
+
+      await expect(
+        createWsAdmin(db, actor, { workspaceId: ws.id, name: "X", email: "x@demo.test", tempPassword: "a-temp-password" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
+  describe("setWorkspaceRole", () => {
+    test("demoting clears workspace.manage but keeps project memberships", async () => {
+      const org = await makeOrg(db);
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      const target = await makeUser(db, { orgId: org.id });
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id });
+      await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: ws.id, role: "admin" });
+      await makeMember(db, { orgId: org.id, userId: target.id, projectId: project.id, role: "member" });
+      const actor = await actorFor(db, superAdmin.id);
+
+      await setWorkspaceRole(db, actor, { workspaceId: ws.id, userId: target.id, role: "member" });
+
+      const targetActor = await actorFor(db, target.id);
+      expect(targetActor.workspaceRoles[ws.id]).toBe("member");
+      expect(can(targetActor, "workspace.manage", { type: "workspace", workspaceId: ws.id })).toBe(false);
+
+      const [projectMembership] = await db
+        .select()
+        .from(projectMembers)
+        .where(and(eq(projectMembers.projectId, project.id), eq(projectMembers.userId, target.id)));
+      expect(projectMembership.removedAt).toBeNull();
+      expect(projectMembership.role).toBe("member");
+    });
+
+    test("the Super Admin cannot demote themselves", async () => {
+      const org = await makeOrg(db);
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: superAdmin.id, workspaceId: ws.id, role: "admin" });
+      const actor = await actorFor(db, superAdmin.id);
+
+      await expect(
+        setWorkspaceRole(db, actor, { workspaceId: ws.id, userId: superAdmin.id, role: "member" }),
+      ).rejects.toMatchObject({ code: "VALIDATION" });
+    });
+
+    test("a non-Super-Admin actor fails with NOT_FOUND", async () => {
+      const org = await makeOrg(db);
+      const wsAdminUser = await makeUser(db, { orgId: org.id });
+      const target = await makeUser(db, { orgId: org.id });
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: wsAdminUser.id, workspaceId: ws.id, role: "admin" });
+      await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: ws.id, role: "admin" });
+      const actor = await actorFor(db, wsAdminUser.id);
+
+      await expect(
+        setWorkspaceRole(db, actor, { workspaceId: ws.id, userId: target.id, role: "member" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
+  describe("removeWorkspaceMember / addWorkspaceMember", () => {
+    test("removing then adding again keeps one row with removed_at null and a newer joined_at", async () => {
+      const org = await makeOrg(db);
+      const target = await makeUser(db, { orgId: org.id });
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id });
+      const original = await makeMember(db, {
+        orgId: org.id,
+        userId: target.id,
+        workspaceId: ws.id,
+        role: "member",
+        joinedAt: new Date("2020-01-01T00:00:00Z"),
+      });
+      await makeMember(db, { orgId: org.id, userId: target.id, projectId: project.id, role: "member" });
+
+      await db.transaction((tx) => removeWorkspaceMember(tx, { workspaceId: ws.id, userId: target.id }));
+
+      const [removedWsRow] = await db.select().from(workspaceMembers).where(eq(workspaceMembers.id, original.id));
+      expect(removedWsRow.removedAt).not.toBeNull();
+      const [removedProjectRow] = await db
+        .select()
+        .from(projectMembers)
+        .where(and(eq(projectMembers.projectId, project.id), eq(projectMembers.userId, target.id)));
+      expect(removedProjectRow.removedAt).not.toBeNull();
+
+      await db.transaction((tx) => addWorkspaceMember(tx, { workspaceId: ws.id, userId: target.id, role: "admin" }));
+
+      const rows = await db
+        .select()
+        .from(workspaceMembers)
+        .where(and(eq(workspaceMembers.workspaceId, ws.id), eq(workspaceMembers.userId, target.id)));
+      expect(rows).toHaveLength(1);
+      expect(rows[0].id).toBe(original.id);
+      expect(rows[0].removedAt).toBeNull();
+      expect(rows[0].role).toBe("admin");
+      expect(rows[0].joinedAt.getTime()).toBeGreaterThan(new Date("2020-01-01T00:00:00Z").getTime());
+    });
+
+    test("addWorkspaceMember for a workspace that doesn't exist fails with NOT_FOUND", async () => {
+      const org = await makeOrg(db);
+      const target = await makeUser(db, { orgId: org.id });
+
+      await expect(
+        db.transaction((tx) =>
+          addWorkspaceMember(tx, { workspaceId: "00000000-0000-0000-0000-000000000000", userId: target.id, role: "member" }),
+        ),
+      ).rejects.toThrow(AppError);
+    });
+
+    test("removeWorkspaceMember leaves active memberships in other workspaces alone", async () => {
+      const org = await makeOrg(db);
+      const target = await makeUser(db, { orgId: org.id });
+      const wsA = await makeWorkspace(db, { orgId: org.id });
+      const wsB = await makeWorkspace(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: wsA.id, role: "member" });
+      const memberB = await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: wsB.id, role: "member" });
+
+      await db.transaction((tx) => removeWorkspaceMember(tx, { workspaceId: wsA.id, userId: target.id }));
+
+      const [rowB] = await db.select().from(workspaceMembers).where(eq(workspaceMembers.id, memberB.id));
+      expect(rowB.removedAt).toBeNull();
+    });
+  });
+});

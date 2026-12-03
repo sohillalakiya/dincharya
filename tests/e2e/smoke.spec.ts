@@ -1,7 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-test("home page responds and shows Dinacharya", async ({ page }) => {
+test("unauthenticated home page redirects to the login page", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(page.getByText("Dinacharya")).toBeVisible();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
 });

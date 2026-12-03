@@ -21,6 +21,9 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "",
+      // Better Auth's origin check validates requests against this, which must match the dev
+      // server's actual port above, not whatever BETTER_AUTH_URL is set to for local dev.
+      BETTER_AUTH_URL: baseURL,
     },
   },
 });
