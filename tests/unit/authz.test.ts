@@ -51,6 +51,9 @@ const workItemP1SelfAssignee: Resource = { type: "workItem", projectId: "P1", wo
 // workItemNote.delete targets: a note authored by `projectMemberOfP1` ("pm") and one authored by someone else.
 const noteP1SelfAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "pm" };
 const noteP1OtherAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "someone-else" };
+// dayPlan.own targets: the planner's own day plan ("pm") vs. someone else's.
+const dayPlanOwnedByPm: Resource = { type: "dayPlan", userId: "pm" };
+const dayPlanOwnedByOther: Resource = { type: "dayPlan", userId: "someone-else" };
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -130,6 +133,9 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project lead", projectLeadOfP1, "workItemNote.delete", noteP1OtherAuthor, true],
   ["Note's author as a plain member", projectMemberOfP1, "workItemNote.delete", noteP1SelfAuthor, true],
   ["A different member", projectMemberOfP1, "workItemNote.delete", noteP1OtherAuthor, false],
+  ["Super Admin", superAdmin, "dayPlan.own", dayPlanOwnedByOther, true],
+  ["Planner on their own plan", projectMemberOfP1, "dayPlan.own", dayPlanOwnedByPm, true],
+  ["Planner on someone else's plan", projectMemberOfP1, "dayPlan.own", dayPlanOwnedByOther, false],
 ];
 
 describe("can", () => {

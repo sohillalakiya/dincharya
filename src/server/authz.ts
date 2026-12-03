@@ -18,7 +18,8 @@ export type Action =
   | "workItem.edit"
   | "workItem.reEstimate"
   | "workItemNote.delete"
-  | "tag.manage";
+  | "tag.manage"
+  | "dayPlan.own";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
@@ -30,6 +31,8 @@ export type Action =
  * - `workItem`: one work item, its project and workspace, its reporter and current assignee, for
  *   `workItem.edit` (cancel, un-cancel, edit fields, delete) and `workItem.reEstimate` (reporter or assignee).
  * - `workItemNote`: one note, its project and workspace, and its author, for `workItemNote.delete`.
+ * - `dayPlan`: a day plan's owning user, for `dayPlan.own` (add, remove, reorder and edit entries
+ *   in that plan) — the planner only.
  * A resource of the wrong type for the action is denied.
  */
 export type Resource =
@@ -39,7 +42,8 @@ export type Resource =
   | { type: "workspaceMember"; workspaceId: string; role: "admin" | "member"; isSuperAdmin: boolean }
   | { type: "project"; projectId: string; workspaceId: string }
   | { type: "workItem"; projectId: string; workspaceId: string; reporterId: string; assigneeId: string | null }
-  | { type: "workItemNote"; projectId: string; workspaceId: string; authorId: string };
+  | { type: "workItemNote"; projectId: string; workspaceId: string; authorId: string }
+  | { type: "dayPlan"; userId: string };
 
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
@@ -104,6 +108,8 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
           actor.projectRoles[resource.projectId] === "lead" ||
           (actor.projectRoles[resource.projectId] === "member" && resource.authorId === actor.userId))
       );
+    case "dayPlan.own":
+      return resource.type === "dayPlan" && resource.userId === actor.userId;
   }
 }
 
