@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "docs/features/users-and-auth/functionality.md": {
-    "mtime": 1796232555.1249661,
-    "seen": 1796234672.1680682,
-    "ast_hash": "6fb598cdddbb4acb1addf1db956d5728",
+    "mtime": 1796301643.3173304,
+    "seen": 1796301912.550318,
+    "ast_hash": "3243fcd83d15ea9aecdadff9aa8af9fb",
     "semantic_hash": ""
   },
   "docs/features/users-and-auth/screens.md": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "docs/features/workspaces-and-projects/functionality.md": {
-    "mtime": 1796232579.334926,
-    "seen": 1796234672.1680899,
-    "ast_hash": "ad73d788071efc2b2d7ad4d61468ba7c",
+    "mtime": 1796301646.0042312,
+    "seen": 1796301912.5504794,
+    "ast_hash": "01834981a0f916917ab17e7485e1679f",
     "semantic_hash": ""
   },
   "docs/features/workspaces-and-projects/screens.md": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "playwright.config.ts": {
-    "mtime": 1796292415.8947978,
-    "seen": 1796295536.8329077,
-    "ast_hash": "9cea7893eeedfbd53eae9c6a14c87745",
+    "mtime": 1796300880.9794524,
+    "seen": 1796301912.5433195,
+    "ast_hash": "d3f84c642e1ac06fcba41605244b08e8",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/workspace-admin.spec.ts": {
-    "mtime": 1796300792.3927197,
-    "seen": 1796300795.4406388,
-    "ast_hash": "8b4ebb785c6f98872507fd8ab4e24aee",
+    "mtime": 1796301510.2752383,
+    "seen": 1796301912.5477512,
+    "ast_hash": "5b512f1de785850a341168cce51cf51d",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
