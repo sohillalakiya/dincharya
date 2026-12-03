@@ -40,11 +40,16 @@ export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
                 </div>
                 <ul>
                   {projects.map((project) => (
-                    <li key={project.id} className="rounded px-2 py-1 text-sm hover:bg-muted">
-                      {project.name} ({project.key})
-                      {project.archivedAt !== null && (
-                        <span className="ml-1 text-xs text-muted-foreground">(archived)</span>
-                      )}
+                    <li key={project.id}>
+                      <Link
+                        href={`/w/${workspace.slug}/p/${project.key}`}
+                        className="block rounded px-2 py-1 text-sm hover:bg-muted"
+                      >
+                        {project.name} ({project.key})
+                        {project.archivedAt !== null && (
+                          <span className="ml-1 text-xs text-muted-foreground">(archived)</span>
+                        )}
+                      </Link>
                     </li>
                   ))}
                   {projects.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">No projects.</li>}

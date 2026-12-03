@@ -6,6 +6,7 @@ import { useSelectedLayoutSegment } from "next/navigation";
 // One entry per settings tab, in display order. Add new tabs here.
 const TABS: Array<{ segment: string; label: string }> = [
   { segment: "users", label: "Users" },
+  { segment: "projects", label: "Projects" },
   { segment: "schedule", label: "Schedule" },
 ];
 

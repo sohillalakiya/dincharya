@@ -2,9 +2,10 @@ import { and, eq, isNull } from "drizzle-orm";
 import { assertCan, type Resource } from "@/server/authz";
 import { auth } from "@/server/auth";
 import type { createDb } from "@/server/db";
-import { user, workspaceMembers, workspaces } from "@/server/db/schema";
+import { user, workspaceMembers } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
+import { assertWorkspaceInOrg } from "./scope";
 import { addWorkspaceMember, ensureWorkspaceMember, removeWorkspaceMember } from "./memberships";
 
 type Db = ReturnType<typeof createDb>;
@@ -109,15 +110,6 @@ async function assertPasswordLength(password: string): Promise<void> {
   if (password.length > config.maxPasswordLength) {
     throw new AppError("VALIDATION", `Password must be at most ${config.maxPasswordLength} characters`);
   }
-}
-
-/** `NOT_FOUND` unless the workspace is in the actor's org (the Super Admin's `can()` passes any id). */
-async function assertWorkspaceInOrg(db: Db, actor: Actor, workspaceId: string): Promise<void> {
-  const [ws] = await db
-    .select({ id: workspaces.id })
-    .from(workspaces)
-    .where(and(eq(workspaces.id, workspaceId), eq(workspaces.orgId, actor.orgId)));
-  if (!ws) throw new AppError("NOT_FOUND", "Not found");
 }
 
 /**

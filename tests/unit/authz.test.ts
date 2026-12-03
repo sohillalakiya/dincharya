@@ -34,6 +34,11 @@ const memberInA: Resource = { type: "workspaceMember", workspaceId: "A", role: "
 const memberInB: Resource = { type: "workspaceMember", workspaceId: "B", role: "member", isSuperAdmin: false };
 const adminInA: Resource = { type: "workspaceMember", workspaceId: "A", role: "admin", isSuperAdmin: false };
 const superAdminMemberInA: Resource = { type: "workspaceMember", workspaceId: "A", role: "member", isSuperAdmin: true };
+// project.view targets: a project in workspace A or B.
+const projectInA: Resource = { type: "project", projectId: "P1", workspaceId: "A" };
+const projectInB: Resource = { type: "project", projectId: "P2", workspaceId: "B" };
+const projectMemberOfP1 = actor({ userId: "pm", workspaceRoles: { A: "member" }, projectRoles: { P1: "member" } });
+const projectLeadOfP1 = actor({ userId: "pl", workspaceRoles: { A: "member" }, projectRoles: { P1: "lead" } });
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -59,6 +64,19 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["WS admin of A", adminOfA,       "user.removeFromWorkspace", adminInA,            false],
   ["WS admin of A", adminOfA,       "user.removeFromWorkspace", superAdminMemberInA, false],
   ["Member of A",   memberOfAActor, "user.removeFromWorkspace", memberInA,           false],
+  ["Super Admin",   superAdmin,     "project.manage",   wsA,           true],
+  ["WS admin of A", adminOfA,       "project.manage",   wsA,           true],
+  ["WS admin of A", adminOfA,       "project.manage",   wsB,           false],
+  ["Member of A",   memberOfAActor, "project.manage",   wsA,           false],
+  ["Project member", projectMemberOfP1, "project.manage", wsA,         false],
+  ["Super Admin",   superAdmin,     "project.view",     projectInB,    true],
+  ["WS admin of A", adminOfA,       "project.view",     projectInA,    true],
+  ["WS admin of A", adminOfA,       "project.view",     projectInB,    false],
+  ["Project member", projectMemberOfP1, "project.view", projectInA,    true],
+  ["Project lead",  projectLeadOfP1, "project.view",    projectInA,    true],
+  ["Project member", projectMemberOfP1, "project.view", projectInB,    false],
+  ["Member of A",   memberOfAActor, "project.view",     projectInA,    false],
+  ["Project member", projectMemberOfP1, "project.view", wsA,           false],
 ];
 
 describe("can", () => {
