@@ -113,5 +113,5 @@ Setup: `pnpm db:seed:demo`, `pnpm dev`.
 
 ## Done when
 
-- [ ] All five criteria in the coverage table pass.
-- [ ] Definition of done in [README.md](README.md#definition-of-done-every-sprint) is met.
+- [x] All five criteria in the coverage table pass.
+- [x] Definition of done in [README.md](README.md#definition-of-done-every-sprint) is met.
