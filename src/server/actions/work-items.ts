@@ -3,6 +3,7 @@
 import { defineAction } from "../action";
 import { db } from "../db";
 import { ok } from "../result";
+import { updateWorkItemSchema } from "@/lib/validation/work-items";
 import {
   cancelWorkItem,
   changeAssignee,
@@ -11,7 +12,9 @@ import {
   changeStatusSchema,
   createWorkItem,
   createWorkItemWithSourceSchema,
+  deleteWorkItem,
   uncancelWorkItem,
+  updateWorkItem,
   workItemIdSchema,
 } from "../services/work-items";
 
@@ -37,5 +40,15 @@ export const cancelWorkItemAction = defineAction(workItemIdSchema, async (actor,
 
 export const uncancelWorkItemAction = defineAction(workItemIdSchema, async (actor, input) => {
   const item = await uncancelWorkItem(db, actor, input);
+  return ok(item);
+});
+
+export const updateWorkItemAction = defineAction(updateWorkItemSchema, async (actor, input) => {
+  const item = await updateWorkItem(db, actor, input);
+  return ok(item);
+});
+
+export const deleteWorkItemAction = defineAction(workItemIdSchema, async (actor, input) => {
+  const item = await deleteWorkItem(db, actor, input);
   return ok(item);
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/action-errors";
@@ -8,12 +8,17 @@ import {
   cancelWorkItemAction,
   changeAssigneeAction,
   changeStatusAction,
+  deleteWorkItemAction,
   uncancelWorkItemAction,
+  updateWorkItemAction,
 } from "@/server/actions/work-items";
 import type { ActiveProjectMember, WorkItemDetail } from "@/server/queries/work-items";
 import type { ActionResult } from "@/server/result";
 
 const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
+// Same options as `work-items-list.tsx`'s create form (`updateWorkItemSchema`'s `type`/`priority` enums).
+const TYPE_OPTIONS = ["task", "bug", "feature", "improvement", "research", "support"] as const;
+const PRIORITY_OPTIONS = ["high", "medium", "low"] as const;
 
 /** Runs an action with a submitting flag; refreshes the page on success, keeps the error message on failure. Same pattern as `work-items-list.tsx` and `settings/projects/projects-tab.tsx`. */
 function useActionRunner() {
@@ -70,6 +75,81 @@ export function WorkItemHeader({ item }: { item: WorkItemDetail }) {
       </dl>
       <p className="whitespace-pre-wrap text-sm">{item.description}</p>
     </div>
+  );
+}
+
+/**
+ * Edit toggle for title/description/type/priority (Task 4.6). Always rendered regardless of the
+ * actor's role (same choice as the cancel/un-cancel controls): `workItem.edit` is narrower than
+ * `project.view`, so a denied actor sees the form but gets the server's `NOT_FOUND` in `ErrorAlert`.
+ */
+function WorkItemEditForm({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(item.title);
+  const [description, setDescription] = useState(item.description);
+  const [type, setType] = useState<WorkItemDetail["type"]>(item.type);
+  const [priority, setPriority] = useState<WorkItemDetail["priority"]>(item.priority);
+
+  if (!editing) {
+    return (
+      <Button type="button" variant="outline" onClick={() => setEditing(true)}>
+        Edit
+      </Button>
+    );
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const result = await run(() => updateWorkItemAction({ id: item.id, title, description, type, priority }));
+        if (result.ok) setEditing(false);
+      }}
+    >
+      <label className="flex flex-col gap-1 text-sm">
+        Title
+        <input className={INPUT_CLASS} value={title} onChange={(e) => setTitle(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Description
+        <textarea className={INPUT_CLASS} value={description} onChange={(e) => setDescription(e.target.value)} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Type
+        <select className={INPUT_CLASS} value={type} onChange={(e) => setType(e.target.value as WorkItemDetail["type"])}>
+          {TYPE_OPTIONS.map((t) => (
+            <option key={t} value={t}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Priority
+        <select
+          className={INPUT_CLASS}
+          value={priority}
+          onChange={(e) => setPriority(e.target.value as WorkItemDetail["priority"])}
+        >
+          {PRIORITY_OPTIONS.map((p) => (
+            <option key={p} value={p}>
+              {p}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={submitting}>
+          Save
+        </Button>
+        <Button type="button" variant="outline" disabled={submitting} onClick={() => setEditing(false)}>
+          Cancel
+        </Button>
+      </div>
+      <ErrorAlert error={error} />
+    </form>
   );
 }
 
@@ -193,6 +273,36 @@ function WorkItemCancelControls({ item }: { item: WorkItemDetail }) {
   );
 }
 
+/**
+ * Delete button (Task 4.6). Per screens.md it's shown "only when the item has no plan entries and
+ * the user is allowed to delete it" — neither fact is available client-side here (same situation
+ * Task 4.5 was in for cancel/un-cancel), so it's always rendered and the server's `CONFLICT`/
+ * `NOT_FOUND` shows in `ErrorAlert`. On success, redirects to the list page (this item's own detail
+ * URL would otherwise 404 on refresh) by dropping the trailing `/{number}` segment.
+ */
+function WorkItemDeleteControl({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <Button
+        type="button"
+        variant="destructive"
+        disabled={submitting}
+        onClick={async () => {
+          const result = await run(() => deleteWorkItemAction({ id: item.id }));
+          if (result.ok) router.push(pathname.replace(/\/[^/]+$/, ""));
+        }}
+      >
+        Delete
+      </Button>
+      <ErrorAlert error={error} />
+    </div>
+  );
+}
+
 /** Coloured chips, no remove button yet (Task 4.8 adds the tag input and a remove control here). */
 export function WorkItemTags({ tags }: { tags: WorkItemDetail["tags"] }) {
   if (tags.length === 0) return <p className="text-sm text-muted-foreground">No tags.</p>;
@@ -303,11 +413,13 @@ export function WorkItemDetailView({ item, members }: { item: WorkItemDetail; me
   return (
     <div className="flex flex-col gap-6 p-6">
       <WorkItemHeader item={item} />
+      <WorkItemEditForm item={item} />
 
       <section className="flex flex-wrap items-start gap-6">
         <WorkItemStatusControls item={item} />
         <WorkItemAssigneeControl item={item} members={members} />
         <WorkItemCancelControls item={item} />
+        <WorkItemDeleteControl item={item} />
       </section>
 
       <section className="flex flex-col gap-2">

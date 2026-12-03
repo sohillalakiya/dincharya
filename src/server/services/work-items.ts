@@ -1,7 +1,7 @@
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { workItemLink } from "@/lib/links";
-import { createWorkItemSchema } from "@/lib/validation/work-items";
+import { createWorkItemSchema, updateWorkItemSchema } from "@/lib/validation/work-items";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
@@ -316,6 +316,68 @@ export async function uncancelWorkItem(db: Db, actor: Actor, input: unknown) {
   const [row] = await db
     .update(workItems)
     .set({ status, completedAt: null, updatedAt: new Date() })
+    .where(eq(workItems.id, id))
+    .returning();
+  return row;
+}
+
+/**
+ * Updates a work item's editable fields (title, description, type, priority). Requires
+ * `workItem.edit` (same actor set as cancel/un-cancel). `updateWorkItemSchema` has no `estimateDays`
+ * field, so it's structurally impossible for this function to touch the estimate — re-estimating is
+ * a separate flow (Task 4.7).
+ */
+export async function updateWorkItem(db: Db, actor: Actor, input: unknown) {
+  const parsed = updateWorkItemSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { id, ...rest } = parsed.data;
+
+  const item = await loadWorkItemForActor(db, actor, id);
+  assertCan(actor, "workItem.edit", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
+
+  const [row] = await db
+    .update(workItems)
+    .set({ ...rest, updatedAt: new Date() })
+    .where(eq(workItems.id, id))
+    .returning();
+  return row;
+}
+
+/**
+ * Soft-deletes a work item (`deleted_at`, never a real SQL `DELETE`). Requires `workItem.edit` (same
+ * actor set as cancel/un-cancel/edit, per R2). `CONFLICT` if any `plan_entries` row points to this
+ * item (existence only, R4/R7) — "Cancel it instead."
+ */
+export async function deleteWorkItem(db: Db, actor: Actor, input: unknown) {
+  const parsed = workItemIdSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { id } = parsed.data;
+
+  const item = await loadWorkItemForActor(db, actor, id);
+  assertCan(actor, "workItem.edit", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
+
+  const [entry] = await db.select({ id: planEntries.id }).from(planEntries).where(eq(planEntries.workItemId, id)).limit(1);
+  if (entry) throw new AppError("CONFLICT", "This item has plan entries. Cancel it instead.");
+
+  const [row] = await db
+    .update(workItems)
+    .set({ deletedAt: new Date(), updatedAt: new Date() })
     .where(eq(workItems.id, id))
     .returning();
   return row;
