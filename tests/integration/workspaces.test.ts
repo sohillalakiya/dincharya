@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
 import { workspaces } from "@/server/db/schema";
-import { getWorkspaceBySlug } from "@/server/queries/workspaces";
+import { getWorkspaceBySlug, listWorkspaceAdmins } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { createWorkspace, updateWorkspace } from "@/server/services/workspaces";
 import { actorFor } from "../helpers/actors";
@@ -118,6 +118,44 @@ describe("workspaces", () => {
       const result = await getWorkspaceBySlug(db, actor, ws.slug);
 
       expect(result.id).toBe(ws.id);
+    });
+  });
+
+  describe("listWorkspaceAdmins", () => {
+    test("lists only active admins, with name, email, banned and mustChangePassword", async () => {
+      const org = await makeOrg(db);
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      const admin = await makeUser(db, {
+        orgId: org.id,
+        name: "Wendy Admin",
+        email: "wendy@demo.test",
+        banned: true,
+        mustChangePassword: true,
+      });
+      await makeMember(db, { orgId: org.id, userId: admin.id, workspaceId: ws.id, role: "admin" });
+
+      const member = await makeUser(db, { orgId: org.id, name: "Mallory Member" });
+      await makeMember(db, { orgId: org.id, userId: member.id, workspaceId: ws.id, role: "member" });
+
+      const removedAdmin = await makeUser(db, { orgId: org.id, name: "Removed Admin" });
+      await makeMember(db, {
+        orgId: org.id,
+        userId: removedAdmin.id,
+        workspaceId: ws.id,
+        role: "admin",
+        removedAt: new Date(),
+      });
+
+      const admins = await listWorkspaceAdmins(db, ws.id);
+
+      expect(admins).toHaveLength(1);
+      expect(admins[0]).toMatchObject({
+        userId: admin.id,
+        name: "Wendy Admin",
+        email: "wendy@demo.test",
+        banned: true,
+        mustChangePassword: true,
+      });
     });
   });
 });

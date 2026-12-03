@@ -2,11 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
-import { listWorkspaces } from "@/server/queries/workspaces";
+import { listWorkspaceAdmins, listWorkspaces } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
 import { CreateWorkspaceForm } from "./create-workspace-form";
-import { WorkspaceAdminsForm } from "./workspace-admins";
+import { WorkspaceAdminsForm, WorkspaceAdminsRoster } from "./workspace-admins";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
 export const instant = false;
@@ -22,6 +22,7 @@ export default async function AdminPage() {
   }
 
   const workspaces = await listWorkspaces(db, actor);
+  const adminsByWorkspace = await Promise.all(workspaces.map((ws) => listWorkspaceAdmins(db, ws.id)));
 
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6 p-6">
@@ -33,7 +34,7 @@ export default async function AdminPage() {
         {workspaces.length === 0 && <p className="text-sm text-muted-foreground">No workspaces yet.</p>}
         {workspaces.map((ws) => (
           <li key={ws.id}>
-            <Link href={`/w/${ws.slug}/settings/schedule`} className="rounded px-2 py-1.5 text-sm hover:bg-muted">
+            <Link href={`/w/${ws.slug}/settings`} className="rounded px-2 py-1.5 text-sm hover:bg-muted">
               {ws.name} <span className="text-muted-foreground">({ws.slug})</span>
             </Link>
           </li>
@@ -42,6 +43,10 @@ export default async function AdminPage() {
 
       <h2 className="text-lg font-semibold">Workspace admins</h2>
       <WorkspaceAdminsForm workspaces={workspaces} />
+
+      {workspaces.map((ws, i) => (
+        <WorkspaceAdminsRoster key={ws.id} workspaceId={ws.id} workspaceName={ws.name} admins={adminsByWorkspace[i]} />
+      ))}
     </div>
   );
 }

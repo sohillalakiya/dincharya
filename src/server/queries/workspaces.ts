@@ -1,7 +1,7 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
-import { workspaces } from "@/server/db/schema";
+import { user, workspaceMembers, workspaces } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 
@@ -26,4 +26,29 @@ export async function getWorkspaceBySlug(db: Db, actor: Actor, slug: string) {
 /** Every workspace in the actor's org, for the Super-Admin `/admin` workspace list. */
 export async function listWorkspaces(db: Db, actor: Actor) {
   return db.select().from(workspaces).where(eq(workspaces.orgId, actor.orgId)).orderBy(asc(workspaces.name));
+}
+
+/**
+ * The active (`removed_at` null) admins of a workspace, for the Super-Admin `/admin` roster: who to
+ * demote, deactivate/reactivate, or reset the password of.
+ */
+export async function listWorkspaceAdmins(db: Db, workspaceId: string) {
+  return db
+    .select({
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      banned: user.banned,
+      mustChangePassword: user.mustChangePassword,
+    })
+    .from(workspaceMembers)
+    .innerJoin(user, eq(workspaceMembers.userId, user.id))
+    .where(
+      and(
+        eq(workspaceMembers.workspaceId, workspaceId),
+        eq(workspaceMembers.role, "admin"),
+        isNull(workspaceMembers.removedAt),
+      ),
+    )
+    .orderBy(asc(user.name));
 }
