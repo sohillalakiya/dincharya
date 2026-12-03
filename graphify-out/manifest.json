@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/auth.spec.ts": {
-    "mtime": 1796279703.1967905,
-    "seen": 1796279746.6714933,
-    "ast_hash": "a88814723b1fe7ae121d5c515214ec7a",
+    "mtime": 1796292002.6504788,
+    "seen": 1796292044.0739233,
+    "ast_hash": "78c90d5b5ef019cd5264a512722aa030",
     "semantic_hash": ""
   },
   "tests/integration/change-password.test.ts": {
