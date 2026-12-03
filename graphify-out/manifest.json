@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "playwright.config.ts": {
-    "mtime": 1796271212.314642,
-    "seen": 1796275627.0594213,
-    "ast_hash": "9f4765722ed38e39309f52456d186524",
+    "mtime": 1796279670.8161178,
+    "seen": 1796279746.669832,
+    "ast_hash": "9cea7893eeedfbd53eae9c6a14c87745",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/global-setup.ts": {
-    "mtime": 1796271205.2657158,
-    "seen": 1796275627.0594912,
-    "ast_hash": "2d0b951d7f18476928959fb13936f643",
+    "mtime": 1796279459.0896168,
+    "seen": 1796279746.671499,
+    "ast_hash": "3ae1ac1fd5c31327736298a3fbd17d5d",
     "semantic_hash": ""
   },
   "tests/e2e/smoke.spec.ts": {
@@ -639,6 +639,54 @@
     "mtime": 1796279023.5934706,
     "seen": 1796279052.39676,
     "ast_hash": "b76d867dba5bd8067fc3cf757c40d75c",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/layout.tsx": {
+    "mtime": 1796279557.631392,
+    "seen": 1796279746.669926,
+    "ast_hash": "8ece42d2135ad2af8ac054f71b022220",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/today/page.tsx": {
+    "mtime": 1796279437.264526,
+    "seen": 1796279746.6699321,
+    "ast_hash": "7af57757025ef5e62e4cb862cb3e599e",
+    "semantic_hash": ""
+  },
+  "src/app/(auth)/change-password/form.tsx": {
+    "mtime": 1796279424.871685,
+    "seen": 1796279746.6699371,
+    "ast_hash": "f6d26d6150b42e82f9a7a1e8972a1089",
+    "semantic_hash": ""
+  },
+  "src/app/(auth)/change-password/page.tsx": {
+    "mtime": 1796279571.5933666,
+    "seen": 1796279746.6699414,
+    "ast_hash": "bd2fdb973d5cd31a8a967db703f63d51",
+    "semantic_hash": ""
+  },
+  "src/app/(auth)/login/page.tsx": {
+    "mtime": 1796279416.0487018,
+    "seen": 1796279746.6699464,
+    "ast_hash": "7f3d780f40345beec4e9f50a71a5fd06",
+    "semantic_hash": ""
+  },
+  "src/server/actions/auth.ts": {
+    "mtime": 1796279392.2298238,
+    "seen": 1796279746.670479,
+    "ast_hash": "fc3dbbd850a96bb2a2869a70d5fb0ba0",
+    "semantic_hash": ""
+  },
+  "tests/e2e/auth.spec.ts": {
+    "mtime": 1796279703.1967905,
+    "seen": 1796279746.6714933,
+    "ast_hash": "a88814723b1fe7ae121d5c515214ec7a",
+    "semantic_hash": ""
+  },
+  "tests/integration/change-password.test.ts": {
+    "mtime": 1796279492.3215468,
+    "seen": 1796279746.6718416,
+    "ast_hash": "c34cc47b78edb6cfd267e40d325f50f3",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
