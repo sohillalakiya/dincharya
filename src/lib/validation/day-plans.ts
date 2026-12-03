@@ -62,3 +62,19 @@ export const undoNoWorkSchema = z.object({
 });
 export type UndoNoWorkInput = z.infer<typeof undoNoWorkSchema>;
 export const undoNoWorkActionSchema = undoNoWorkSchema.omit({ now: true });
+
+/**
+ * `searchPlannableItems` is a read, not a mutation, but it's still exposed to the client through a
+ * Server Action (`searchPlannableItemsAction`, in `actions/day-plans.ts`) — no existing client
+ * component calls a query function directly, they all go through `defineAction` (actor-loading +
+ * error-mapping), so this reuses that same machinery rather than inventing a second calling
+ * convention. `date` is not split out like `now` above: it's the plan date the picker already
+ * received as a server-computed prop (not a client clock decision), just echoed back to scope the
+ * "already in today's plan" exclusion.
+ */
+export const searchPlannableItemsSchema = z.object({
+  projectId: z.string(),
+  q: z.string(),
+  date: z.string(),
+});
+export type SearchPlannableItemsInput = z.infer<typeof searchPlannableItemsSchema>;

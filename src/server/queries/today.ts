@@ -1,6 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { createDb } from "@/server/db";
-import { dayPlans, holidays, projects, workspaces } from "@/server/db/schema";
+import { dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { getSuggestions } from "@/server/queries/plannable";
 import type { Actor } from "@/server/session";
 import { dueAt, isWorkingDay, localDate, type WsClock } from "@/server/time";
 
@@ -12,12 +13,10 @@ export type DayPlanSummary = {
   noWork: boolean;
   planSubmittedAt: Date | null;
   eodSubmittedAt: Date | null;
+  latePlan: boolean;
 };
 
-/**
- * One planned work item for the day. Always `[]` for now — Task 5.2 fills this in from
- * `plan_entries` joined to its work item.
- */
+/** One planned work item for the day, from `plan_entries` joined to its work item for `title`. */
 export type EntryView = {
   id: string;
   workItemId: string;
@@ -27,10 +26,7 @@ export type EntryView = {
   todayNote: string | null;
 };
 
-/**
- * A work item offered as a one-click addition to today's plan. Always `[]` for now — Task 5.4
- * extends `getTodayView` to compute real suggestions and adds the picker UI.
- */
+/** A work item offered as a one-click addition to today's plan (`getSuggestions`, in `plannable.ts`). */
 export type WorkItemSummary = {
   id: string;
   number: number;
@@ -126,17 +122,58 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
       );
     const dayPlanByProject = new Map(dayPlanRows.map((dp) => [dp.projectId, dp]));
 
-    const projectViews: TodayProjectView[] = wsProjects.map((p) => {
+    const dayPlanIds = dayPlanRows.map((dp) => dp.id);
+    const entryRows =
+      dayPlanIds.length === 0
+        ? []
+        : await db
+            .select({
+              id: planEntries.id,
+              dayPlanId: planEntries.dayPlanId,
+              workItemId: planEntries.workItemId,
+              title: workItems.title,
+              position: planEntries.position,
+              status: planEntries.status,
+              todayNote: planEntries.todayNote,
+            })
+            .from(planEntries)
+            .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
+            .where(inArray(planEntries.dayPlanId, dayPlanIds))
+            .orderBy(asc(planEntries.position));
+
+    const entriesByDayPlan = new Map<string, EntryView[]>();
+    for (const row of entryRows) {
+      const list = entriesByDayPlan.get(row.dayPlanId) ?? [];
+      list.push({
+        id: row.id,
+        workItemId: row.workItemId,
+        title: row.title,
+        position: row.position,
+        status: row.status,
+        todayNote: row.todayNote,
+      });
+      entriesByDayPlan.set(row.dayPlanId, list);
+    }
+
+    const projectViews: TodayProjectView[] = [];
+    for (const p of wsProjects) {
       const dp = dayPlanByProject.get(p.id);
-      return {
+      const suggestions = await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet });
+      projectViews.push({
         project: { id: p.id, name: p.name, key: p.key },
         dayPlan: dp
-          ? { id: dp.id, noWork: dp.noWork, planSubmittedAt: dp.planSubmittedAt, eodSubmittedAt: dp.eodSubmittedAt }
+          ? {
+              id: dp.id,
+              noWork: dp.noWork,
+              planSubmittedAt: dp.planSubmittedAt,
+              eodSubmittedAt: dp.eodSubmittedAt,
+              latePlan: dp.latePlan,
+            }
           : null,
-        entries: [],
-        suggestions: [],
-      };
-    });
+        entries: dp ? (entriesByDayPlan.get(dp.id) ?? []) : [],
+        suggestions,
+      });
+    }
 
     result.push({
       workspace: {

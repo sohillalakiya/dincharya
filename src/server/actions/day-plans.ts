@@ -8,11 +8,13 @@ import {
   markNoWorkActionSchema,
   removeEntryActionSchema,
   reorderEntriesSchema,
+  searchPlannableItemsSchema,
   setEntryDoneSchema,
   setTodayNoteSchema,
   submitPlanActionSchema,
   undoNoWorkActionSchema,
 } from "@/lib/validation/day-plans";
+import { searchPlannableItems } from "../queries/plannable";
 import {
   addEntry,
   markNoWork,
@@ -62,4 +64,10 @@ export const markNoWorkAction = defineAction(markNoWorkActionSchema, async (acto
 export const undoNoWorkAction = defineAction(undoNoWorkActionSchema, async (actor, input) => {
   const plan = await undoNoWork(db, actor, { ...input, now: new Date() });
   return ok(plan);
+});
+
+/** Thin Server Action wrapper around the `searchPlannableItems` query (see that schema's doc comment for why a read gets one). */
+export const searchPlannableItemsAction = defineAction(searchPlannableItemsSchema, async (actor, input) => {
+  const items = await searchPlannableItems(db, actor, input);
+  return ok(items);
 });

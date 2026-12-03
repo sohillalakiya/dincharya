@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ItemPicker } from "@/components/today/item-picker";
 import type { TodayView } from "@/server/queries/today";
 
 function formatTime(d: Date): string {
@@ -6,9 +7,11 @@ function formatTime(d: Date): string {
 }
 
 /**
- * Read-only rendering of the Today view: one section per workspace (its local date, and whether
- * plan/EOD are due today), each listing the actor's projects there. Per-project plan/EOD entry and
- * suggestion UI is interactive and lands in Tasks 5.2-5.5; this task only shows the day's status.
+ * The Today view: one section per workspace (its local date, and plan/EOD due times), each listing
+ * the actor's projects there. Per-project plan/EOD entries and suggestions are the interactive
+ * `ItemPicker` (Task 5.4); the workspace/date/due-time header here stays read-only. Task 5.5's
+ * "+ New work item" dialog is a sibling component with no slot reserved for it here on purpose — it
+ * renders itself inside each project `<li>` alongside `ItemPicker` without this file changing.
  */
 export function TodaySections({ view }: { view: TodayView }) {
   if (view.length === 0) {
@@ -31,7 +34,7 @@ export function TodaySections({ view }: { view: TodayView }) {
           </p>
 
           <ul className="flex flex-col gap-3">
-            {projects.map(({ project, dayPlan, entries }) => (
+            {projects.map(({ project, dayPlan, entries, suggestions }) => (
               <li key={project.id} className="rounded border p-3">
                 <div className="flex items-center justify-between">
                   <Link href={`/w/${workspace.slug}/p/${project.key}/work-items`} className="font-medium hover:underline">
@@ -41,17 +44,13 @@ export function TodaySections({ view }: { view: TodayView }) {
                     {dayPlan === null ? "No plan yet" : dayPlan.noWork ? "No work today" : "Plan started"}
                   </span>
                 </div>
-                {entries.length === 0 ? (
-                  <p className="mt-2 text-sm text-muted-foreground">No plan entries yet.</p>
-                ) : (
-                  <ul className="mt-2 flex flex-col gap-1">
-                    {entries.map((entry) => (
-                      <li key={entry.id} className="text-sm">
-                        {entry.title}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <ItemPicker
+                  projectId={project.id}
+                  date={workspace.date}
+                  dayPlan={dayPlan}
+                  entries={entries}
+                  suggestions={suggestions}
+                />
               </li>
             ))}
           </ul>
