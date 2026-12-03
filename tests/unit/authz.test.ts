@@ -1,0 +1,61 @@
+import { describe, expect, test } from "vitest";
+import { type Action, assertCan, can, type Resource } from "@/server/authz";
+import { AppError } from "@/server/result";
+import type { Actor } from "@/server/session";
+
+// Actors. Workspace ids are "A" and "B".
+function actor(overrides: Partial<Actor>): Actor {
+  return {
+    userId: "u",
+    orgId: "org",
+    isSuperAdmin: false,
+    mustChangePassword: false,
+    workspaceRoles: {},
+    projectRoles: {},
+    ...overrides,
+  };
+}
+const superAdmin = actor({ userId: "super", isSuperAdmin: true });
+const adminOfA = actor({ userId: "admin-a", workspaceRoles: { A: "admin" } });
+const memberOfAActor = actor({ userId: "member-a", workspaceRoles: { A: "member" } });
+
+// Resources.
+const org: Resource = { type: "org" };
+const wsA: Resource = { type: "workspace", workspaceId: "A" };
+const wsB: Resource = { type: "workspace", workspaceId: "B" };
+const memberOfA: Resource = { type: "user", isSuperAdmin: false, workspaceRoles: { A: "member" } };
+const memberOfAAndB: Resource = { type: "user", isSuperAdmin: false, workspaceRoles: { A: "member", B: "member" } };
+// Each denied target below fails exactly one user.manage condition, so every condition is tested on its own.
+const otherAdminOfA: Resource = { type: "user", isSuperAdmin: false, workspaceRoles: { A: "admin" } };
+const superAdminInA: Resource = { type: "user", isSuperAdmin: true, workspaceRoles: { A: "member" } };
+const noWorkspaces: Resource = { type: "user", isSuperAdmin: false, workspaceRoles: {} };
+
+// The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
+const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
+  ["Super Admin",   superAdmin,     "workspace.create", org,           true],
+  ["WS admin of A", adminOfA,       "workspace.create", org,           false],
+  ["WS admin of A", adminOfA,       "workspace.manage", wsA,           true],
+  ["WS admin of A", adminOfA,       "workspace.manage", wsB,           false],
+  ["Member of A",   memberOfAActor, "workspace.manage", wsA,           false],
+  ["WS admin of A", adminOfA,       "user.manage",      memberOfA,     true],
+  ["WS admin of A", adminOfA,       "user.manage",      memberOfAAndB, false],
+  ["WS admin of A", adminOfA,       "user.manage",      otherAdminOfA, false],
+  ["WS admin of A", adminOfA,       "user.manage",      superAdminInA, false],
+  ["WS admin of A", adminOfA,       "user.manage",      noWorkspaces,  false],
+];
+
+describe("can", () => {
+  for (const [name, a, action, resource, expected] of rows) {
+    test(`${name} ${expected ? "can" : "cannot"} ${action} ${JSON.stringify(resource)}`, () => {
+      expect(can(a, action, resource)).toBe(expected);
+    });
+  }
+});
+
+describe("assertCan", () => {
+  test("throws NOT_FOUND when denied, returns when allowed", () => {
+    expect(() => assertCan(adminOfA, "workspace.manage", wsB)).toThrow(AppError);
+    expect(() => assertCan(adminOfA, "workspace.manage", wsB)).toThrow(expect.objectContaining({ code: "NOT_FOUND" }));
+    expect(() => assertCan(adminOfA, "workspace.manage", wsA)).not.toThrow();
+  });
+});

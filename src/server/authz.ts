@@ -1,0 +1,45 @@
+import { AppError } from "./result";
+import type { Actor } from "./session";
+
+export type Action = "workspace.create" | "workspace.view" | "workspace.manage" | "wsAdmin.manage" | "user.manage";
+
+/**
+ * What the action is done to, built by the caller from data it already loaded in the actor's org.
+ * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`).
+ * - `workspace`: `workspace.view`, `workspace.manage`.
+ * - `user`: the target user's active memberships, for `user.manage`.
+ * A resource of the wrong type for the action is denied.
+ */
+export type Resource =
+  | { type: "org" }
+  | { type: "workspace"; workspaceId: string }
+  | { type: "user"; isSuperAdmin: boolean; workspaceRoles: Record<string, "admin" | "member"> };
+
+export function can(actor: Actor, action: Action, resource: Resource): boolean {
+  // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
+  if (actor.isSuperAdmin) return true;
+
+  switch (action) {
+    case "workspace.create":
+    case "wsAdmin.manage":
+      return false;
+    case "workspace.view":
+      return resource.type === "workspace" && Object.hasOwn(actor.workspaceRoles, resource.workspaceId);
+    case "workspace.manage":
+      return resource.type === "workspace" && actor.workspaceRoles[resource.workspaceId] === "admin";
+    case "user.manage": {
+      if (resource.type !== "user" || resource.isSuperAdmin) return false;
+      const memberships = Object.entries(resource.workspaceRoles);
+      // A user with no workspaces is no WS admin's to manage: only the Super Admin.
+      return (
+        memberships.length > 0 &&
+        memberships.every(([wsId, role]) => role === "member" && actor.workspaceRoles[wsId] === "admin")
+      );
+    }
+  }
+}
+
+/** Throws `NOT_FOUND`, not a forbidden error, so a resource outside the actor's scope does not leak its existence. */
+export function assertCan(actor: Actor, action: Action, resource: Resource): void {
+  if (!can(actor, action, resource)) throw new AppError("NOT_FOUND", "Not found");
+}
