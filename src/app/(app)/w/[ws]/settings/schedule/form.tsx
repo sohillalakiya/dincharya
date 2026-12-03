@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/action-errors";
+import { withCurrentTimezone } from "@/lib/timezones";
 import { updateWorkspaceAction } from "@/server/actions/workspaces";
 
 const DAYS: Array<{ value: number; label: string }> = [
@@ -15,7 +17,7 @@ const DAYS: Array<{ value: number; label: string }> = [
   { value: 7, label: "Sun" },
 ];
 
-const TIMEZONES = Intl.supportedValuesOf("timeZone");
+const SUPPORTED_TIMEZONES = Intl.supportedValuesOf("timeZone");
 
 export function ScheduleForm({
   workspace,
@@ -39,6 +41,8 @@ export function ScheduleForm({
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const timezoneOptions = withCurrentTimezone(SUPPORTED_TIMEZONES, workspace.timezone);
+
   function toggleDay(day: number) {
     setWorkingDays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()));
   }
@@ -59,7 +63,7 @@ export function ScheduleForm({
 
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.message);
+      setError(errorMessage(result));
       return;
     }
     router.refresh();
@@ -94,7 +98,7 @@ export function ScheduleForm({
           onChange={(e) => setTimezone(e.target.value)}
           className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
         >
-          {TIMEZONES.map((tz) => (
+          {timezoneOptions.map((tz) => (
             <option key={tz} value={tz}>
               {tz}
             </option>
