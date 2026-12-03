@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/global-setup.ts": {
-    "mtime": 1796292415.898667,
-    "seen": 1796295536.8344688,
-    "ast_hash": "3ae1ac1fd5c31327736298a3fbd17d5d",
+    "mtime": 1796300772.8604403,
+    "seen": 1796300795.4405632,
+    "ast_hash": "92fddc0da11672976c3a3040c412743e",
     "semantic_hash": ""
   },
   "tests/e2e/smoke.spec.ts": {
@@ -834,9 +834,9 @@
     "semantic_hash": ""
   },
   "tests/integration/seed-demo.test.ts": {
-    "mtime": 1796297223.7696164,
-    "seen": 1796300477.5560582,
-    "ast_hash": "c6fa1009d0dfe911ef48c7a2351f90dc",
+    "mtime": 1796300725.6801803,
+    "seen": 1796300795.441165,
+    "ast_hash": "9d1594cf91573ac6079e56e210194d25",
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/settings/page.tsx": {
@@ -993,6 +993,18 @@
     "mtime": 1796296834.0416296,
     "seen": 1796297155.2723007,
     "ast_hash": "0b3b73c94ff273a67e4e5f4d08941f36",
+    "semantic_hash": ""
+  },
+  "tests/e2e/fixtures.ts": {
+    "mtime": 1796300765.8226998,
+    "seen": 1796300795.440555,
+    "ast_hash": "69bcd47d560595a4b1bc7eeef5d7bcf5",
+    "semantic_hash": ""
+  },
+  "tests/e2e/workspace-admin.spec.ts": {
+    "mtime": 1796300792.3927197,
+    "seen": 1796300795.4406388,
+    "ast_hash": "8b4ebb785c6f98872507fd8ab4e24aee",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
