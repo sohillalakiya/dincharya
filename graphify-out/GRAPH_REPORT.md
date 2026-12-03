@@ -1,17 +1,17 @@
-# Graph Report - dinacharya  (2026-12-03)
+# Graph Report - dinacharya  (2026-12-04)
 
 ## Corpus Check
-- 202 files · ~96,304 words
+- 205 files · ~99,897 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
 ## Summary
-- 1316 nodes · 3530 edges · 76 communities (71 shown, 5 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 75 edges (avg confidence: 0.94)
+- 1341 nodes · 3694 edges · 78 communities (75 shown, 3 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 76 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `21bf0d03`
+- Built from commit: `d4307178`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -27,13 +27,13 @@
 - Sprint 10: Pilot deploy
 - Scheduler: `runDueChecks(now)` and the tick
 - authz.test.ts
-- work-items-list.tsx
+- react
 - result.ts
 - today.ts
 - Configuration and deploy
 - Project board: functionality
 - Users and auth: functionality
-- Sprint 5: Daily plan
+- session.ts
 - Day tab
 - services/work-items.ts
 - `/today`: the member's home page
@@ -42,14 +42,14 @@
 - services/tags.ts
 - Decisions and sources
 - Workspaces and projects: functionality
-- Button
-- errorMessage
+- actions/projects.ts
+- item-picker.tsx
 - time.ts
 - Sprint 4: Work items and tags
 - overview.md
 - Architecture overview
 - services/day-plans.ts
-- next
+- schedule/form.tsx
 - schema.test.ts
 - CLAUDE.md
 - env
@@ -69,41 +69,43 @@
 - Dinacharya
 - AGENTS.md
 - notifications/screens.md
-- addEntry
+- services/day-plans.ts
 - Error handling
-- Dinacharya: docs
-- seedDemo
+- docs/README.md
+- server/seed-demo.ts
 - better-auth
 - fixtures.ts
-- admin/page.tsx
+- errorMessage
 - Data model
 - Users and auth: screens
 - services/users.ts
 - Authentication and permissions
-- app/layout.tsx
+- requireActor
 - Sprint 3: Workspace settings and memberships
 - Tasks
-- members.tsx
-- (app)/layout.tsx
+- queries/projects.ts
+- next
 - Notifications: functionality
-- Tasks
+- tags-tab.tsx
 - cn
 - localDate
 - Work items: screens
 - Testing
-- Notifications: screens
+- Sprint 8: Leave and holidays
+- getProjectByKey
+- notify.ts
 
 ## God Nodes (most connected - your core abstractions)
-1. `AppError` - 92 edges
-2. `assertCan()` - 58 edges
-3. `drizzle-orm` - 51 edges
-4. `ok()` - 50 edges
-5. `db` - 47 edges
-6. `vitest` - 41 edges
-7. `next` - 37 edges
-8. `Button()` - 35 edges
-9. `makeOrg()` - 34 edges
-10. `errorMessage()` - 33 edges
+1. `AppError` - 94 edges
+2. `assertCan()` - 60 edges
+3. `drizzle-orm` - 53 edges
+4. `ok()` - 51 edges
+5. `db` - 48 edges
+6. `vitest` - 42 edges
+7. `Button()` - 41 edges
+8. `errorMessage()` - 38 edges
+9. `next` - 38 edges
+10. `makeOrg()` - 36 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
@@ -120,23 +122,23 @@
 ## Import Cycles
 - None detected.
 
-## Communities (76 total, 5 thin omitted)
+## Communities (78 total, 3 thin omitted)
 
 ### Community 0 - "work-items/functionality.md"
-Cohesion: 0.13
+Cohesion: 0.17
 Nodes (10): Acceptance criteria, Across days, Blockers: functionality, Inputs, Raising a blocker, Resolving a blocker, Blockers: screens, On the project board (+2 more)
 
 ### Community 1 - "db/index.ts"
-Cohesion: 0.08
-Nodes (66): Task 4.2: Create with numbering, and notifications, drizzle-orm, vitest, LOCAL_HOSTNAMES, main(), main(), register(), auth (+58 more)
+Cohesion: 0.13
+Nodes (41): Task 4.2: Create with numbering, and notifications, drizzle-orm, vitest, main(), auth, db, Env, env (+33 more)
 
 ### Community 2 - "users-tab.tsx"
-Cohesion: 0.18
-Nodes (20): AdminRow(), handleResetPassword(), run(), instant, UsersPage(), AddExistingUserForm(), CreateUserForm(), handleSubmit() (+12 more)
+Cohesion: 0.19
+Nodes (19): instant, UsersPage(), AddExistingUserForm(), handleSubmit(), CreateUserForm(), handleSubmit(), ErrorAlert(), MemberRow() (+11 more)
 
 ### Community 3 - "queries/work-items.ts"
-Cohesion: 0.06
-Nodes (49): instant, WorkspaceLayout(), instant, ProjectLayout(), instant, ProjectPage(), instant, WorkItemDetailPage() (+41 more)
+Cohesion: 0.08
+Nodes (39): instant, parseFilters(), toArray(), WorkItemsPage(), CreateWorkItemForm(), handleSubmit(), ErrorAlert(), PRIORITY_OPTIONS (+31 more)
 
 ### Community 4 - "Daily plan and EOD: functionality"
 Cohesion: 0.14
@@ -166,16 +168,16 @@ Nodes (12): Acceptance criteria, Database compute budget, Edge cases, Failure is
 Cohesion: 0.06
 Nodes (31): Action, Resource, adminInA, adminOfA, adminOfB, dayPlanOwnedByOther, dayPlanOwnedByPm, memberInA (+23 more)
 
-### Community 11 - "work-items-list.tsx"
-Cohesion: 0.22
-Nodes (11): TagInput(), CreateWorkItemForm(), handleSubmit(), ErrorAlert(), PRIORITY_OPTIONS, STATUS_OPTIONS, TYPE_OPTIONS, useActionRunner() (+3 more)
+### Community 11 - "react"
+Cohesion: 0.29
+Nodes (5): react@19.3.1, react, TagInput(), TagLike, searchTagsAction
 
 ### Community 12 - "result.ts"
-Cohesion: 0.07
-Nodes (40): zod, AddProjectMemberInput, addProjectMemberSchema, CreateProjectInput, createProjectSchema, keyField, nameField, ProjectIdInput (+32 more)
+Cohesion: 0.08
+Nodes (36): zod, CreateWorkspaceForm(), handleNameChange(), handleSubmit(), AdminPage(), instant, WorkspaceAdminsRoster(), ChangePasswordForm() (+28 more)
 
 ### Community 13 - "today.ts"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (12): instant, TodayPage(), formatTime(), TodaySections(), DayPlanSummary, Db, EntryView, getTodayView() (+4 more)
 
 ### Community 14 - "Configuration and deploy"
@@ -190,33 +192,33 @@ Nodes (11): 30-day member summary, Acceptance criteria, Access rule, Data, Data 
 Cohesion: 0.18
 Nodes (11): Acceptance criteria, Account creation, Deactivation and reactivation, Edge cases, Forced password change, Inputs, Password and login rules, Removal from a workspace (+3 more)
 
-### Community 17 - "Sprint 5: Daily plan"
-Cohesion: 0.17
-Nodes (12): Coverage, Done when, Manual test script, Review focus, Sprint 5: Daily plan, Task 5.2: Plan entries, Task 5.3: Submit plan and "no work today", Task 5.4: Suggestions and picker (+4 more)
+### Community 17 - "session.ts"
+Cohesion: 0.21
+Nodes (11): can(), createDb(), Db, SwitcherProject, Db, WorkspaceMemberProject, Db, Db (+3 more)
 
 ### Community 18 - "Day tab"
 Cohesion: 0.20
 Nodes (10): Actions, Day tab, Header, Member rows, Open blockers panel, Over-estimate panel, Project board: screens, Summary (for the chosen date) (+2 more)
 
 ### Community 19 - "services/work-items.ts"
-Cohesion: 0.11
-Nodes (35): Task 4.5: Status, assignee, cancel and un-cancel, Task 4.6: Edit and delete, workItemLink(), Db, NotificationType, notify(), Tx, getDaysWorked() (+27 more)
+Cohesion: 0.15
+Nodes (30): Task 4.5: Status, assignee, cancel and un-cancel, workItemLink(), assertCan(), notify(), addNote(), AddNoteInput, addNoteSchema, Db (+22 more)
 
 ### Community 20 - "`/today`: the member's home page"
 Cohesion: 0.29
 Nodes (7): Daily plan and EOD: screens, Empty state, EOD form (per project), Morning plan (per project), Today's entries (during the day), `/today`: the member's home page, Yesterday's EOD
 
 ### Community 21 - "ok"
-Cohesion: 0.20
-Nodes (27): ErrorAlert(), PRIORITY_OPTIONS, TYPE_OPTIONS, useActionRunner(), WorkItemAddNote(), WorkItemAssigneeControl(), WorkItemCancelControls(), WorkItemDailyLog() (+19 more)
+Cohesion: 0.18
+Nodes (30): LoginPage(), Button(), ErrorAlert(), PRIORITY_OPTIONS, TYPE_OPTIONS, useActionRunner(), WorkItemAddNote(), WorkItemAssigneeControl() (+22 more)
 
 ### Community 22 - "Tasks"
-Cohesion: 0.12
-Nodes (16): Acceptance (foundation checks), Global constraints, Manual test script, Review focus, Sprint 1: Foundation, Task 1.1: Repository and Next.js app, Task 1.2: Environment and logging, Task 1.3: Local Postgres (+8 more)
+Cohesion: 0.09
+Nodes (21): Acceptance (foundation checks), Global constraints, Manual test script, Review focus, Sprint 1: Foundation, Task 1.1: Repository and Next.js app, Task 1.2: Environment and logging, Task 1.3: Local Postgres (+13 more)
 
 ### Community 23 - "services/tags.ts"
-Cohesion: 0.09
-Nodes (37): Task 4.8: Tags, instant, TagsPage(), ErrorAlert(), TagRowView(), handleRename(), TagsTable(), TagLike (+29 more)
+Cohesion: 0.14
+Nodes (20): isValidTagName(), normalizeTagName(), TAG_COLORS, TagColor, Db, DeleteTagInput, deleteTagSchema, findOrCreateTag() (+12 more)
 
 ### Community 24 - "Decisions and sources"
 Cohesion: 0.29
@@ -226,13 +228,13 @@ Nodes (7): Agent's calls, Considered, not taken (2026-12-02 review), Decided by 
 Cohesion: 0.20
 Nodes (10): Acceptance criteria, Edge cases, Hierarchy, Inputs, Memberships, Projects, Workspace admins, Workspace schedule (+2 more)
 
-### Community 26 - "Button"
-Cohesion: 0.22
-Nodes (15): react, CreateProjectForm(), handleSubmit(), ErrorAlert(), ProjectRowView(), handleRename(), useActionRunner(), LoginPage() (+7 more)
+### Community 26 - "actions/projects.ts"
+Cohesion: 0.10
+Nodes (37): Task 3.2: Projects, CreateProjectForm(), handleSubmit(), ErrorAlert(), ProjectRowView(), handleRename(), useActionRunner(), buttonVariants (+29 more)
 
-### Community 27 - "errorMessage"
-Cohesion: 0.48
-Nodes (5): ChangePasswordForm(), handleSubmit(), ChangePasswordPage(), instant, changePassword
+### Community 27 - "item-picker.tsx"
+Cohesion: 0.23
+Nodes (20): EntriesList(), move(), EntryRow(), ErrorAlert(), ItemPicker(), OverEstimateBadge(), SearchBox(), search() (+12 more)
 
 ### Community 28 - "time.ts"
 Cohesion: 0.27
@@ -242,17 +244,21 @@ Nodes (17): Shared names, Task 5.1: Today view, Task 6.1: Submit and edit EOD, T
 Cohesion: 0.33
 Nodes (6): Coverage, Done when, Manual test script, Review focus, Sprint 4: Work items and tags, Test plan
 
+### Community 30 - "overview.md"
+Cohesion: 0.28
+Nodes (3): Header bell (every page), Notifications: screens, Features
+
 ### Community 31 - "Architecture overview"
 Cohesion: 0.22
 Nodes (9): Approach, Architecture overview, Constraints, Goals, non-goals, anti-goals, Intent, Out of scope, Related docs, Route map (+1 more)
 
 ### Community 32 - "services/day-plans.ts"
 Cohesion: 0.10
-Nodes (29): addEntryActionSchema, AddEntryInput, addEntrySchema, markNoWorkActionSchema, MarkNoWorkInput, markNoWorkSchema, removeEntryActionSchema, RemoveEntryInput (+21 more)
+Nodes (24): addEntryActionSchema, AddEntryInput, addEntrySchema, markNoWorkActionSchema, MarkNoWorkInput, markNoWorkSchema, removeEntryActionSchema, RemoveEntryInput (+16 more)
 
-### Community 33 - "next"
-Cohesion: 0.14
-Nodes (10): nextConfig, next, DAYS, ScheduleForm(), handleSubmit(), SUPPORTED_TIMEZONES, instant, SchedulePage() (+2 more)
+### Community 33 - "schedule/form.tsx"
+Cohesion: 0.27
+Nodes (6): DAYS, ScheduleForm(), handleSubmit(), SUPPORTED_TIMEZONES, withCurrentTimezone(), updateWorkspaceAction
 
 ### Community 34 - "schema.test.ts"
 Cohesion: 0.07
@@ -280,7 +286,7 @@ Nodes (17): environment, healthcheck, image, ports, restart, volumes, POSTGRES_D
 
 ### Community 41 - "dependencies"
 Cohesion: 0.10
-Nodes (21): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, date-fns@4.4.0, @date-fns/tz@1.5.0, drizzle-orm@0.45.4, lucide-react@^1.85.0, next@16.5.0 (+13 more)
+Nodes (20): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, date-fns@4.4.0, @date-fns/tz@1.5.0, drizzle-orm@0.45.4, lucide-react@^1.85.0, next@16.5.0 (+12 more)
 
 ### Community 42 - "dotenv"
 Cohesion: 0.16
@@ -291,12 +297,12 @@ Cohesion: 0.12
 Nodes (16): scripts, build, db:generate, db:migrate, db:seed, db:seed:demo, dev, lint (+8 more)
 
 ### Community 44 - "AppError"
-Cohesion: 0.24
-Nodes (15): Task 3.2: Projects, assertCan(), assertProjectView(), AppError, loadEntryForActor(), removeEntry(), setEntryDone(), setTodayNote() (+7 more)
+Cohesion: 0.39
+Nodes (8): Task 4.8: Tags, AppError, deleteTag(), loadManagedTag(), recolorTag(), renameTag(), resolveSchedule(), updateWorkspace()
 
 ### Community 45 - "Sprint 6: EOD, day lock and blockers"
 Cohesion: 0.06
-Nodes (33): Coverage, Done when, Manual test script, Review focus, Sprint 6: EOD, day lock and blockers, Task 6.2: Day lock on read, Task 6.3: Yesterday section, Task 6.4: Blockers (+25 more)
+Nodes (34): Coverage, Done when, Manual test script, Review focus, Sprint 5: Daily plan, Task 5.2: Plan entries, Task 5.3: Submit plan and "no work today", Task 5.4: Suggestions and picker (+26 more)
 
 ### Community 46 - "validation/work-items.ts"
 Cohesion: 0.19
@@ -311,7 +317,7 @@ Cohesion: 0.33
 Nodes (5): allowBuilds, esbuild, sharp, unrs-resolver, minimumReleaseAgeExclude
 
 ### Community 49 - "Leave and holidays: functionality"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (12): Acceptance criteria, Edge cases, Holidays and working days, Inputs, Leave, Leave and holidays: functionality, No retraction, Who can record or remove leave (+4 more)
 
 ### Community 50 - "Dinacharya"
@@ -322,21 +328,21 @@ Nodes (3): Commands, Dinacharya, Local setup
 Cohesion: 0.40
 Nodes (5): `/admin`: Workspaces section (Super Admin only), App header (every page), `/w/[ws]/settings`: Projects tab (workspace admins), `/w/[ws]/settings`: Schedule tab (workspace admins), Workspaces and projects: screens
 
-### Community 53 - "addEntry"
-Cohesion: 0.23
-Nodes (12): addEntryAction, markNoWorkAction, submitPlanAction, undoNoWorkAction, addEntry(), findDayPlan(), findOrCreateDayPlan(), isUniqueViolation() (+4 more)
+### Community 53 - "services/day-plans.ts"
+Cohesion: 0.24
+Nodes (17): addEntry(), Db, findDayPlan(), findOrCreateDayPlan(), isUniqueViolation(), loadDayPlanForActor(), loadEntryForActor(), loadProjectForActor() (+9 more)
 
 ### Community 54 - "Error handling"
 Cohesion: 0.40
 Nodes (5): Concurrency, Error handling, Outputs by case, Server action results, Unexpected errors
 
-### Community 55 - "Dinacharya: docs"
-Cohesion: 0.67
+### Community 55 - "docs/README.md"
+Cohesion: 0.22
 Nodes (3): Build plan (future work), Dinacharya: docs, Docs map
 
-### Community 56 - "seedDemo"
-Cohesion: 0.29
-Nodes (8): ensurePlainUser(), ensureProject(), ensureWorkspace(), seedDemo(), createProject(), isUniqueViolation(), createWsAdmin(), setupWorkspaceAdminFixture()
+### Community 56 - "server/seed-demo.ts"
+Cohesion: 0.20
+Nodes (13): Db, ensurePlainUser(), ensureWorkspace(), seedDemo(), SeedDemoResult, WEB_TEAM_SCHEDULE, seed(), addProjectMember() (+5 more)
 
 ### Community 57 - "better-auth"
 Cohesion: 0.25
@@ -346,9 +352,9 @@ Nodes (5): better-auth@1.6.35, better-auth, GET, POST, config
 Cohesion: 0.17
 Nodes (12): @playwright/test@1.65.2, @playwright/test, ASHA_EMAIL, ASHA_PASSWORD, Db, LEO_EMAIL, LEO_PASSWORD, WEB_PROJECT_KEY (+4 more)
 
-### Community 59 - "admin/page.tsx"
-Cohesion: 0.19
-Nodes (15): CreateWorkspaceForm(), handleNameChange(), handleSubmit(), AdminPage(), instant, WorkspaceAdminsForm(), handleSubmit(), WorkspaceAdminsRoster() (+7 more)
+### Community 59 - "errorMessage"
+Cohesion: 0.18
+Nodes (17): AdminRow(), handleResetPassword(), run(), WorkspaceAdminsForm(), handleSubmit(), WsAdminRow, run(), run() (+9 more)
 
 ### Community 60 - "Data model"
 Cohesion: 0.29
@@ -359,44 +365,44 @@ Cohesion: 0.40
 Nodes (5): `/admin`: Workspace admins section (Super Admin only), `/change-password`, `/login`, Users and auth: screens, `/w/[ws]/settings`: Users tab (workspace admins)
 
 ### Community 62 - "services/users.ts"
-Cohesion: 0.15
-Nodes (26): Task 3.1: Users tab, handleSubmit(), addExistingUserAction, addExistingUserSchema, createUserSchema, createWsAdminSchema, removeFromWorkspaceAction, removeFromWorkspaceSchema (+18 more)
+Cohesion: 0.16
+Nodes (24): Task 3.1: Users tab, addExistingUserSchema, createUserSchema, createWsAdminSchema, removeFromWorkspaceSchema, resetPasswordSchema, setWorkspaceRoleAction, setWorkspaceRoleSchema (+16 more)
 
 ### Community 63 - "Authentication and permissions"
 Cohesion: 0.33
 Nodes (6): Authentication, Authentication and permissions, Authorization, Notes, Permission matrix, Roles
 
-### Community 64 - "app/layout.tsx"
-Cohesion: 0.33
-Nodes (3): geistMono, geistSans, metadata
+### Community 64 - "requireActor"
+Cohesion: 0.19
+Nodes (14): instant, WorkspaceLayout(), instant, WorkspaceSettingsLayout(), instant, ProjectsPage(), ProjectsTable(), instant (+6 more)
 
 ### Community 65 - "Sprint 3: Workspace settings and memberships"
-Cohesion: 0.33
-Nodes (6): Coverage, Done when, Manual test script, Review focus, Sprint 3: Workspace settings and memberships, Test plan
+Cohesion: 0.20
+Nodes (10): Coverage, Done when, Manual test script, Review focus, Sprint 3: Workspace settings and memberships, Task 3.3: Project members and leads, Task 3.4: Demo seed, second version, Task 3.5: End-to-end flow (+2 more)
 
 ### Community 66 - "Tasks"
-Cohesion: 0.33
-Nodes (6): Task 4.1: Validation and estimate rule, Task 4.3: Days worked, Task 4.4: List and detail pages, Task 4.7: Notes and re-estimate, Task 4.9: Demo seed and end-to-end flow, Tasks
+Cohesion: 0.25
+Nodes (8): Task 4.1: Validation and estimate rule, Task 4.3: Days worked, Task 4.4: List and detail pages, Task 4.6: Edit and delete, Task 4.7: Notes and re-estimate, Task 4.9: Demo seed and end-to-end flow, Tasks, updateWorkItem()
 
-### Community 67 - "members.tsx"
-Cohesion: 0.16
-Nodes (19): AddMemberForm(), handleSubmit(), ErrorAlert(), MemberRow(), useActionRunner(), run(), run(), TagRow (+11 more)
+### Community 67 - "queries/projects.ts"
+Cohesion: 0.17
+Nodes (21): AddMemberForm(), handleSubmit(), ErrorAlert(), MemberRow(), MembersTable(), useActionRunner(), instant, ProjectMembersPage() (+13 more)
 
-### Community 68 - "(app)/layout.tsx"
-Cohesion: 0.31
-Nodes (5): AppLayout(), instant, AppHeader(), authClient, SwitcherWorkspace
+### Community 68 - "next"
+Cohesion: 0.11
+Nodes (11): nextConfig, next, AppLayout(), instant, geistMono, geistSans, metadata, AppHeader() (+3 more)
 
 ### Community 69 - "Notifications: functionality"
 Cohesion: 0.22
 Nodes (9): Acceptance criteria, Bell endpoint, Edge cases, Empty alerts are not sent (agent's call), EOD digest contents, Notification types, Notifications: functionality, State at send time (agent's call) (+1 more)
 
-### Community 70 - "Tasks"
-Cohesion: 0.50
-Nodes (4): Task 3.3: Project members and leads, Task 3.4: Demo seed, second version, Task 3.5: End-to-end flow, Tasks
+### Community 70 - "tags-tab.tsx"
+Cohesion: 0.22
+Nodes (11): instant, TagsPage(), ErrorAlert(), TagRow, TagRowView(), handleRename(), TagsTable(), useActionRunner() (+3 more)
 
 ### Community 72 - "localDate"
-Cohesion: 0.43
-Nodes (5): isMemberOn(), localDate(), WsClock, setupWorkItemsFixture(), kolkata
+Cohesion: 0.60
+Nodes (3): isMemberOn(), WsClock, kolkata
 
 ### Community 73 - "Work items: screens"
 Cohesion: 0.40
@@ -406,23 +412,35 @@ Nodes (5): Create and edit form, `/w/[ws]/p/[key]/work-items/[number]`: work ite
 Cohesion: 0.50
 Nodes (4): Acceptance criteria, Build verification (future work), Test levels, Testing
 
+### Community 75 - "Sprint 8: Leave and holidays"
+Cohesion: 0.18
+Nodes (11): Coverage, Done when, Manual test script, Review focus, Sprint 8: Leave and holidays, Task 8.1: Leave service, Task 8.2: Holidays service, Task 8.3: Screens (+3 more)
+
+### Community 76 - "getProjectByKey"
+Cohesion: 0.27
+Nodes (8): instant, ProjectLayout(), instant, ProjectPage(), instant, WorkItemDetailPage(), getProjectByKey(), getWorkItemDetail()
+
+### Community 77 - "notify.ts"
+Cohesion: 0.50
+Nodes (3): Db, NotificationType, Tx
+
 ## Knowledge Gaps
-- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `AppError` connect `AppError` to `services/day-plans.ts`, `next`, `users-tab.tsx`, `queries/work-items.ts`, `db/index.ts`, `Tasks`, `authz.test.ts`, `result.ts`, `services/work-items.ts`, `addEntry`, `services/tags.ts`, `seedDemo`, `admin/page.tsx`, `time.ts`, `services/users.ts`?**
-  _High betweenness centrality (0.125) - this node is a cross-community bridge._
+- **Why does `AppError` connect `AppError` to `db/index.ts`, `users-tab.tsx`, `queries/work-items.ts`, `Tasks`, `authz.test.ts`, `result.ts`, `session.ts`, `services/work-items.ts`, `services/tags.ts`, `actions/projects.ts`, `time.ts`, `services/day-plans.ts`, `server/seed-demo.ts`, `services/users.ts`, `requireActor`, `Tasks`, `queries/projects.ts`, `tags-tab.tsx`, `getProjectByKey`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `AppError` (e.g. with `Shared names` and `Task 2.2: Actor, session and actions`) actually correct?**
   _`AppError` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **Should `work-items/functionality.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.12987012987012986 - nodes in this community are weakly interconnected._
-- **Why does `Shared conventions` connect `schema.test.ts` to `time.ts`?**
-  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **Should `db/index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07809747504403992 - nodes in this community are weakly interconnected._
-- **Why does `Implementation sprints` connect `schema.test.ts` to `overview.md`?**
-  _High betweenness centrality (0.093) - this node is a cross-community bridge._
+  _Cohesion score 0.1339214113873296 - nodes in this community are weakly interconnected._
+- **Why does `Implementation sprints` connect `schema.test.ts` to `docs/README.md`?**
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Should `queries/work-items.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.05673076923076923 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07738095238095238 - nodes in this community are weakly interconnected._
+- **Why does `Shared conventions` connect `schema.test.ts` to `time.ts`?**
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
+- **Should `Daily plan and EOD: functionality` be split into smaller, more focused modules?**
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
