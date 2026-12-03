@@ -21,7 +21,7 @@ test("seeded Super Admin logs in and is forced to change password", async ({ pag
   await page.getByRole("button", { name: "Change password" }).click();
 
   await expect(page).toHaveURL(/\/today$/);
-  await expect(page.getByText("Today")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 });
 
 test("a wrong password shows the generic error message", async ({ page }) => {
