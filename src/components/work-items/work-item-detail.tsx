@@ -1,4 +1,47 @@
-import type { WorkItemDetail } from "@/server/queries/work-items";
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/action-errors";
+import {
+  cancelWorkItemAction,
+  changeAssigneeAction,
+  changeStatusAction,
+  uncancelWorkItemAction,
+} from "@/server/actions/work-items";
+import type { ActiveProjectMember, WorkItemDetail } from "@/server/queries/work-items";
+import type { ActionResult } from "@/server/result";
+
+const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
+
+/** Runs an action with a submitting flag; refreshes the page on success, keeps the error message on failure. Same pattern as `work-items-list.tsx` and `settings/projects/projects-tab.tsx`. */
+function useActionRunner() {
+  const router = useRouter();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function run<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+    setSubmitting(true);
+    setError(null);
+    const result = await action();
+    setSubmitting(false);
+    if (result.ok) router.refresh();
+    else setError(errorMessage(result));
+    return result;
+  }
+
+  return { run, submitting, error };
+}
+
+function ErrorAlert({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="text-sm text-destructive">
+      {error}
+    </p>
+  );
+}
 
 /** Number, title, type, priority, status, assignee and reporter, plus the description. */
 export function WorkItemHeader({ item }: { item: WorkItemDetail }) {
@@ -26,6 +69,126 @@ export function WorkItemHeader({ item }: { item: WorkItemDetail }) {
         </div>
       </dl>
       <p className="whitespace-pre-wrap text-sm">{item.description}</p>
+    </div>
+  );
+}
+
+/**
+ * Quick status buttons for the current status only: "Start" and "Mark done" from `open`; "Mark
+ * done" from `in_progress`; "Reopen" only from `done` (never offered otherwise, per the brief).
+ * Hidden entirely once `cancelled` — un-cancel first, via `WorkItemCancelControls`.
+ */
+function WorkItemStatusControls({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+
+  if (item.status === "cancelled") return null;
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex flex-wrap gap-2">
+        {item.status === "open" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => run(() => changeStatusAction({ id: item.id, to: "in_progress" }))}
+          >
+            Start
+          </Button>
+        )}
+        {item.status !== "done" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => run(() => changeStatusAction({ id: item.id, to: "done" }))}
+          >
+            Mark done
+          </Button>
+        )}
+        {item.status === "done" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => run(() => changeStatusAction({ id: item.id, to: "reopen" }))}
+          >
+            Reopen
+          </Button>
+        )}
+      </div>
+      <ErrorAlert error={error} />
+    </div>
+  );
+}
+
+/**
+ * Assignee quick-change: a `<select>` of the project's active members (reusing
+ * `listActiveProjectMembers`, Task 4.4), submitting on change. Renders for every viewer of this page
+ * regardless of role — `workItem.assign` is "any project member", the same rule as the page's own
+ * `project.view`, so every viewer who can reach the detail page can already use it.
+ */
+function WorkItemAssigneeControl({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
+  const { run, submitting, error } = useActionRunner();
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <label className="flex flex-col gap-1 text-sm">
+        Assignee
+        <select
+          defaultValue={item.assigneeId ?? ""}
+          disabled={submitting}
+          onChange={(e) => run(() => changeAssigneeAction({ id: item.id, assigneeId: e.target.value || null }))}
+          className={INPUT_CLASS}
+        >
+          <option value="">Unassigned</option>
+          {members.map((m) => (
+            <option key={m.userId} value={m.userId}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ErrorAlert error={error} />
+    </div>
+  );
+}
+
+/**
+ * Cancel / Un-cancel, shown only for the action that makes sense given the current status (never
+ * both). Rendered unconditionally with respect to the actor's role, though: `workItem.edit` is
+ * narrower than `project.view` (reporter/leads/WS admins/Super Admin only), so a member who only
+ * reports but isn't this item's reporter sees the button and gets the server's `NOT_FOUND` in this
+ * `ErrorAlert` rather than having the button hidden client-side.
+ */
+function WorkItemCancelControls({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex gap-2">
+        {item.status !== "cancelled" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => run(() => cancelWorkItemAction({ id: item.id }))}
+          >
+            Cancel
+          </Button>
+        )}
+        {item.status === "cancelled" && (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={() => run(() => uncancelWorkItemAction({ id: item.id }))}
+          >
+            Un-cancel
+          </Button>
+        )}
+      </div>
+      <ErrorAlert error={error} />
     </div>
   );
 }
@@ -132,14 +295,20 @@ export function WorkItemNotes({ notes }: { notes: WorkItemDetail["notes"] }) {
 }
 
 /**
- * The full read-only detail page layout (R10: Task 4.4 builds the shell; 4.5-4.8 extend this same
- * file with quick status/assignee change, cancel/un-cancel, edit, delete, re-estimate, the
- * add-note box and the tag input).
+ * The full detail page layout (R10: Task 4.4 built the read-only shell; this task (4.5) adds the
+ * quick status/assignee change and cancel/un-cancel controls below the header; 4.6-4.8 extend this
+ * same file further with edit, delete, re-estimate, the add-note box and the tag input).
  */
-export function WorkItemDetailView({ item }: { item: WorkItemDetail }) {
+export function WorkItemDetailView({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
   return (
     <div className="flex flex-col gap-6 p-6">
       <WorkItemHeader item={item} />
+
+      <section className="flex flex-wrap items-start gap-6">
+        <WorkItemStatusControls item={item} />
+        <WorkItemAssigneeControl item={item} members={members} />
+        <WorkItemCancelControls item={item} />
+      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Tags</h2>

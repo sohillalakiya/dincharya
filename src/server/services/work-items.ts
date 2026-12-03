@@ -4,7 +4,7 @@ import { workItemLink } from "@/lib/links";
 import { createWorkItemSchema } from "@/lib/validation/work-items";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
-import { projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
+import { planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
 import { notify } from "@/server/notify";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
@@ -113,4 +113,210 @@ export async function createWorkItem(
 
     return { id: row.id, number };
   });
+}
+
+// Task 4.5 schemas, composed alongside the service functions that use them (same precedent as
+// `createWorkItemWithSourceSchema`): the action wrapper in `src/server/actions/work-items.ts` reuses
+// these directly rather than redefining them in `src/lib/validation/work-items.ts`.
+export const changeStatusSchema = z.object({
+  id: z.string(),
+  to: z.enum(["in_progress", "done", "reopen"]),
+});
+export type ChangeStatusInput = z.infer<typeof changeStatusSchema>;
+
+export const changeAssigneeSchema = z.object({
+  id: z.string(),
+  assigneeId: z.string().nullable(),
+});
+export type ChangeAssigneeInput = z.infer<typeof changeAssigneeSchema>;
+
+export const workItemIdSchema = z.object({ id: z.string() });
+export type WorkItemIdInput = z.infer<typeof workItemIdSchema>;
+
+/**
+ * Loads a work item joined to its project and workspace, scoped to the actor's org, excluding
+ * soft-deleted items — enough to build both the `{type:"project",...}` and `{type:"workItem",...}`
+ * authz resources (plus `wsSlug`/`projectKey`/`number` for a notification link) without a second
+ * query. `NOT_FOUND` if missing, deleted, or outside the actor's org.
+ */
+async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: string) {
+  const [row] = await db
+    .select({
+      id: workItems.id,
+      number: workItems.number,
+      status: workItems.status,
+      projectId: workItems.projectId,
+      workspaceId: projects.workspaceId,
+      reporterId: workItems.reporterId,
+      assigneeId: workItems.assigneeId,
+      wsSlug: workspaces.slug,
+      projectKey: projects.key,
+    })
+    .from(workItems)
+    .innerJoin(projects, eq(workItems.projectId, projects.id))
+    .innerJoin(workspaces, eq(projects.workspaceId, workspaces.id))
+    .where(and(eq(workItems.id, workItemId), eq(workItems.orgId, actor.orgId), isNull(workItems.deletedAt)));
+  if (!row) throw new AppError("NOT_FOUND", "Not found");
+  return row;
+}
+
+/** "in_progress" if the item has any `plan_entries` row (submitted or not), else "open" (R4) — shared by `changeStatus`'s "reopen" and `uncancelWorkItem`. */
+async function statusAfterReopen(db: Db, workItemId: string): Promise<"in_progress" | "open"> {
+  const [entry] = await db.select({ id: planEntries.id }).from(planEntries).where(eq(planEntries.workItemId, workItemId)).limit(1);
+  return entry ? "in_progress" : "open";
+}
+
+/** Throws `VALIDATION` unless `userId` is an active `project_members` row for `projectId` (R9). Duplicates `createWorkItem`'s inline check rather than changing its behavior. */
+async function assertActiveProjectMember(db: Db, projectId: string, userId: string): Promise<void> {
+  const [membership] = await db
+    .select({ id: projectMembers.id })
+    .from(projectMembers)
+    .where(and(eq(projectMembers.projectId, projectId), eq(projectMembers.userId, userId), isNull(projectMembers.removedAt)));
+  if (!membership) throw new AppError("VALIDATION", "Assignee must be an active member of this project");
+}
+
+/**
+ * Changes a work item's status. Requires `workItem.changeStatus` (any project member, not just the
+ * reporter). `to: "done"` sets `completed_at`; `to: "in_progress"` is a direct manual start/restart
+ * and clears `completed_at`; `to: "reopen"` is only valid from `done` (`VALIDATION` otherwise) and
+ * resolves to `in_progress` or `open` depending on whether the item has any `plan_entries` row (R4),
+ * clearing `completed_at` either way.
+ */
+export async function changeStatus(db: Db, actor: Actor, input: unknown) {
+  const parsed = changeStatusSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { id, to } = parsed.data;
+
+  const item = await loadWorkItemForActor(db, actor, id);
+  assertCan(actor, "workItem.changeStatus", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+
+  if (to === "done") {
+    const [row] = await db
+      .update(workItems)
+      .set({ status: "done", completedAt: new Date(), updatedAt: new Date() })
+      .where(eq(workItems.id, id))
+      .returning();
+    return row;
+  }
+
+  if (to === "in_progress") {
+    const [row] = await db
+      .update(workItems)
+      .set({ status: "in_progress", completedAt: null, updatedAt: new Date() })
+      .where(eq(workItems.id, id))
+      .returning();
+    return row;
+  }
+
+  // to === "reopen": the done -> active transition specifically (un-cancelling is a separate function).
+  if (item.status !== "done") throw new AppError("VALIDATION", "Only a done item can be reopened");
+  const status = await statusAfterReopen(db, id);
+  const [row] = await db
+    .update(workItems)
+    .set({ status, completedAt: null, updatedAt: new Date() })
+    .where(eq(workItems.id, id))
+    .returning();
+  return row;
+}
+
+/**
+ * Changes a work item's assignee. Requires `workItem.assign` (any project member, including
+ * assigning to themselves). A non-null `assigneeId` must be an active project member (R9). Sends
+ * `work_item_assigned` the same way `createWorkItem` does (R3) when the new assignee is non-null and
+ * isn't the actor themselves; the update and the notify run in one transaction so they're atomic.
+ */
+export async function changeAssignee(db: Db, actor: Actor, input: unknown) {
+  const parsed = changeAssigneeSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { id, assigneeId } = parsed.data;
+
+  const item = await loadWorkItemForActor(db, actor, id);
+  assertCan(actor, "workItem.assign", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+
+  if (assigneeId) await assertActiveProjectMember(db, item.projectId, assigneeId);
+
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(workItems)
+      .set({ assigneeId, updatedAt: new Date() })
+      .where(eq(workItems.id, id))
+      .returning();
+
+    if (assigneeId && assigneeId !== actor.userId) {
+      await notify(tx, {
+        orgId: actor.orgId,
+        recipientIds: [assigneeId],
+        type: "work_item_assigned",
+        payload: { workItemId: id, projectKey: item.projectKey, number: item.number },
+        link: workItemLink(item.wsSlug, item.projectKey, item.number),
+      });
+    }
+
+    return row;
+  });
+}
+
+/**
+ * Cancels a work item (`status = "cancelled"`). Requires `workItem.edit` (reporter, leads, WS
+ * admins, Super Admin only — a non-reporter member is denied `NOT_FOUND`). No existing-status
+ * precondition: a `done` item can also be cancelled.
+ */
+export async function cancelWorkItem(db: Db, actor: Actor, input: unknown) {
+  const parsed = workItemIdSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { id } = parsed.data;
+
+  const item = await loadWorkItemForActor(db, actor, id);
+  assertCan(actor, "workItem.edit", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
+
+  const [row] = await db
+    .update(workItems)
+    .set({ status: "cancelled", updatedAt: new Date() })
+    .where(eq(workItems.id, id))
+    .returning();
+  return row;
+}
+
+/**
+ * Un-cancels a work item. Requires `workItem.edit` (same actor set as `cancelWorkItem`).
+ * `VALIDATION` unless the item is currently `cancelled`. Resolves to `in_progress` or `open`
+ * depending on whether the item has any `plan_entries` row (R4, shared with `changeStatus`'s
+ * "reopen"), clearing `completed_at`.
+ */
+export async function uncancelWorkItem(db: Db, actor: Actor, input: unknown) {
+  const parsed = workItemIdSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { id } = parsed.data;
+
+  const item = await loadWorkItemForActor(db, actor, id);
+  assertCan(actor, "workItem.edit", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
+  if (item.status !== "cancelled") throw new AppError("VALIDATION", "Only a cancelled item can be un-cancelled");
+
+  const status = await statusAfterReopen(db, id);
+  const [row] = await db
+    .update(workItems)
+    .set({ status, completedAt: null, updatedAt: new Date() })
+    .where(eq(workItems.id, id))
+    .returning();
+  return row;
 }

@@ -42,6 +42,10 @@ const projectLeadOfP1 = actor({ userId: "pl", workspaceRoles: { A: "member" }, p
 // workItem.create targets: a different project (P3) in the same workspace A, and a WS admin of B.
 const projectMemberOfP3 = actor({ userId: "pm3", workspaceRoles: { A: "member" }, projectRoles: { P3: "member" } });
 const adminOfB = actor({ userId: "admin-b", workspaceRoles: { B: "admin" } });
+// workItem.edit targets: an item in project P1 (workspace A), reported by someone other than the
+// actor, and one reported by `projectMemberOfP1` itself ("pm").
+const workItemP1OtherReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: null };
+const workItemP1SelfReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "pm", assigneeId: null };
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -86,6 +90,19 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project member", projectMemberOfP1, "workItem.create", projectInA, true],
   ["Member of other project in A", projectMemberOfP3, "workItem.create", projectInA, false],
   ["WS admin of B", adminOfB,       "workItem.create",  projectInA,    false],
+  ["Super Admin",   superAdmin,     "workItem.changeStatus", projectInA, true],
+  ["WS admin of A", adminOfA,       "workItem.changeStatus", projectInA, true],
+  ["Project lead",  projectLeadOfP1, "workItem.changeStatus", projectInA, true],
+  ["Project member", projectMemberOfP1, "workItem.changeStatus", projectInA, true],
+  ["Super Admin",   superAdmin,     "workItem.assign",  projectInA,    true],
+  ["WS admin of A", adminOfA,       "workItem.assign",  projectInA,    true],
+  ["Project lead",  projectLeadOfP1, "workItem.assign", projectInA,    true],
+  ["Project member", projectMemberOfP1, "workItem.assign", projectInA, true],
+  ["Super Admin",   superAdmin,     "workItem.edit",    workItemP1OtherReporter, true],
+  ["WS admin of A", adminOfA,       "workItem.edit",    workItemP1OtherReporter, true],
+  ["Project lead (not reporter)", projectLeadOfP1, "workItem.edit", workItemP1OtherReporter, true],
+  ["Member who is the reporter", projectMemberOfP1, "workItem.edit", workItemP1SelfReporter, true],
+  ["Member who is not the reporter", projectMemberOfP1, "workItem.edit", workItemP1OtherReporter, false],
 ];
 
 describe("can", () => {
