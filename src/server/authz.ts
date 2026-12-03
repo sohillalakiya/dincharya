@@ -14,7 +14,9 @@ export type Action =
   | "workItem.create"
   | "workItem.changeStatus"
   | "workItem.assign"
-  | "workItem.edit";
+  | "workItem.edit"
+  | "workItem.reEstimate"
+  | "workItemNote.delete";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
@@ -24,7 +26,8 @@ export type Action =
  * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`.
  * - `project`: one project and its workspace, for `project.view`.
  * - `workItem`: one work item, its project and workspace, its reporter and current assignee, for
- *   `workItem.edit` (cancel, un-cancel; later tasks reuse it for edit fields and delete).
+ *   `workItem.edit` (cancel, un-cancel, edit fields, delete) and `workItem.reEstimate` (reporter or assignee).
+ * - `workItemNote`: one note, its project and workspace, and its author, for `workItemNote.delete`.
  * A resource of the wrong type for the action is denied.
  */
 export type Resource =
@@ -33,7 +36,8 @@ export type Resource =
   | { type: "user"; isSuperAdmin: boolean; workspaceRoles: Record<string, "admin" | "member"> }
   | { type: "workspaceMember"; workspaceId: string; role: "admin" | "member"; isSuperAdmin: boolean }
   | { type: "project"; projectId: string; workspaceId: string }
-  | { type: "workItem"; projectId: string; workspaceId: string; reporterId: string; assigneeId: string | null };
+  | { type: "workItem"; projectId: string; workspaceId: string; reporterId: string; assigneeId: string | null }
+  | { type: "workItemNote"; projectId: string; workspaceId: string; authorId: string };
 
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
@@ -80,6 +84,21 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
         (actor.workspaceRoles[resource.workspaceId] === "admin" ||
           actor.projectRoles[resource.projectId] === "lead" ||
           (actor.projectRoles[resource.projectId] === "member" && resource.reporterId === actor.userId))
+      );
+    case "workItem.reEstimate":
+      return (
+        resource.type === "workItem" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" ||
+          actor.projectRoles[resource.projectId] === "lead" ||
+          (actor.projectRoles[resource.projectId] === "member" &&
+            (resource.reporterId === actor.userId || resource.assigneeId === actor.userId)))
+      );
+    case "workItemNote.delete":
+      return (
+        resource.type === "workItemNote" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" ||
+          actor.projectRoles[resource.projectId] === "lead" ||
+          (actor.projectRoles[resource.projectId] === "member" && resource.authorId === actor.userId))
       );
   }
 }

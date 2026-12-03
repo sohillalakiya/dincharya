@@ -139,7 +139,7 @@ export type WorkItemIdInput = z.infer<typeof workItemIdSchema>;
  * authz resources (plus `wsSlug`/`projectKey`/`number` for a notification link) without a second
  * query. `NOT_FOUND` if missing, deleted, or outside the actor's org.
  */
-async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: string) {
+export async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: string) {
   const [row] = await db
     .select({
       id: workItems.id,
@@ -149,6 +149,7 @@ async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: string) {
       workspaceId: projects.workspaceId,
       reporterId: workItems.reporterId,
       assigneeId: workItems.assigneeId,
+      estimateDays: workItems.estimateDays,
       wsSlug: workspaces.slug,
       projectKey: projects.key,
     })

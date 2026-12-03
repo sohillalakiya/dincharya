@@ -46,6 +46,11 @@ const adminOfB = actor({ userId: "admin-b", workspaceRoles: { B: "admin" } });
 // actor, and one reported by `projectMemberOfP1` itself ("pm").
 const workItemP1OtherReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: null };
 const workItemP1SelfReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "pm", assigneeId: null };
+// workItem.reEstimate targets: a member who is neither reporter nor assignee, and one who is the assignee only.
+const workItemP1SelfAssignee: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: "pm" };
+// workItemNote.delete targets: a note authored by `projectMemberOfP1` ("pm") and one authored by someone else.
+const noteP1SelfAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "pm" };
+const noteP1OtherAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "someone-else" };
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -103,6 +108,17 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project lead (not reporter)", projectLeadOfP1, "workItem.edit", workItemP1OtherReporter, true],
   ["Member who is the reporter", projectMemberOfP1, "workItem.edit", workItemP1SelfReporter, true],
   ["Member who is not the reporter", projectMemberOfP1, "workItem.edit", workItemP1OtherReporter, false],
+  ["Super Admin", superAdmin, "workItem.reEstimate", workItemP1OtherReporter, true],
+  ["WS admin of A", adminOfA, "workItem.reEstimate", workItemP1OtherReporter, true],
+  ["Project lead", projectLeadOfP1, "workItem.reEstimate", workItemP1OtherReporter, true],
+  ["Member who is the reporter", projectMemberOfP1, "workItem.reEstimate", workItemP1SelfReporter, true],
+  ["Member who is the assignee (not reporter)", projectMemberOfP1, "workItem.reEstimate", workItemP1SelfAssignee, true],
+  ["Member who is neither", projectMemberOfP1, "workItem.reEstimate", workItemP1OtherReporter, false],
+  ["Super Admin", superAdmin, "workItemNote.delete", noteP1OtherAuthor, true],
+  ["WS admin of A", adminOfA, "workItemNote.delete", noteP1OtherAuthor, true],
+  ["Project lead", projectLeadOfP1, "workItemNote.delete", noteP1OtherAuthor, true],
+  ["Note's author as a plain member", projectMemberOfP1, "workItemNote.delete", noteP1SelfAuthor, true],
+  ["A different member", projectMemberOfP1, "workItemNote.delete", noteP1OtherAuthor, false],
 ];
 
 describe("can", () => {

@@ -5,10 +5,13 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { errorMessage } from "@/lib/action-errors";
 import {
+  addNoteAction,
   cancelWorkItemAction,
   changeAssigneeAction,
   changeStatusAction,
+  deleteNoteAction,
   deleteWorkItemAction,
+  reEstimateAction,
   uncancelWorkItemAction,
   updateWorkItemAction,
 } from "@/server/actions/work-items";
@@ -317,33 +320,91 @@ export function WorkItemTags({ tags }: { tags: WorkItemDetail["tags"] }) {
   );
 }
 
-/** Original/current estimate, days worked and the over-estimate badge; no Re-estimate action yet (Task 4.7). */
+/**
+ * Original/current estimate, days worked, the over-estimate badge, and a Re-estimate toggle (Task
+ * 4.7). Rendered unconditionally regardless of the actor's role (same choice as the other controls
+ * on this page): `workItem.reEstimate` is narrower than `project.view`, so a denied actor sees the
+ * form but gets the server's `VALIDATION`/`NOT_FOUND` in `ErrorAlert`.
+ */
 export function WorkItemEstimatePanel({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+  const [reEstimating, setReEstimating] = useState(false);
+  const [newEstimateDays, setNewEstimateDays] = useState(item.estimateDays);
+  const [reason, setReason] = useState("");
+
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
-      <div>
-        <dt className="text-muted-foreground">Original estimate</dt>
-        <dd>{item.originalEstimateDays ?? "-"} days</dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">Current estimate</dt>
-        <dd>{item.estimateDays} days</dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">Days worked</dt>
-        <dd>{item.daysWorked}</dd>
-      </div>
-      <div>
-        <dt className="text-muted-foreground">Over estimate</dt>
-        <dd>
-          {item.overEstimate ? (
-            <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Over estimate</span>
-          ) : (
-            "No"
-          )}
-        </dd>
-      </div>
-    </dl>
+    <div className="flex flex-col gap-3">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <div>
+          <dt className="text-muted-foreground">Original estimate</dt>
+          <dd>{item.originalEstimateDays ?? "-"} days</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Current estimate</dt>
+          <dd>{item.estimateDays} days</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Days worked</dt>
+          <dd>{item.daysWorked}</dd>
+        </div>
+        <div>
+          <dt className="text-muted-foreground">Over estimate</dt>
+          <dd>
+            {item.overEstimate ? (
+              <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Over estimate</span>
+            ) : (
+              "No"
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      {!reEstimating ? (
+        <Button type="button" variant="outline" className="w-fit" onClick={() => setReEstimating(true)}>
+          Re-estimate
+        </Button>
+      ) : (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const result = await run(() =>
+              reEstimateAction({ workItemId: item.id, newEstimateDays, reason }),
+            );
+            if (result.ok) {
+              setReEstimating(false);
+              setReason("");
+            }
+          }}
+        >
+          <label className="flex flex-col gap-1 text-sm">
+            New estimate (days)
+            <input
+              type="number"
+              step={0.5}
+              min={0.5}
+              max={60}
+              className={INPUT_CLASS}
+              value={newEstimateDays}
+              onChange={(e) => setNewEstimateDays(Number(e.target.value))}
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm">
+            Reason
+            <textarea className={INPUT_CLASS} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <div className="flex gap-2">
+            <Button type="submit" disabled={submitting}>
+              Save
+            </Button>
+            <Button type="button" variant="outline" disabled={submitting} onClick={() => setReEstimating(false)}>
+              Cancel
+            </Button>
+          </div>
+          <ErrorAlert error={error} />
+        </form>
+      )}
+    </div>
   );
 }
 
@@ -379,26 +440,82 @@ export function WorkItemDailyLog({ entries }: { entries: WorkItemDetail["dailyLo
   );
 }
 
-/** Newest first; no add-comment/progress box yet (Task 4.7). */
+/**
+ * Add-note box: a comment/progress kind toggle and a body textarea (Task 4.7). Rendered
+ * unconditionally with respect to the actor's role, like the other controls on this page.
+ */
+export function WorkItemAddNote({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+  const [kind, setKind] = useState<"comment" | "progress">("comment");
+  const [body, setBody] = useState("");
+
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const result = await run(() => addNoteAction({ workItemId: item.id, kind, body }));
+        if (result.ok) setBody("");
+      }}
+    >
+      <label className="flex flex-col gap-1 text-sm">
+        Kind
+        <select className={INPUT_CLASS} value={kind} onChange={(e) => setKind(e.target.value as "comment" | "progress")}>
+          <option value="comment">Comment</option>
+          <option value="progress">Progress</option>
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Note
+        <textarea className={INPUT_CLASS} value={body} onChange={(e) => setBody(e.target.value)} />
+      </label>
+      <Button type="submit" disabled={submitting} className="w-fit">
+        Add note
+      </Button>
+      <ErrorAlert error={error} />
+    </form>
+  );
+}
+
+/** One note row, with a delete (×) affordance (Task 4.7). Shown for every note; the server's `VALIDATION`/`NOT_FOUND` gates it (permanent-history notes, or a non-author/lead/admin actor). */
+function WorkItemNoteItem({ note }: { note: WorkItemDetail["notes"][number] }) {
+  const { run, submitting, error } = useActionRunner();
+
+  return (
+    <li className="rounded-lg border border-border p-3 text-sm">
+      <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <span className="font-medium uppercase">{note.kind}</span>
+        <span className="flex items-center gap-2">
+          {note.authorName} · {note.createdAt.toLocaleString()}
+          <button
+            type="button"
+            aria-label="Delete note"
+            disabled={submitting}
+            onClick={() => run(() => deleteNoteAction({ noteId: note.id }))}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            ×
+          </button>
+        </span>
+      </div>
+      <p className="mt-1 whitespace-pre-wrap">{note.body}</p>
+      {(note.oldEstimateDays !== null || note.newEstimateDays !== null) && (
+        <p className="mt-1 text-xs text-muted-foreground">
+          {note.oldEstimateDays} → {note.newEstimateDays} days
+        </p>
+      )}
+      <ErrorAlert error={error} />
+    </li>
+  );
+}
+
+/** Newest first. */
 export function WorkItemNotes({ notes }: { notes: WorkItemDetail["notes"] }) {
   if (notes.length === 0) return <p className="text-sm text-muted-foreground">No notes yet.</p>;
   return (
     <ul className="flex flex-col gap-3">
       {notes.map((note) => (
-        <li key={note.id} className="rounded-lg border border-border p-3 text-sm">
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span className="font-medium uppercase">{note.kind}</span>
-            <span>
-              {note.authorName} · {note.createdAt.toLocaleString()}
-            </span>
-          </div>
-          <p className="mt-1 whitespace-pre-wrap">{note.body}</p>
-          {(note.oldEstimateDays !== null || note.newEstimateDays !== null) && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {note.oldEstimateDays} → {note.newEstimateDays} days
-            </p>
-          )}
-        </li>
+        <WorkItemNoteItem key={note.id} note={note} />
       ))}
     </ul>
   );
@@ -439,6 +556,7 @@ export function WorkItemDetailView({ item, members }: { item: WorkItemDetail; me
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Notes</h2>
+        <WorkItemAddNote item={item} />
         <WorkItemNotes notes={item.notes} />
       </section>
     </div>
