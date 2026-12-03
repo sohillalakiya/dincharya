@@ -798,14 +798,14 @@
     "semantic_hash": ""
   },
   "src/server/services/memberships.ts": {
-    "mtime": 1796295147.4304903,
-    "seen": 1796295536.834367,
+    "mtime": 1796295807.1081502,
+    "seen": 1796295849.1109788,
     "ast_hash": "89966ac0c2ed36b0c857ba47315f4cb8",
     "semantic_hash": ""
   },
   "src/server/services/users.ts": {
-    "mtime": 1796295489.4505343,
-    "seen": 1796295536.8343718,
+    "mtime": 1796295812.8488433,
+    "seen": 1796295849.1109855,
     "ast_hash": "dfde9b1d19bf1cd6819bcb6f6f264294",
     "semantic_hash": ""
   },
@@ -894,9 +894,9 @@
     "semantic_hash": ""
   },
   "tests/integration/ws-users.test.ts": {
-    "mtime": 1796295125.908198,
-    "seen": 1796295536.8347871,
-    "ast_hash": "20b0073a30ec100aa0204ea2574cec50",
+    "mtime": 1796295787.5202847,
+    "seen": 1796295849.1119697,
+    "ast_hash": "bd7d5e7d732fce177befac6f60f8b273",
     "semantic_hash": ""
   },
   "tests/unit/password.test.ts": {
