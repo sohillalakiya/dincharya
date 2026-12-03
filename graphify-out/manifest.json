@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "docs/features/work-items/functionality.md": {
-    "mtime": 1796232614.5408673,
-    "seen": 1796234672.1680799,
-    "ast_hash": "79a2940a25cac3b4c556eefe7600e056",
+    "mtime": 1796315013.1649253,
+    "seen": 1796315055.9196346,
+    "ast_hash": "352f7f043b5161c1b19056e4e4777d20",
     "semantic_hash": ""
   },
   "docs/features/work-items/screens.md": {
@@ -192,9 +192,9 @@
     "semantic_hash": ""
   },
   "docs/sprints/sprint-04-work-items-and-tags.md": {
-    "mtime": 1796233413.412889,
-    "seen": 1796234672.168117,
-    "ast_hash": "41e377d3eb9075fbc618dca50e5ea43f",
+    "mtime": 1796315017.9791303,
+    "seen": 1796315055.9198136,
+    "ast_hash": "1116693ec8f43fc340dc28576d7bafd9",
     "semantic_hash": ""
   },
   "docs/sprints/sprint-05-daily-plan.md": {
@@ -438,9 +438,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/global-setup.ts": {
-    "mtime": 1796303216.0666432,
-    "seen": 1796310265.390713,
-    "ast_hash": "92fddc0da11672976c3a3040c412743e",
+    "mtime": 1796314673.7157068,
+    "seen": 1796315055.918007,
+    "ast_hash": "8b916478562cfa22f9b1a66e543021b4",
     "semantic_hash": ""
   },
   "tests/e2e/smoke.spec.ts": {
@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "src/server/seed-demo.ts": {
-    "mtime": 1796303216.0656433,
-    "seen": 1796310265.390551,
-    "ast_hash": "eb079637a0b1c0610e5d7150ef115c4e",
+    "mtime": 1796314540.050706,
+    "seen": 1796315055.9176812,
+    "ast_hash": "34b5bd654e7d798339a768097cacbeaa",
     "semantic_hash": ""
   },
   "tests/integration/seed-demo.test.ts": {
@@ -996,9 +996,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/fixtures.ts": {
-    "mtime": 1796303216.0666432,
-    "seen": 1796310265.39071,
-    "ast_hash": "69bcd47d560595a4b1bc7eeef5d7bcf5",
+    "mtime": 1796314666.8835135,
+    "seen": 1796315055.9180043,
+    "ast_hash": "9a04ca6a34c6ce2d7ae378f3e6e00052",
     "semantic_hash": ""
   },
   "tests/e2e/workspace-admin.spec.ts": {
@@ -1173,6 +1173,12 @@
     "mtime": 1796313615.8567135,
     "seen": 1796314084.6457415,
     "ast_hash": "f9ebd8f145ec9bd68164965a8fe5313d",
+    "semantic_hash": ""
+  },
+  "tests/e2e/work-items.spec.ts": {
+    "mtime": 1796314841.236622,
+    "seen": 1796315055.918035,
+    "ast_hash": "9cc2b1a225c49277355c81a0b3508d56",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
