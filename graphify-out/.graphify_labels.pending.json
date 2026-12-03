@@ -18,7 +18,7 @@
   "16": "Users and auth: functionality",
   "17": "Sprint 8: Leave and holidays",
   "18": "Day tab",
-  "19": "package.json",
+  "19": "drizzle-kit",
   "20": "Architecture overview",
   "21": "Notifications: functionality",
   "22": "Leave and holidays: functionality",
@@ -44,12 +44,10 @@
   "42": "dotenv",
   "43": "scripts",
   "44": "next",
-  "45": "@playwright/test",
+  "45": "cn",
   "46": "action.ts",
   "47": "eslint.config.mjs",
   "48": "allowBuilds",
-  "49": "today/page.tsx",
   "50": "Dinacharya",
-  "51": "AGENTS.md",
-  "53": "page.tsx"
+  "51": "AGENTS.md"
 }

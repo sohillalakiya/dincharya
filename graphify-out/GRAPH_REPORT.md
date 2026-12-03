@@ -1,17 +1,17 @@
 # Graph Report - dinacharya  (2026-12-03)
 
 ## Corpus Check
-- 112 files · ~50,259 words
+- 115 files · ~51,232 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
 ## Summary
-- 770 nodes · 1216 edges · 53 communities (48 shown, 5 thin omitted)
+- 780 nodes · 1268 edges · 51 communities (47 shown, 4 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 36 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a7b9c19b`
+- Built from commit: `a99327d9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -35,7 +35,7 @@
 - Users and auth: functionality
 - Sprint 8: Leave and holidays
 - Day tab
-- package.json
+- drizzle-kit
 - Architecture overview
 - Notifications: functionality
 - Leave and holidays: functionality
@@ -61,7 +61,7 @@
 - dotenv
 - scripts
 - next
-- @playwright/test
+- cn
 - action.ts
 - eslint.config.mjs
 - allowBuilds
@@ -69,16 +69,16 @@
 - AGENTS.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `drizzle-orm` - 19 edges
-2. `vitest` - 16 edges
+1. `drizzle-orm` - 20 edges
+2. `vitest` - 17 edges
 3. `compilerOptions` - 16 edges
 4. `scripts` - 16 edges
 5. `Daily plan and EOD: functionality` - 14 edges
 6. `Work items: functionality` - 14 edges
-7. `Users and auth: functionality` - 11 edges
-8. `Shared names` - 11 edges
-9. `next` - 11 edges
-10. `db` - 10 edges
+7. `db` - 13 edges
+8. `next` - 13 edges
+9. `Users and auth: functionality` - 11 edges
+10. `Shared names` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
@@ -95,19 +95,19 @@
 ## Import Cycles
 - None detected.
 
-## Communities (53 total, 5 thin omitted)
+## Communities (51 total, 4 thin omitted)
 
 ### Community 0 - "overview.md"
 Cohesion: 0.11
 Nodes (14): Blockers: screens, On the project board, On the work item detail page, On `/today` (today's entries), Leave and holidays: screens, `/leave`: my leave days, Project board: record or remove leave for a member, `/w/[ws]/settings`: Holidays tab (workspace admins) (+6 more)
 
 ### Community 1 - "factories.ts"
-Cohesion: 0.08
-Nodes (31): vitest, main(), GET, POST, AppLayout(), instant, register(), auth (+23 more)
+Cohesion: 0.07
+Nodes (45): better-auth, vitest, main(), GET, POST, AppLayout(), instant, instant (+37 more)
 
 ### Community 2 - "Tasks"
-Cohesion: 0.12
-Nodes (16): Coverage, Done when, Manual test script, Review focus, Sprint 4: Work items and tags, Task 4.1: Validation and estimate rule, Task 4.2: Create with numbering, and notifications, Task 4.3: Days worked (+8 more)
+Cohesion: 0.13
+Nodes (15): Coverage, Done when, Manual test script, Review focus, Sprint 4: Work items and tags, Task 4.1: Validation and estimate rule, Task 4.3: Days worked, Task 4.4: List and detail pages (+7 more)
 
 ### Community 3 - "Tasks"
 Cohesion: 0.14
@@ -173,10 +173,6 @@ Nodes (11): Coverage, Done when, Manual test script, Review focus, Sprint 8: Lea
 Cohesion: 0.20
 Nodes (10): Actions, Day tab, Header, Member rows, Open blockers panel, Over-estimate panel, Project board: screens, Summary (for the chosen date) (+2 more)
 
-### Community 19 - "package.json"
-Cohesion: 0.18
-Nodes (10): date-fns@4.4.0, tailwindcss@4.3.3, @types/react-dom@^19, name, packageManager, private, version, date-fns (+2 more)
-
 ### Community 20 - "Architecture overview"
 Cohesion: 0.22
 Nodes (9): Approach, Architecture overview, Constraints, Goals, non-goals, anti-goals, Intent, Out of scope, Related docs, Route map (+1 more)
@@ -234,16 +230,16 @@ Cohesion: 0.40
 Nodes (5): `/admin`: Workspaces section (Super Admin only), App header (every page), `/w/[ws]/settings`: Projects tab (workspace admins), `/w/[ws]/settings`: Schedule tab (workspace admins), Workspaces and projects: screens
 
 ### Community 34 - "schema.test.ts"
-Cohesion: 0.10
-Nodes (36): Testing, drizzle-orm, account, session, user, verification, blockers, dayPlans (+28 more)
+Cohesion: 0.11
+Nodes (33): Testing, Task 4.2: Create with numbering, and notifications, drizzle-orm, user, blockers, dayPlans, planEntries, planEntryStatusEnum (+25 more)
 
 ### Community 36 - "env"
 Cohesion: 0.07
 Nodes (32): runs-on, services, steps, runs-on, services, steps, env, BETTER_AUTH_SECRET (+24 more)
 
 ### Community 37 - "package.json"
-Cohesion: 0.12
-Nodes (16): devDependencies, @tailwindcss/turbopack@4.3.3, tsx@4.23.15, @types/node@^20, @types/pg@8.23.1, @types/react@^19, typescript@^5, vite@8.4.1 (+8 more)
+Cohesion: 0.10
+Nodes (26): @date-fns/tz@1.5.0, devDependencies, tailwindcss@4.3.3, @tailwindcss/turbopack@4.3.3, tsx@4.23.15, @types/node@^20, @types/pg@8.23.1, @types/react@^19 (+18 more)
 
 ### Community 38 - "components.json"
 Cohesion: 0.09
@@ -258,12 +254,12 @@ Cohesion: 0.11
 Nodes (17): environment, healthcheck, image, ports, restart, volumes, POSTGRES_DB, POSTGRES_PASSWORD (+9 more)
 
 ### Community 41 - "dependencies"
-Cohesion: 0.10
-Nodes (19): dependencies, @base-ui/react@^1.9.0, class-variance-authority@^0.7.1, cn@^0.5.2, @date-fns/tz@1.5.0, drizzle-orm@0.45.4, lucide-react@^1.85.0, react-dom@19.3.1 (+11 more)
+Cohesion: 0.11
+Nodes (19): dependencies, @base-ui/react@^1.9.0, better-auth@1.6.35, class-variance-authority@^0.7.1, date-fns@4.4.0, drizzle-orm@0.45.4, lucide-react@^1.85.0, next@16.5.0 (+11 more)
 
 ### Community 42 - "dotenv"
-Cohesion: 0.16
-Nodes (8): pg@8.23.1, dotenv@18.0.10, drizzle-kit@0.31.11, dotenv, drizzle-kit, pg, root, root
+Cohesion: 0.15
+Nodes (8): pg@8.23.1, dotenv@18.0.10, @playwright/test@1.65.2, dotenv, pg, @playwright/test, root, root
 
 ### Community 43 - "scripts"
 Cohesion: 0.12
@@ -271,11 +267,11 @@ Nodes (16): scripts, build, db:generate, db:migrate, db:seed, db:seed:demo, dev,
 
 ### Community 44 - "next"
 Cohesion: 0.09
-Nodes (20): nextConfig, better-auth@1.6.35, next@16.5.0, react@19.3.1, better-auth, next, react, ChangePasswordForm() (+12 more)
+Nodes (17): nextConfig, react@19.3.1, next, react, ChangePasswordForm(), handleSubmit(), ChangePasswordPage(), instant (+9 more)
 
 ### Community 46 - "action.ts"
 Cohesion: 0.09
-Nodes (33): Task 2.2: Actor, session and actions, zod, defineAction(), changePasswordSchema, Action, assertCan(), can(), Resource (+25 more)
+Nodes (31): Task 2.2: Actor, session and actions, zod, defineAction(), Action, assertCan(), can(), Resource, logError() (+23 more)
 
 ### Community 47 - "eslint.config.mjs"
 Cohesion: 0.33
@@ -290,22 +286,22 @@ Cohesion: 0.50
 Nodes (3): Commands, Dinacharya, Local setup
 
 ## Knowledge Gaps
-- **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `Implementation sprints` connect `Implementation sprints` to `overview.md`?**
-  _High betweenness centrality (0.130) - this node is a cross-community bridge._
+  _High betweenness centrality (0.134) - this node is a cross-community bridge._
 - **Should `overview.md` be split into smaller, more focused modules?**
   _Cohesion score 0.11294117647058824 - nodes in this community are weakly interconnected._
 - **Why does `Shared conventions` connect `Implementation sprints` to `time.ts`, `schema.test.ts`?**
-  _High betweenness centrality (0.128) - this node is a cross-community bridge._
+  _High betweenness centrality (0.133) - this node is a cross-community bridge._
 - **Should `factories.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08135593220338982 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `factories.ts` to `time.ts`, `schema.test.ts`, `package.json`, `dotenv`, `action.ts`, `package.json`?**
-  _High betweenness centrality (0.103) - this node is a cross-community bridge._
+  _Cohesion score 0.0658876987990912 - nodes in this community are weakly interconnected._
+- **Why does `vitest` connect `factories.ts` to `time.ts`, `schema.test.ts`, `package.json`, `dotenv`, `action.ts`?**
+  _High betweenness centrality (0.104) - this node is a cross-community bridge._
 - **Should `Tasks` be split into smaller, more focused modules?**
-  _Cohesion score 0.125 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
 - **Should `Tasks` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._

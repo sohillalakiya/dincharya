@@ -318,9 +318,9 @@
     "semantic_hash": ""
   },
   "src/app/page.tsx": {
-    "mtime": 1796235634.4090838,
-    "seen": 1796275627.0594356,
-    "ast_hash": "baed279a5f03466459fe3a2d70fe9bee",
+    "mtime": 1796280683.3078165,
+    "seen": 1796280749.0370874,
+    "ast_hash": "2119e55ac8e177622e60582c6e279ad1",
     "semantic_hash": ""
   },
   "src/components/ui/button.tsx": {
@@ -642,15 +642,15 @@
     "semantic_hash": ""
   },
   "src/app/(app)/layout.tsx": {
-    "mtime": 1796279557.631392,
-    "seen": 1796279746.669926,
-    "ast_hash": "8ece42d2135ad2af8ac054f71b022220",
+    "mtime": 1796280676.4392126,
+    "seen": 1796280749.0367355,
+    "ast_hash": "27574225a009c6bcb0939bedd45cb617",
     "semantic_hash": ""
   },
   "src/app/(app)/today/page.tsx": {
-    "mtime": 1796279437.264526,
-    "seen": 1796279746.6699321,
-    "ast_hash": "7af57757025ef5e62e4cb862cb3e599e",
+    "mtime": 1796280680.2111883,
+    "seen": 1796280749.0367422,
+    "ast_hash": "652d58507763e7405c7340bdbf1fe35d",
     "semantic_hash": ""
   },
   "src/app/(auth)/change-password/form.tsx": {
@@ -687,6 +687,24 @@
     "mtime": 1796280306.107402,
     "seen": 1796280347.7241132,
     "ast_hash": "a13272417d2a56a680eefd05e0ff87c4",
+    "semantic_hash": ""
+  },
+  "src/components/app-header.tsx": {
+    "mtime": 1796280673.0098534,
+    "seen": 1796280749.037094,
+    "ast_hash": "4aeb71e62e32205cb35ea8876edda5b3",
+    "semantic_hash": ""
+  },
+  "src/server/queries/switcher.ts": {
+    "mtime": 1796280655.6719155,
+    "seen": 1796280749.0382695,
+    "ast_hash": "588f3a3c91baa7b2355e506cb73322e1",
+    "semantic_hash": ""
+  },
+  "tests/integration/switcher.test.ts": {
+    "mtime": 1796280619.103138,
+    "seen": 1796280749.0390837,
+    "ast_hash": "d1418df75ad6156cdfed4654f840fa13",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
