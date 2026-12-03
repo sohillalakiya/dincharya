@@ -106,9 +106,9 @@ Setup: `pnpm db:seed:demo`, `pnpm dev`. Log in as `wsadmin@demo.test`.
 1. Open **Settings > Users**. Expected: Leo, Asha, Ravi and Nina listed; no buttons on your own row.
 2. Create user "Mira" with **Generate**. Expected: the password is shown once; Mira appears in the list.
 3. Try **Reset password** on Ravi. Expected: no button, because Ravi is also in Ops.
-4. Open **Settings > Projects**. Create project `web`. Expected: error, key must be 2-6 upper-case letters. Create `QA`. Expected: listed.
+4. Open **Settings > Projects**. Type `web` in the Key field. Expected: the field shows `WEB` as you type; submitting gives "A project with this key already exists in this workspace" (`WEB` already exists). The server-side rejection of a lower-case key is covered by `tests/integration/projects.test.ts`, not reachable through this form by design. Create `QA`. Expected: listed.
 5. Rename `QA` to "Quality". Expected: name changes, key stays `QA`.
-6. Archive `OLD`, then un-archive it. Expected: the archived mark goes away.
+6. Un-archive `OLD` (seeded archived), then archive it again. Expected: the archived mark goes away, then returns.
 7. Open WEB members. Add Mira as member, make Asha a lead, then make her a member again. Expected: roles update.
 8. Remove Mira from WEB, then add her again. Expected: she is listed again.
 9. Log in as `asha@demo.test` and open `/w/web-team/settings/users`. Expected: "Not found".

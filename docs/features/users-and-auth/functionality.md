@@ -64,9 +64,11 @@ While `must_change_password` is set, middleware redirects every page to `/change
 | Deactivated user has an open session | The session stops working |
 | Reactivating a user who is not deactivated | No change |
 | Admin adds an email that already exists | Existing account is linked; no duplicate |
-| Admin adds an email that was removed from the workspace | The membership is restored with a new `joined_at` |
+| Admin adds an email that was removed from the workspace | The membership is restored as `member` with a new `joined_at` |
+| Admin adds an email whose membership in this workspace is still active | No change; an active admin stays admin, never demoted to member |
 | WS admin tries to reset, deactivate, reactivate or remove another WS admin or the Super Admin | `NOT_FOUND` |
 | WS admin tries to reset a user who is also in another workspace | `NOT_FOUND` |
+| WS admin tries to remove themselves from the workspace | `VALIDATION`, "You cannot remove yourself. Ask the Super Admin." |
 | `pnpm db:seed` run a second time | No change; no second organisation or Super Admin |
 
 ## Acceptance criteria
