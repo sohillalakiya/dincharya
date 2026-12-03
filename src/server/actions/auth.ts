@@ -35,7 +35,9 @@ export const changePassword = defineAction(
         headers: await headers(),
       });
     } catch (error) {
-      if (error instanceof APIError) {
+      // Better Auth's changePassword also throws APIError for PASSWORD_TOO_SHORT/TOO_LONG and a
+      // stale-session UNAUTHORIZED; only INVALID_PASSWORD means the current password was wrong.
+      if (error instanceof APIError && error.body?.code === "INVALID_PASSWORD") {
         return fail("VALIDATION", "Current password is incorrect", {
           currentPassword: ["Current password is incorrect"],
         });

@@ -103,6 +103,25 @@ describe("changePassword", () => {
     expect(result).toMatchObject({ ok: false, code: "VALIDATION" });
   });
 
+  test("a new password over Better Auth's max length fails with INTERNAL, not the wrong-password message", async () => {
+    const { changePassword } = await import("@/server/actions/auth");
+    const org = await makeOrg(db);
+    const email = `${randomUUID()}@example.com`;
+    await auth.api.createUser({
+      body: { email, password: "current-password", name: "Test User", data: { orgId: org.id } },
+    });
+    await signInAs(email, "current-password");
+
+    const tooLong = "a".repeat(129);
+    const result = await changePassword({
+      currentPassword: "current-password",
+      newPassword: tooLong,
+      confirm: tooLong,
+    });
+
+    expect(result).toMatchObject({ ok: false, code: "INTERNAL" });
+  });
+
   test("a new password under 10 characters fails with VALIDATION", async () => {
     const { changePassword } = await import("@/server/actions/auth");
     const org = await makeOrg(db);
