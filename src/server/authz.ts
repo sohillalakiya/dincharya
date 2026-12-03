@@ -10,15 +10,26 @@ export type Action =
   | "user.create"
   | "user.removeFromWorkspace"
   | "project.manage"
-  | "project.view";
+  | "project.view"
+  | "workItem.create"
+  | "workItem.changeStatus"
+  | "workItem.assign"
+  | "workItem.tag"
+  | "workItem.edit"
+  | "workItem.reEstimate"
+  | "workItemNote.delete"
+  | "tag.manage";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
  * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`).
- * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`.
+ * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`, `tag.manage`.
  * - `user`: the target user's active memberships, for `user.manage`.
  * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`.
  * - `project`: one project and its workspace, for `project.view`.
+ * - `workItem`: one work item, its project and workspace, its reporter and current assignee, for
+ *   `workItem.edit` (cancel, un-cancel, edit fields, delete) and `workItem.reEstimate` (reporter or assignee).
+ * - `workItemNote`: one note, its project and workspace, and its author, for `workItemNote.delete`.
  * A resource of the wrong type for the action is denied.
  */
 export type Resource =
@@ -26,7 +37,9 @@ export type Resource =
   | { type: "workspace"; workspaceId: string }
   | { type: "user"; isSuperAdmin: boolean; workspaceRoles: Record<string, "admin" | "member"> }
   | { type: "workspaceMember"; workspaceId: string; role: "admin" | "member"; isSuperAdmin: boolean }
-  | { type: "project"; projectId: string; workspaceId: string };
+  | { type: "project"; projectId: string; workspaceId: string }
+  | { type: "workItem"; projectId: string; workspaceId: string; reporterId: string; assigneeId: string | null }
+  | { type: "workItemNote"; projectId: string; workspaceId: string; authorId: string };
 
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
@@ -41,6 +54,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case "workspace.manage":
     case "user.create":
     case "project.manage":
+    case "tag.manage":
       return resource.type === "workspace" && actor.workspaceRoles[resource.workspaceId] === "admin";
     case "user.manage": {
       if (resource.type !== "user" || resource.isSuperAdmin) return false;
@@ -60,9 +74,35 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
         actor.workspaceRoles[resource.workspaceId] === "admin"
       );
     case "project.view":
+    case "workItem.create":
+    case "workItem.changeStatus":
+    case "workItem.assign":
+    case "workItem.tag":
       return (
         resource.type === "project" &&
         (actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId))
+      );
+    case "workItem.edit":
+      return (
+        resource.type === "workItem" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" ||
+          actor.projectRoles[resource.projectId] === "lead" ||
+          (actor.projectRoles[resource.projectId] === "member" && resource.reporterId === actor.userId))
+      );
+    case "workItem.reEstimate":
+      return (
+        resource.type === "workItem" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" ||
+          actor.projectRoles[resource.projectId] === "lead" ||
+          (actor.projectRoles[resource.projectId] === "member" &&
+            (resource.reporterId === actor.userId || resource.assigneeId === actor.userId)))
+      );
+    case "workItemNote.delete":
+      return (
+        resource.type === "workItemNote" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" ||
+          actor.projectRoles[resource.projectId] === "lead" ||
+          (actor.projectRoles[resource.projectId] === "member" && resource.authorId === actor.userId))
       );
   }
 }

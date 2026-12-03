@@ -1,0 +1,328 @@
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { isOverEstimate } from "@/lib/estimate";
+import { assertCan } from "@/server/authz";
+import type { createDb } from "@/server/db";
+import {
+  dayPlans,
+  planEntries,
+  projectMembers,
+  projects,
+  tags,
+  user,
+  workItemNotes,
+  workItemPriorityEnum,
+  workItems,
+  workItemStatusEnum,
+  workItemTags,
+  workItemTypeEnum,
+} from "@/server/db/schema";
+import { AppError } from "@/server/result";
+import type { Actor } from "@/server/session";
+import { getProjectByKey } from "./projects";
+
+type Db = ReturnType<typeof createDb>;
+
+type WorkItemType = (typeof workItemTypeEnum.enumValues)[number];
+type WorkItemPriority = (typeof workItemPriorityEnum.enumValues)[number];
+type WorkItemStatus = (typeof workItemStatusEnum.enumValues)[number];
+
+/**
+ * Days worked per work item: `COUNT(DISTINCT day_plans.date)` across submitted plans only
+ * (`plan_submitted_at` set). The returned map has an entry for every id in `workItemIds`, 0 for
+ * ids with no qualifying entries.
+ */
+export async function getDaysWorked(db: Db, workItemIds: string[]): Promise<Map<string, number>> {
+  const result = new Map<string, number>(workItemIds.map((id) => [id, 0]));
+  if (workItemIds.length === 0) return result;
+
+  const rows = await db
+    .select({ workItemId: planEntries.workItemId, days: countDistinct(dayPlans.date) })
+    .from(planEntries)
+    .innerJoin(dayPlans, eq(planEntries.dayPlanId, dayPlans.id))
+    .where(and(inArray(planEntries.workItemId, workItemIds), isNotNull(dayPlans.planSubmittedAt)))
+    .groupBy(planEntries.workItemId);
+
+  for (const row of rows) {
+    result.set(row.workItemId, Number(row.days));
+  }
+  return result;
+}
+
+/** Loads the project's workspaceId (scoped to the actor's org) and asserts `project.view`; `NOT_FOUND` otherwise. */
+async function assertProjectView(db: Db, actor: Actor, projectId: string): Promise<{ workspaceId: string }> {
+  const [project] = await db
+    .select({ workspaceId: projects.workspaceId })
+    .from(projects)
+    .where(and(eq(projects.id, projectId), eq(projects.orgId, actor.orgId)));
+  if (!project) throw new AppError("NOT_FOUND", "Not found");
+  assertCan(actor, "project.view", { type: "project", projectId, workspaceId: project.workspaceId });
+  return project;
+}
+
+export type ActiveProjectMember = { userId: string; name: string; email: string };
+
+/** Active members of a project, ordered by name — the assignee picker on the work items page (`project.view`). */
+export async function listActiveProjectMembers(db: Db, actor: Actor, projectId: string): Promise<ActiveProjectMember[]> {
+  await assertProjectView(db, actor, projectId);
+
+  return db
+    .select({ userId: user.id, name: user.name, email: user.email })
+    .from(projectMembers)
+    .innerJoin(user, eq(projectMembers.userId, user.id))
+    .where(and(eq(projectMembers.projectId, projectId), isNull(projectMembers.removedAt)))
+    .orderBy(asc(user.name));
+}
+
+export type ProjectTag = { id: string; name: string; color: string };
+
+/** Every tag in the project's workspace, ordered by name — the tags filter on the work items page (`project.view`). */
+export async function listProjectTags(db: Db, actor: Actor, projectId: string): Promise<ProjectTag[]> {
+  const { workspaceId } = await assertProjectView(db, actor, projectId);
+
+  return db
+    .select({ id: tags.id, name: tags.name, color: tags.color })
+    .from(tags)
+    .where(eq(tags.workspaceId, workspaceId))
+    .orderBy(asc(tags.name));
+}
+
+export type WorkItemListFilters = {
+  types?: WorkItemType[];
+  statuses?: WorkItemStatus[];
+  assigneeId?: string;
+  priorities?: WorkItemPriority[];
+  tagIds?: string[];
+  overEstimateOnly?: boolean;
+};
+
+export type WorkItemListRow = {
+  id: string;
+  number: number;
+  title: string;
+  type: WorkItemType;
+  priority: WorkItemPriority;
+  status: WorkItemStatus;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  estimateDays: number;
+  daysWorked: number;
+  overEstimate: boolean;
+  tags: ProjectTag[];
+};
+
+/**
+ * Work items of a project, defaulting to open/in-progress items only (deleted items are always
+ * excluded). Does its own `project.view` check (defense-in-depth, same style as
+ * `listProjectMembers`). `getDaysWorked` is called once for all matched rows, and
+ * `overEstimateOnly` is applied in application code against the computed flag.
+ */
+export async function listWorkItems(
+  db: Db,
+  actor: Actor,
+  projectId: string,
+  filters: WorkItemListFilters = {},
+): Promise<WorkItemListRow[]> {
+  await assertProjectView(db, actor, projectId);
+
+  const conditions = [eq(workItems.projectId, projectId), isNull(workItems.deletedAt)];
+  if (filters.statuses && filters.statuses.length > 0) {
+    conditions.push(inArray(workItems.status, filters.statuses));
+  } else {
+    conditions.push(notInArray(workItems.status, ["done", "cancelled"]));
+  }
+  if (filters.types && filters.types.length > 0) conditions.push(inArray(workItems.type, filters.types));
+  if (filters.priorities && filters.priorities.length > 0) conditions.push(inArray(workItems.priority, filters.priorities));
+  if (filters.assigneeId) conditions.push(eq(workItems.assigneeId, filters.assigneeId));
+
+  const rows = await db
+    .select({
+      id: workItems.id,
+      number: workItems.number,
+      title: workItems.title,
+      type: workItems.type,
+      priority: workItems.priority,
+      status: workItems.status,
+      assigneeId: workItems.assigneeId,
+      assigneeName: user.name,
+      estimateDays: workItems.estimateDays,
+    })
+    .from(workItems)
+    .leftJoin(user, eq(workItems.assigneeId, user.id))
+    .where(and(...conditions))
+    .orderBy(asc(workItems.number));
+
+  let matched = rows;
+  if (filters.tagIds && filters.tagIds.length > 0 && rows.length > 0) {
+    const tagMatches = await db
+      .select({ workItemId: workItemTags.workItemId })
+      .from(workItemTags)
+      .where(and(inArray(workItemTags.workItemId, rows.map((r) => r.id)), inArray(workItemTags.tagId, filters.tagIds)));
+    const matchedIds = new Set(tagMatches.map((t) => t.workItemId));
+    matched = rows.filter((r) => matchedIds.has(r.id));
+  }
+
+  const tagsByItem = new Map<string, ProjectTag[]>();
+  if (matched.length > 0) {
+    const tagRows = await db
+      .select({ workItemId: workItemTags.workItemId, id: tags.id, name: tags.name, color: tags.color })
+      .from(workItemTags)
+      .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+      .where(inArray(workItemTags.workItemId, matched.map((r) => r.id)));
+    for (const row of tagRows) {
+      const list = tagsByItem.get(row.workItemId) ?? [];
+      list.push({ id: row.id, name: row.name, color: row.color });
+      tagsByItem.set(row.workItemId, list);
+    }
+  }
+
+  const daysWorkedMap = await getDaysWorked(db, matched.map((r) => r.id));
+
+  const result = matched.map((r) => {
+    const daysWorked = daysWorkedMap.get(r.id) ?? 0;
+    return {
+      ...r,
+      daysWorked,
+      overEstimate: isOverEstimate(daysWorked, r.estimateDays),
+      tags: tagsByItem.get(r.id) ?? [],
+    };
+  });
+
+  return filters.overEstimateOnly ? result.filter((r) => r.overEstimate) : result;
+}
+
+export type WorkItemDailyLogRow = {
+  date: string;
+  memberName: string;
+  todayNote: string | null;
+  eodStatus: string;
+  eodNote: string | null;
+  itemCompleted: boolean;
+};
+
+export type WorkItemNoteRow = {
+  id: string;
+  kind: string;
+  body: string;
+  oldEstimateDays: number | null;
+  newEstimateDays: number | null;
+  authorId: string;
+  authorName: string;
+  createdAt: Date;
+};
+
+export type WorkItemDetail = {
+  id: string;
+  workspaceId: string;
+  number: number;
+  title: string;
+  description: string;
+  type: WorkItemType;
+  priority: WorkItemPriority;
+  status: WorkItemStatus;
+  assigneeId: string | null;
+  assigneeName: string | null;
+  reporterId: string;
+  reporterName: string;
+  estimateDays: number;
+  originalEstimateDays: number | null;
+  daysWorked: number;
+  overEstimate: boolean;
+  completedAt: Date | null;
+  tags: ProjectTag[];
+  dailyLog: WorkItemDailyLogRow[];
+  notes: WorkItemNoteRow[];
+};
+
+/**
+ * The full detail of one work item, resolved by `(wsSlug, key, number)`. Reuses `getProjectByKey`
+ * (which throws `NOT_FOUND` for a project outside the actor's org or sight), so an item in another
+ * project is `NOT_FOUND` before the item itself is even looked up. Missing or deleted is also
+ * `NOT_FOUND`. No `blockers` field yet (sprint 6 adds that service).
+ */
+export async function getWorkItemDetail(
+  db: Db,
+  actor: Actor,
+  wsSlug: string,
+  key: string,
+  number: number,
+): Promise<WorkItemDetail> {
+  const project = await getProjectByKey(db, actor, wsSlug, key);
+
+  const reporter = alias(user, "reporter");
+  const assignee = alias(user, "assignee");
+
+  const [item] = await db
+    .select({
+      id: workItems.id,
+      number: workItems.number,
+      title: workItems.title,
+      description: workItems.description,
+      type: workItems.type,
+      priority: workItems.priority,
+      status: workItems.status,
+      assigneeId: workItems.assigneeId,
+      assigneeName: assignee.name,
+      reporterId: workItems.reporterId,
+      reporterName: reporter.name,
+      estimateDays: workItems.estimateDays,
+      originalEstimateDays: workItems.originalEstimateDays,
+      completedAt: workItems.completedAt,
+    })
+    .from(workItems)
+    .innerJoin(reporter, eq(workItems.reporterId, reporter.id))
+    .leftJoin(assignee, eq(workItems.assigneeId, assignee.id))
+    .where(and(eq(workItems.projectId, project.id), eq(workItems.number, number), isNull(workItems.deletedAt)));
+  if (!item) throw new AppError("NOT_FOUND", "Not found");
+
+  const [daysWorkedMap, tagRows, dailyLogRows, noteRows] = await Promise.all([
+    getDaysWorked(db, [item.id]),
+    db
+      .select({ id: tags.id, name: tags.name, color: tags.color })
+      .from(workItemTags)
+      .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+      .where(eq(workItemTags.workItemId, item.id))
+      .orderBy(asc(tags.name)),
+    db
+      .select({
+        date: dayPlans.date,
+        memberName: user.name,
+        todayNote: planEntries.todayNote,
+        eodStatus: planEntries.status,
+        eodNote: planEntries.eodNote,
+        itemCompleted: planEntries.itemCompleted,
+      })
+      .from(planEntries)
+      .innerJoin(dayPlans, eq(planEntries.dayPlanId, dayPlans.id))
+      .innerJoin(user, eq(dayPlans.userId, user.id))
+      .where(and(eq(planEntries.workItemId, item.id), isNotNull(dayPlans.planSubmittedAt)))
+      .orderBy(asc(dayPlans.date), asc(user.name)),
+    db
+      .select({
+        id: workItemNotes.id,
+        kind: workItemNotes.kind,
+        body: workItemNotes.body,
+        oldEstimateDays: workItemNotes.oldEstimateDays,
+        newEstimateDays: workItemNotes.newEstimateDays,
+        authorId: workItemNotes.authorId,
+        authorName: user.name,
+        createdAt: workItemNotes.createdAt,
+      })
+      .from(workItemNotes)
+      .innerJoin(user, eq(workItemNotes.authorId, user.id))
+      .where(and(eq(workItemNotes.workItemId, item.id), isNull(workItemNotes.deletedAt)))
+      .orderBy(desc(workItemNotes.createdAt)),
+  ]);
+
+  const daysWorked = daysWorkedMap.get(item.id) ?? 0;
+
+  return {
+    ...item,
+    workspaceId: project.workspaceId,
+    daysWorked,
+    overEstimate: isOverEstimate(daysWorked, item.estimateDays),
+    tags: tagRows,
+    dailyLog: dailyLogRows,
+    notes: noteRows,
+  };
+}
