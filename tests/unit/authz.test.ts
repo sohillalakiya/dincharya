@@ -29,6 +29,11 @@ const memberOfAAndB: Resource = { type: "user", isSuperAdmin: false, workspaceRo
 const otherAdminOfA: Resource = { type: "user", isSuperAdmin: false, workspaceRoles: { A: "admin" } };
 const superAdminInA: Resource = { type: "user", isSuperAdmin: true, workspaceRoles: { A: "member" } };
 const noWorkspaces: Resource = { type: "user", isSuperAdmin: false, workspaceRoles: {} };
+// user.removeFromWorkspace targets: the target's membership in one workspace only.
+const memberInA: Resource = { type: "workspaceMember", workspaceId: "A", role: "member", isSuperAdmin: false };
+const memberInB: Resource = { type: "workspaceMember", workspaceId: "B", role: "member", isSuperAdmin: false };
+const adminInA: Resource = { type: "workspaceMember", workspaceId: "A", role: "admin", isSuperAdmin: false };
+const superAdminMemberInA: Resource = { type: "workspaceMember", workspaceId: "A", role: "member", isSuperAdmin: true };
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -44,6 +49,16 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["WS admin of A", adminOfA,       "user.manage",      otherAdminOfA, false],
   ["WS admin of A", adminOfA,       "user.manage",      superAdminInA, false],
   ["WS admin of A", adminOfA,       "user.manage",      noWorkspaces,  false],
+  ["Super Admin",   superAdmin,     "user.create",      wsA,           true],
+  ["WS admin of A", adminOfA,       "user.create",      wsA,           true],
+  ["WS admin of A", adminOfA,       "user.create",      wsB,           false],
+  ["Member of A",   memberOfAActor, "user.create",      wsA,           false],
+  ["Super Admin",   superAdmin,     "user.removeFromWorkspace", adminInA,            true],
+  ["WS admin of A", adminOfA,       "user.removeFromWorkspace", memberInA,           true],
+  ["WS admin of A", adminOfA,       "user.removeFromWorkspace", memberInB,           false],
+  ["WS admin of A", adminOfA,       "user.removeFromWorkspace", adminInA,            false],
+  ["WS admin of A", adminOfA,       "user.removeFromWorkspace", superAdminMemberInA, false],
+  ["Member of A",   memberOfAActor, "user.removeFromWorkspace", memberInA,           false],
 ];
 
 describe("can", () => {

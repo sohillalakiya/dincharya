@@ -1,0 +1,255 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { auth } from "@/server/auth";
+import { db } from "@/server/db";
+import { projectMembers, user, workspaceMembers } from "@/server/db/schema";
+import { listWorkspaceMembers } from "@/server/queries/workspace-members";
+import { listSwitcher } from "@/server/queries/switcher";
+import { getWorkspaceBySlug } from "@/server/queries/workspaces";
+import {
+  addExistingUser,
+  createUser,
+  deactivateUser,
+  reactivateUser,
+  removeFromWorkspace,
+  resetPassword,
+} from "@/server/services/users";
+import { actorFor } from "../helpers/actors";
+import { resetDb } from "../helpers/db";
+import { makeMember, makeOrg, makeProject, makeUser, makeWorkspace } from "../helpers/factories";
+
+/** An org with workspaces A and B and a WS admin of A (a plain `user` row with no Better Auth role). */
+async function setup() {
+  const org = await makeOrg(db);
+  const wsA = await makeWorkspace(db, { orgId: org.id, name: "A" });
+  const wsB = await makeWorkspace(db, { orgId: org.id, name: "B" });
+  const adminUser = await makeUser(db, { orgId: org.id, name: "Admin of A" });
+  await makeMember(db, { orgId: org.id, userId: adminUser.id, workspaceId: wsA.id, role: "admin" });
+  const actor = await actorFor(db, adminUser.id);
+  return { org, wsA, wsB, adminUser, actor };
+}
+
+function membershipsOf(userId: string) {
+  return db.select().from(workspaceMembers).where(eq(workspaceMembers.userId, userId));
+}
+
+describe("ws-users", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  afterAll(async () => {
+    await db.$client.end();
+  });
+
+  describe("createUser", () => {
+    test("a WS admin creates a user with mustChangePassword true and an active member row", async () => {
+      const { wsA, actor } = await setup();
+
+      const result = await createUser(db, actor, {
+        workspaceId: wsA.id,
+        name: "  Nina New  ",
+        email: "Nina@Demo.test",
+        tempPassword: "a-temp-password",
+      });
+
+      expect(result.created).toBe(true);
+      const [row] = await db.select().from(user).where(eq(user.id, result.userId));
+      expect(row.email).toBe("nina@demo.test");
+      expect(row.name).toBe("Nina New");
+      expect(row.mustChangePassword).toBe(true);
+      expect(row.isSuperAdmin).toBe(false);
+
+      const memberships = await membershipsOf(result.userId);
+      expect(memberships).toHaveLength(1);
+      expect(memberships[0].workspaceId).toBe(wsA.id);
+      expect(memberships[0].role).toBe("member");
+      expect(memberships[0].removedAt).toBeNull();
+    });
+
+    test("an email already in the org is linked: no new account, password and roles unchanged", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      const existing = await auth.api.createUser({
+        body: { email: "old@demo.test", password: "the-original-password", name: "Old", data: { orgId: org.id } },
+      });
+      await makeMember(db, { orgId: org.id, userId: existing.user.id, workspaceId: wsB.id, role: "admin" });
+
+      const result = await createUser(db, actor, {
+        workspaceId: wsA.id,
+        name: "Old",
+        email: "OLD@demo.test",
+        tempPassword: "a-different-password",
+      });
+
+      expect(result).toEqual({ userId: existing.user.id, created: false });
+      const signedIn = await auth.api.signInEmail({
+        body: { email: "old@demo.test", password: "the-original-password" },
+      });
+      expect(signedIn.user.id).toBe(existing.user.id);
+      const memberships = await membershipsOf(existing.user.id);
+      expect(memberships.find((m) => m.workspaceId === wsA.id)?.role).toBe("member");
+      expect(memberships.find((m) => m.workspaceId === wsB.id)?.role).toBe("admin");
+    });
+
+    test("a member of the workspace cannot create users (NOT_FOUND)", async () => {
+      const { org, wsA } = await setup();
+      const member = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: member.id, workspaceId: wsA.id, role: "member" });
+
+      await expect(
+        createUser(db, await actorFor(db, member.id), {
+          workspaceId: wsA.id,
+          name: "X",
+          email: "x@demo.test",
+          tempPassword: "a-temp-password",
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
+  describe("addExistingUser", () => {
+    test("an email from another workspace is linked: one user with that email, two memberships", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      const other = await makeUser(db, { orgId: org.id, email: "bea@demo.test" });
+      await makeMember(db, { orgId: org.id, userId: other.id, workspaceId: wsB.id, role: "member" });
+
+      await addExistingUser(db, actor, { workspaceId: wsA.id, email: "Bea@Demo.test" });
+
+      const users = await db.select().from(user).where(eq(user.email, "bea@demo.test"));
+      expect(users).toHaveLength(1);
+      const memberships = await membershipsOf(other.id);
+      expect(memberships).toHaveLength(2);
+      expect(memberships.every((m) => m.removedAt === null)).toBe(true);
+    });
+
+    test("an unknown email fails with NOT_FOUND", async () => {
+      const { wsA, actor } = await setup();
+
+      await expect(addExistingUser(db, actor, { workspaceId: wsA.id, email: "nobody@demo.test" })).rejects.toMatchObject(
+        { code: "NOT_FOUND", message: "No account with this email" },
+      );
+    });
+  });
+
+  describe("reset and deactivate by a WS admin (users-and-auth #4)", () => {
+    test("another WS admin, the Super Admin and a user in A and B give NOT_FOUND; a plain user only in A works", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      const otherAdmin = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: otherAdmin.id, workspaceId: wsA.id, role: "admin" });
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      await makeMember(db, { orgId: org.id, userId: superAdmin.id, workspaceId: wsA.id, role: "member" });
+      const inAAndB = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: inAAndB.id, workspaceId: wsA.id, role: "member" });
+      await makeMember(db, { orgId: org.id, userId: inAAndB.id, workspaceId: wsB.id, role: "member" });
+      const onlyInA = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: onlyInA.id, workspaceId: wsA.id, role: "member" });
+
+      for (const target of [otherAdmin, superAdmin, inAAndB]) {
+        await expect(
+          resetPassword(db, actor, { userId: target.id, newPassword: "a-new-password" }),
+        ).rejects.toMatchObject({ code: "NOT_FOUND" });
+        await expect(deactivateUser(db, actor, { userId: target.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+      }
+
+      await resetPassword(db, actor, { userId: onlyInA.id, newPassword: "a-new-password" });
+      await deactivateUser(db, actor, { userId: onlyInA.id });
+      const [deactivated] = await db.select().from(user).where(eq(user.id, onlyInA.id));
+      expect(deactivated.mustChangePassword).toBe(true);
+      expect(deactivated.banned).toBe(true);
+
+      await reactivateUser(db, actor, { userId: onlyInA.id });
+      const [reactivated] = await db.select().from(user).where(eq(user.id, onlyInA.id));
+      expect(reactivated.banned).toBe(false);
+    });
+  });
+
+  describe("removeFromWorkspace", () => {
+    test("sets removed_at on the workspace row and its projects only; the workspace disappears for the user", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      const target = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: wsA.id, role: "member" });
+      await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: wsB.id, role: "member" });
+      const projectA = await makeProject(db, { orgId: org.id, workspaceId: wsA.id });
+      const projectB = await makeProject(db, { orgId: org.id, workspaceId: wsB.id });
+      await makeMember(db, { orgId: org.id, userId: target.id, projectId: projectA.id, role: "member" });
+      await makeMember(db, { orgId: org.id, userId: target.id, projectId: projectB.id, role: "member" });
+
+      await removeFromWorkspace(db, actor, { workspaceId: wsA.id, userId: target.id });
+
+      const memberships = await membershipsOf(target.id);
+      expect(memberships.find((m) => m.workspaceId === wsA.id)?.removedAt).not.toBeNull();
+      expect(memberships.find((m) => m.workspaceId === wsB.id)?.removedAt).toBeNull();
+      const projectRows = await db.select().from(projectMembers).where(eq(projectMembers.userId, target.id));
+      expect(projectRows.find((p) => p.projectId === projectA.id)?.removedAt).not.toBeNull();
+      expect(projectRows.find((p) => p.projectId === projectB.id)?.removedAt).toBeNull();
+
+      const targetActor = await actorFor(db, target.id);
+      const switcher = await listSwitcher(db, targetActor);
+      expect(switcher.map((s) => s.workspace.id)).toEqual([wsB.id]);
+      await expect(getWorkspaceBySlug(db, targetActor, wsA.slug)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    test("a WS admin removing themselves gets VALIDATION", async () => {
+      const { wsA, adminUser, actor } = await setup();
+
+      await expect(removeFromWorkspace(db, actor, { workspaceId: wsA.id, userId: adminUser.id })).rejects.toMatchObject(
+        { code: "VALIDATION", message: "You cannot remove yourself. Ask the Super Admin." },
+      );
+    });
+
+    test("a WS admin cannot remove another WS admin, and a user with no active membership is NOT_FOUND", async () => {
+      const { org, wsA, actor } = await setup();
+      const otherAdmin = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: otherAdmin.id, workspaceId: wsA.id, role: "admin" });
+      const removed = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: removed.id, workspaceId: wsA.id, removedAt: new Date() });
+
+      await expect(
+        removeFromWorkspace(db, actor, { workspaceId: wsA.id, userId: otherAdmin.id }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(removeFromWorkspace(db, actor, { workspaceId: wsA.id, userId: removed.id })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+    });
+  });
+
+  describe("listWorkspaceMembers", () => {
+    test("lists active members by name with their projects here, status and the flags can() allows", async () => {
+      const { org, wsA, wsB, adminUser, actor } = await setup();
+      const plain = await makeUser(db, { orgId: org.id, name: "Bea", banned: true });
+      await makeMember(db, { orgId: org.id, userId: plain.id, workspaceId: wsA.id, role: "member" });
+      const inAAndB = await makeUser(db, { orgId: org.id, name: "Cal" });
+      await makeMember(db, { orgId: org.id, userId: inAAndB.id, workspaceId: wsA.id, role: "member" });
+      await makeMember(db, { orgId: org.id, userId: inAAndB.id, workspaceId: wsB.id, role: "member" });
+      const gone = await makeUser(db, { orgId: org.id, name: "Dee" });
+      await makeMember(db, { orgId: org.id, userId: gone.id, workspaceId: wsA.id, removedAt: new Date() });
+      const projectA = await makeProject(db, { orgId: org.id, workspaceId: wsA.id, name: "Site", key: "WEB" });
+      const projectB = await makeProject(db, { orgId: org.id, workspaceId: wsB.id, name: "App", key: "APP" });
+      await makeMember(db, { orgId: org.id, userId: plain.id, projectId: projectA.id, role: "lead" });
+      await makeMember(db, { orgId: org.id, userId: plain.id, projectId: projectB.id, role: "member" });
+
+      const rows = await listWorkspaceMembers(db, actor, wsA.id);
+
+      expect(rows.map((r) => r.name)).toEqual(["Admin of A", "Bea", "Cal"]);
+      const [self, bea, cal] = rows;
+      expect(self).toMatchObject({ userId: adminUser.id, role: "admin", canManage: false, canRemove: false });
+      expect(bea).toMatchObject({
+        status: "deactivated",
+        projects: [{ key: "WEB", name: "Site", role: "lead", archived: false }],
+        canManage: true,
+        canRemove: true,
+      });
+      expect(cal).toMatchObject({ status: "active", projects: [], canManage: false, canRemove: true });
+    });
+
+    test("a member of the workspace gets NOT_FOUND", async () => {
+      const { org, wsA } = await setup();
+      const member = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: member.id, workspaceId: wsA.id, role: "member" });
+
+      await expect(listWorkspaceMembers(db, await actorFor(db, member.id), wsA.id)).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+    });
+  });
+});

@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
-
-import { headers } from "next/headers";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { user } from "@/server/db/schema";
@@ -13,19 +9,6 @@ import { loadActor } from "@/server/session";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
 import { makeMember, makeOrg, makeWorkspace } from "../helpers/factories";
-
-/** Signs in and points the mocked `next/headers` at the resulting session cookie (for the acting Super Admin). */
-async function signInAs(email: string, password: string) {
-  const { headers: responseHeaders } = await auth.api.signInEmail({
-    body: { email, password },
-    returnHeaders: true,
-  });
-  const cookie = responseHeaders
-    .getSetCookie()
-    .map((c) => c.split(";")[0])
-    .join("; ");
-  vi.mocked(headers).mockResolvedValue(new Headers({ cookie }));
-}
 
 /** A real Better Auth account (hashed password, optionally the admin plugin's own `role`), unlike `makeUser`. */
 async function createRealUser(orgId: string, opts: { isSuperAdmin?: boolean; role?: "admin" } = {}) {
@@ -46,10 +29,6 @@ async function createRealUser(orgId: string, opts: { isSuperAdmin?: boolean; rol
 describe("user-access", () => {
   beforeEach(async () => {
     await resetDb();
-  });
-
-  afterEach(() => {
-    vi.mocked(headers).mockReset();
   });
 
   afterAll(async () => {
@@ -73,7 +52,6 @@ describe("user-access", () => {
       .map((c) => c.split(";")[0])
       .join("; ");
 
-    await signInAs(superAdmin.email, superAdmin.password);
     const actor = await actorFor(db, superAdmin.id);
 
     await deactivateUser(db, actor, { userId: target.id });
@@ -90,7 +68,6 @@ describe("user-access", () => {
   test("the Super Admin cannot deactivate themselves", async () => {
     const org = await makeOrg(db);
     const superAdmin = await createRealUser(org.id, { isSuperAdmin: true, role: "admin" });
-    await signInAs(superAdmin.email, superAdmin.password);
     const actor = await actorFor(db, superAdmin.id);
 
     await expect(deactivateUser(db, actor, { userId: superAdmin.id })).rejects.toMatchObject({ code: "VALIDATION" });
@@ -103,7 +80,6 @@ describe("user-access", () => {
     const ws = await makeWorkspace(db, { orgId: org.id });
     await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: ws.id, role: "admin" });
 
-    await signInAs(superAdmin.email, superAdmin.password);
     const actor = await actorFor(db, superAdmin.id);
 
     await deactivateUser(db, actor, { userId: target.id });
@@ -130,7 +106,6 @@ describe("user-access", () => {
       .map((c) => c.split(";")[0])
       .join("; ");
 
-    await signInAs(superAdmin.email, superAdmin.password);
     const actor = await actorFor(db, superAdmin.id);
 
     await resetPassword(db, actor, { userId: target.id, newPassword: "a-new-real-password" });
@@ -145,12 +120,40 @@ describe("user-access", () => {
     expect(signedIn.user.email).toBe(target.email);
   });
 
+  test("a WS admin with no Better Auth role resets the password of, and deactivates, a plain member", async () => {
+    const org = await makeOrg(db);
+    const wsAdmin = await createRealUser(org.id);
+    const target = await createRealUser(org.id);
+    const ws = await makeWorkspace(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, userId: wsAdmin.id, workspaceId: ws.id, role: "admin" });
+    await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: ws.id, role: "member" });
+
+    const actor = await actorFor(db, wsAdmin.id);
+
+    await resetPassword(db, actor, { userId: target.id, newPassword: "a-new-real-password" });
+    const signedIn = await auth.api.signInEmail({ body: { email: target.email, password: "a-new-real-password" } });
+    expect(signedIn.user.email).toBe(target.email);
+
+    await deactivateUser(db, actor, { userId: target.id });
+    await expect(
+      auth.api.signInEmail({ body: { email: target.email, password: "a-new-real-password" } }),
+    ).rejects.toMatchObject({ body: { code: "BANNED_USER" } });
+  });
+
   test("resetPassword/deactivateUser/reactivateUser on a user outside the Super Admin's reach fail with NOT_FOUND", async () => {
     const org = await makeOrg(db);
     const superAdmin = await createRealUser(org.id, { isSuperAdmin: true, role: "admin" });
-    await signInAs(superAdmin.email, superAdmin.password);
     const actor = await actorFor(db, superAdmin.id);
 
     await expect(deactivateUser(db, actor, { userId: randomUUID() })).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    // A user in another org is out of reach too.
+    const otherOrg = await makeOrg(db);
+    const outsider = await createRealUser(otherOrg.id);
+    await expect(
+      resetPassword(db, actor, { userId: outsider.id, newPassword: "a-new-real-password" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(deactivateUser(db, actor, { userId: outsider.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(reactivateUser(db, actor, { userId: outsider.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });

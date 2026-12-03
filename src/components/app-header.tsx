@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import type { SwitcherWorkspace } from "@/server/queries/switcher";
@@ -23,9 +24,20 @@ export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
           </summary>
           <div className="absolute left-0 z-10 mt-1 max-h-96 w-72 overflow-auto rounded-md border bg-background p-2 shadow-md">
             {switcher.length === 0 && <p className="px-2 py-1 text-sm text-muted-foreground">No workspaces yet.</p>}
-            {switcher.map(({ workspace, projects }) => (
+            {switcher.map(({ workspace, projects, canManage }) => (
               <div key={workspace.id} className="mb-2 last:mb-0">
-                <p className="px-2 py-1 text-xs font-semibold uppercase text-muted-foreground">{workspace.name}</p>
+                <div className="flex items-center justify-between px-2 py-1">
+                  <p className="text-xs font-semibold uppercase text-muted-foreground">{workspace.name}</p>
+                  {canManage && (
+                    <Link
+                      href={`/w/${workspace.slug}/settings`}
+                      aria-label={`${workspace.name} settings`}
+                      className="rounded px-1.5 text-xs hover:bg-muted"
+                    >
+                      Settings
+                    </Link>
+                  )}
+                </div>
                 <ul>
                   {projects.map((project) => (
                     <li key={project.id} className="rounded px-2 py-1 text-sm hover:bg-muted">

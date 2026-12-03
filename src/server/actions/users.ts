@@ -4,7 +4,16 @@ import { z } from "zod";
 import { defineAction } from "../action";
 import { db } from "../db";
 import { ok } from "../result";
-import { createWsAdmin, deactivateUser, reactivateUser, resetPassword, setWorkspaceRole } from "../services/users";
+import {
+  addExistingUser,
+  createUser,
+  createWsAdmin,
+  deactivateUser,
+  reactivateUser,
+  removeFromWorkspace,
+  resetPassword,
+  setWorkspaceRole,
+} from "../services/users";
 
 const createWsAdminSchema = z.object({
   workspaceId: z.string(),
@@ -48,5 +57,37 @@ export const deactivateUserAction = defineAction(userIdSchema, async (actor, inp
 
 export const reactivateUserAction = defineAction(userIdSchema, async (actor, input) => {
   await reactivateUser(db, actor, input);
+  return ok(null);
+});
+
+const createUserSchema = z.object({
+  workspaceId: z.string(),
+  name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
+  email: z.string().trim().toLowerCase().email(),
+  tempPassword: z
+    .string()
+    .min(10, "Password must be at least 10 characters")
+    .max(128, "Password must be at most 128 characters"),
+});
+
+export const createUserAction = defineAction(createUserSchema, async (actor, input) => {
+  const result = await createUser(db, actor, input);
+  return ok(result);
+});
+
+const addExistingUserSchema = z.object({
+  workspaceId: z.string(),
+  email: z.string().trim().toLowerCase().email(),
+});
+
+export const addExistingUserAction = defineAction(addExistingUserSchema, async (actor, input) => {
+  const result = await addExistingUser(db, actor, input);
+  return ok(result);
+});
+
+const removeFromWorkspaceSchema = z.object({ workspaceId: z.string(), userId: z.string() });
+
+export const removeFromWorkspaceAction = defineAction(removeFromWorkspaceSchema, async (actor, input) => {
+  await removeFromWorkspace(db, actor, input);
   return ok(null);
 });

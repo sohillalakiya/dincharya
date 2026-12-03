@@ -65,6 +65,23 @@ describe("listSwitcher", () => {
     expect(wsResult?.projects.some((p) => p.id === p2.id)).toBe(false);
   });
 
+  test("canManage is true only for the workspaces the actor can manage", async () => {
+    const org = await makeOrg(db);
+    const user = await makeUser(db, { orgId: org.id });
+    const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+    const adminWs = await makeWorkspace(db, { orgId: org.id, name: "Admin here" });
+    const memberWs = await makeWorkspace(db, { orgId: org.id, name: "Member here" });
+    await makeMember(db, { orgId: org.id, userId: user.id, workspaceId: adminWs.id, role: "admin" });
+    await makeMember(db, { orgId: org.id, userId: user.id, workspaceId: memberWs.id, role: "member" });
+
+    const result = await listSwitcher(db, await actorFor(db, user.id));
+    expect(result.find((r) => r.workspace.id === adminWs.id)?.canManage).toBe(true);
+    expect(result.find((r) => r.workspace.id === memberWs.id)?.canManage).toBe(false);
+
+    const superResult = await listSwitcher(db, await actorFor(db, superAdmin.id));
+    expect(superResult.every((r) => r.canManage)).toBe(true);
+  });
+
   test("archived projects are listed with an archived mark", async () => {
     const org = await makeOrg(db);
     const admin = await makeUser(db, { orgId: org.id });

@@ -71,3 +71,27 @@ export async function removeWorkspaceMember(
       ),
     );
 }
+
+/**
+ * Links a user to a workspace without ever changing an active membership (R2): an active row is left
+ * as it is (an admin stays an admin); a removed row is restored as `member` with a fresh `joined_at`;
+ * no row inserts a `member`. Like `addWorkspaceMember`, it does no authorization.
+ */
+export async function ensureWorkspaceMember(
+  tx: Tx,
+  { workspaceId, userId }: { workspaceId: string; userId: string },
+): Promise<void> {
+  const [active] = await tx
+    .select({ id: workspaceMembers.id })
+    .from(workspaceMembers)
+    .where(
+      and(
+        eq(workspaceMembers.workspaceId, workspaceId),
+        eq(workspaceMembers.userId, userId),
+        isNull(workspaceMembers.removedAt),
+      ),
+    );
+  if (active) return;
+
+  await addWorkspaceMember(tx, { workspaceId, userId, role: "member" });
+}
