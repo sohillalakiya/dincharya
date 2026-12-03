@@ -1,11 +1,12 @@
 import { and, eq, ne } from "drizzle-orm";
-import { addWorkspaceMember } from "./services/memberships";
+import { addProjectMember, addWorkspaceMember } from "./services/memberships";
+import { createProject, archiveProject } from "./services/projects";
 import { createWsAdmin } from "./services/users";
 import { createWorkspace } from "./services/workspaces";
 import { getWorkspaceBySlug } from "./queries/workspaces";
 import { auth } from "./auth";
 import type { createDb } from "./db";
-import { organizations, user } from "./db/schema";
+import { organizations, projects, user } from "./db/schema";
 import { AppError } from "./result";
 import { loadActor, type Actor } from "./session";
 import { seed } from "./seed";
@@ -42,6 +43,24 @@ async function ensureWorkspace(db: Db, actor: Actor, input: { name: string; slug
   }
 }
 
+/** Creates a project, or — on a duplicate key in the workspace (a second run) — looks up the existing one. */
+async function ensureProject(db: Db, actor: Actor, input: { workspaceId: string; name: string; key: string }) {
+  try {
+    const project = await createProject(db, actor, input);
+    return { project, created: true };
+  } catch (error) {
+    if (error instanceof AppError && error.code === "CONFLICT") {
+      const [existing] = await db
+        .select()
+        .from(projects)
+        .where(and(eq(projects.workspaceId, input.workspaceId), eq(projects.key, input.key)));
+      if (!existing) throw error;
+      return { project: existing, created: false };
+    }
+    throw error;
+  }
+}
+
 /**
  * A plain user with no workspace/project membership: just an account that can sign in. Mirrors
  * `seed()`/`createWsAdmin`'s own new-user branch (trusted server call, no `headers`, no Better-Auth
@@ -69,11 +88,11 @@ async function ensurePlainUser(
 }
 
 /**
- * Loads the demo org, Super Admin, workspaces (Web Team, Ops) and people from the sprint README's
- * demo-data table. Idempotent: running it twice on an empty database doesn't fail or duplicate users.
- * Leo/Asha/Ravi get bare accounts only (their described roles are all project-level, and there's no
- * project-creation service yet — later sprints add that membership). Nina's role is workspace-level,
- * so she's added as a plain Web Team member.
+ * Loads the demo org, Super Admin, workspaces (Web Team, Ops), people, and projects from the sprint
+ * README's demo-data table. Idempotent: running it twice on an empty database doesn't fail or
+ * duplicate users, projects, or memberships. Project WEB (Web Team) has Leo as lead and Asha, Ravi,
+ * Nina as members; project OPS (Ops) has Ravi as lead (so Ravi ends up in both workspaces); project
+ * OLD (Web Team) is archived and has no members.
  */
 export async function seedDemo(db: Db): Promise<SeedDemoResult> {
   const { orgCreated, superAdminCreated } = await seed(db, {
@@ -116,6 +135,24 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
   }
 
   await db.transaction((tx) => addWorkspaceMember(tx, { workspaceId: webTeam.ws.id, userId: nina.userId, role: "member" }));
+
+  const [webProject, opsProject, oldProject] = await Promise.all([
+    ensureProject(db, adminActor, { workspaceId: webTeam.ws.id, name: "Website", key: "WEB" }),
+    ensureProject(db, adminActor, { workspaceId: ops.ws.id, name: "Operations", key: "OPS" }),
+    ensureProject(db, adminActor, { workspaceId: webTeam.ws.id, name: "Old Project", key: "OLD" }),
+  ]);
+
+  await db.transaction(async (tx) => {
+    await addProjectMember(tx, { projectId: webProject.project.id, userId: leo.userId, role: "lead" });
+    await addProjectMember(tx, { projectId: webProject.project.id, userId: asha.userId, role: "member" });
+    await addProjectMember(tx, { projectId: webProject.project.id, userId: ravi.userId, role: "member" });
+    await addProjectMember(tx, { projectId: webProject.project.id, userId: nina.userId, role: "member" });
+    await addProjectMember(tx, { projectId: opsProject.project.id, userId: ravi.userId, role: "lead" });
+  });
+
+  if (oldProject.project.archivedAt === null) {
+    await archiveProject(db, adminActor, { projectId: oldProject.project.id });
+  }
 
   // seed()/createWsAdmin both hardcode mustChangePassword: true for any user they create, which is
   // correct for real onboarding but wrong for the demo roster (only Nina should have to change hers).

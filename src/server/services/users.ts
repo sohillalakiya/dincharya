@@ -1,23 +1,27 @@
 import { and, eq, isNull } from "drizzle-orm";
-import { headers } from "next/headers";
 import { assertCan, type Resource } from "@/server/authz";
 import { auth } from "@/server/auth";
 import type { createDb } from "@/server/db";
 import { user, workspaceMembers } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { addWorkspaceMember } from "./memberships";
+import { assertWorkspaceInOrg } from "./scope";
+import { addWorkspaceMember, ensureWorkspaceMember, removeWorkspaceMember } from "./memberships";
 
 type Db = ReturnType<typeof createDb>;
 
 /**
- * Builds the `{type:"user",...}` authz `Resource` straight from the DB: the target's `user` row and
- * their active (`removed_at` null) workspace memberships. Deliberately NOT `loadActor(db, userId)`,
- * which returns null for a banned user — `reactivateUser`'s whole job is to un-ban one, so building
- * its Resource from `loadActor` would make the lookup itself fail before `assertCan` ever ran.
+ * Builds the `{type:"user",...}` authz `Resource` straight from the DB: the target's `user` row (in
+ * the actor's org; null otherwise) and their active (`removed_at` null) workspace memberships.
+ * Deliberately NOT `loadActor(db, userId)`, which returns null for a banned user — `reactivateUser`'s
+ * whole job is to un-ban one, so building its Resource from `loadActor` would make the lookup itself
+ * fail before `assertCan` ever ran.
  */
-async function userResource(db: Db, userId: string): Promise<Resource | null> {
-  const [u] = await db.select({ isSuperAdmin: user.isSuperAdmin }).from(user).where(eq(user.id, userId));
+async function userResource(db: Db, actor: Actor, userId: string): Promise<Resource | null> {
+  const [u] = await db
+    .select({ isSuperAdmin: user.isSuperAdmin })
+    .from(user)
+    .where(and(eq(user.id, userId), eq(user.orgId, actor.orgId)));
   if (!u) return null;
 
   const rows = await db
@@ -92,8 +96,24 @@ export async function setWorkspaceRole(
   await db.update(workspaceMembers).set({ role }).where(eq(workspaceMembers.id, existing.id));
 }
 
+// `resetPassword`, `deactivateUser` and `reactivateUser` write through Better Auth's internal context
+// (`auth.$context`) instead of the admin plugin's endpoints (`setUserPassword`, `banUser`, ...): those
+// endpoints check the caller's Better Auth `role`, which a WS admin deliberately lacks, so `can()`
+// stays the only authority. Each write mirrors what the endpoint does after its own permission check.
+
+/** The same length rule Better Auth applies to every password (min 10 from `auth.ts`, max 128). */
+async function assertPasswordLength(password: string): Promise<void> {
+  const { config } = (await auth.$context).password;
+  if (password.length < config.minPasswordLength) {
+    throw new AppError("VALIDATION", `Password must be at least ${config.minPasswordLength} characters`);
+  }
+  if (password.length > config.maxPasswordLength) {
+    throw new AppError("VALIDATION", `Password must be at most ${config.maxPasswordLength} characters`);
+  }
+}
+
 /**
- * Sets a new password via Better Auth and flags it as temporary; revokes the user's old sessions.
+ * Sets a new password and flags it as temporary; revokes the user's old sessions.
  * `user.manage`: Super Admin, or a WS admin acting on a plain member of a workspace they admin.
  */
 export async function resetPassword(
@@ -101,34 +121,153 @@ export async function resetPassword(
   actor: Actor,
   { userId, newPassword }: { userId: string; newPassword: string },
 ): Promise<void> {
-  const target = await userResource(db, userId);
+  const target = await userResource(db, actor, userId);
   if (!target) throw new AppError("NOT_FOUND", "Not found");
   assertCan(actor, "user.manage", target);
 
-  await auth.api.setUserPassword({ body: { userId, newPassword }, headers: await headers() });
-  await auth.api.revokeUserSessions({ body: { userId }, headers: await headers() });
+  await assertPasswordLength(newPassword);
+  const ctx = await auth.$context;
+  const hashedPassword = await ctx.password.hash(newPassword);
+  const accounts = await ctx.internalAdapter.findAccounts(userId);
+  if (accounts.some((a) => a.providerId === "credential")) {
+    await ctx.internalAdapter.updatePassword(userId, hashedPassword);
+  } else {
+    await ctx.internalAdapter.createAccount({
+      userId,
+      providerId: "credential",
+      accountId: userId,
+      password: hashedPassword,
+    });
+  }
+  await ctx.internalAdapter.deleteUserSessions(userId);
   await db.update(user).set({ mustChangePassword: true }).where(eq(user.id, userId));
 }
 
-/** Bans the user via Better Auth (blocks sign-in, revokes sessions). Same `user.manage` rule as `resetPassword`. */
+/** Bans the user (blocks sign-in) with no expiry and revokes their sessions. Same `user.manage` rule as `resetPassword`. */
 export async function deactivateUser(db: Db, actor: Actor, { userId }: { userId: string }): Promise<void> {
   if (actor.userId === userId) throw new AppError("VALIDATION", "You cannot change your own access");
 
-  const target = await userResource(db, userId);
+  const target = await userResource(db, actor, userId);
   if (!target) throw new AppError("NOT_FOUND", "Not found");
   assertCan(actor, "user.manage", target);
 
-  await auth.api.banUser({ body: { userId }, headers: await headers() });
+  const ctx = await auth.$context;
+  await ctx.internalAdapter.updateUser(userId, {
+    banned: true,
+    banReason: "Deactivated by an admin",
+    banExpires: null,
+    updatedAt: new Date(),
+  });
+  await ctx.internalAdapter.deleteUserSessions(userId);
 }
 
 /**
- * Un-bans the user via Better Auth. Memberships are untouched by ban/unban, so they come back
- * exactly as they were. Uses the direct-query Resource (the target is banned, `loadActor` would be null).
+ * Lifts the ban. Memberships are untouched by ban/unban, so they come back exactly as they were.
+ * Uses the direct-query Resource (the target is banned, `loadActor` would be null).
  */
 export async function reactivateUser(db: Db, actor: Actor, { userId }: { userId: string }): Promise<void> {
-  const target = await userResource(db, userId);
+  const target = await userResource(db, actor, userId);
   if (!target) throw new AppError("NOT_FOUND", "Not found");
   assertCan(actor, "user.manage", target);
 
-  await auth.api.unbanUser({ body: { userId }, headers: await headers() });
+  await (await auth.$context).internalAdapter.updateUser(userId, {
+    banned: false,
+    banReason: null,
+    banExpires: null,
+    updatedAt: new Date(),
+  });
+}
+
+/**
+ * Creates a plain user in a workspace (`user.create`: Super Admin, or that workspace's admin). An
+ * email that already has an account in the org is linked instead (R2: password and other roles
+ * untouched, an active membership here left as it is) and gives `created: false`. An email used
+ * in another org is `NOT_FOUND`. Like `createWsAdmin`, the new user never gets Better Auth's `role`.
+ */
+export async function createUser(
+  db: Db,
+  actor: Actor,
+  { workspaceId, name, email, tempPassword }: { workspaceId: string; name: string; email: string; tempPassword: string },
+): Promise<{ userId: string; created: boolean }> {
+  assertCan(actor, "user.create", { type: "workspace", workspaceId });
+  await assertWorkspaceInOrg(db, actor, workspaceId);
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const [existing] = await db
+    .select({ id: user.id, orgId: user.orgId })
+    .from(user)
+    .where(eq(user.email, normalizedEmail));
+
+  if (existing) {
+    if (existing.orgId !== actor.orgId) throw new AppError("NOT_FOUND", "Not found");
+    await db.transaction((tx) => ensureWorkspaceMember(tx, { workspaceId, userId: existing.id }));
+    return { userId: existing.id, created: false };
+  }
+
+  await assertPasswordLength(tempPassword);
+  const created = await auth.api.createUser({
+    body: {
+      email: normalizedEmail,
+      password: tempPassword,
+      name: name.trim(),
+      data: { orgId: actor.orgId, isSuperAdmin: false, mustChangePassword: true },
+    },
+  });
+  const userId = created.user.id;
+  await db.transaction((tx) => addWorkspaceMember(tx, { workspaceId, userId, role: "member" }));
+
+  return { userId, created: true };
+}
+
+/**
+ * Links an existing account in the org to a workspace by email, or restores a removed membership
+ * (R2: never changes the password or an active role). Same `user.create` rule as `createUser`.
+ */
+export async function addExistingUser(
+  db: Db,
+  actor: Actor,
+  { workspaceId, email }: { workspaceId: string; email: string },
+): Promise<{ userId: string }> {
+  assertCan(actor, "user.create", { type: "workspace", workspaceId });
+  await assertWorkspaceInOrg(db, actor, workspaceId);
+
+  const [existing] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.email, email.trim().toLowerCase()), eq(user.orgId, actor.orgId)));
+  if (!existing) throw new AppError("NOT_FOUND", "No account with this email");
+
+  await db.transaction((tx) => ensureWorkspaceMember(tx, { workspaceId, userId: existing.id }));
+  return { userId: existing.id };
+}
+
+/**
+ * Soft-removes a user from one workspace and from every project in it (`removeWorkspaceMember`).
+ * `user.removeFromWorkspace`: Super Admin, or this workspace's admin for a plain member who is not
+ * the Super Admin. The target's other workspaces are untouched. Removing yourself is never allowed.
+ */
+export async function removeFromWorkspace(
+  db: Db,
+  actor: Actor,
+  { workspaceId, userId }: { workspaceId: string; userId: string },
+): Promise<void> {
+  if (actor.userId === userId) throw new AppError("VALIDATION", "You cannot remove yourself. Ask the Super Admin.");
+
+  const [membership] = await db
+    .select({ role: workspaceMembers.role, isSuperAdmin: user.isSuperAdmin })
+    .from(workspaceMembers)
+    .innerJoin(user, eq(workspaceMembers.userId, user.id))
+    .where(
+      and(
+        eq(workspaceMembers.orgId, actor.orgId),
+        eq(workspaceMembers.workspaceId, workspaceId),
+        eq(workspaceMembers.userId, userId),
+        isNull(workspaceMembers.removedAt),
+      ),
+    );
+  if (!membership) throw new AppError("NOT_FOUND", "Not found");
+
+  assertCan(actor, "user.removeFromWorkspace", { type: "workspaceMember", workspaceId, ...membership });
+
+  await db.transaction((tx) => removeWorkspaceMember(tx, { workspaceId, userId }));
 }

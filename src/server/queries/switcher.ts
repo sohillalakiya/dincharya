@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray } from "drizzle-orm";
+import { can } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { projects, workspaces } from "@/server/db/schema";
 import type { Actor } from "@/server/session";
@@ -13,6 +14,8 @@ export type SwitcherProject = {
 export type SwitcherWorkspace = {
   workspace: { id: string; name: string; slug: string };
   projects: SwitcherProject[];
+  /** `workspace.manage`: the header shows a "Settings" link for this workspace. */
+  canManage: boolean;
 };
 
 type Db = ReturnType<typeof createDb>;
@@ -68,6 +71,7 @@ export async function listSwitcher(db: Db, actor: Actor): Promise<SwitcherWorksp
     result.push({
       workspace: { id: ws.id, name: ws.name, slug: ws.slug },
       projects: projectRows.map((p) => ({ id: p.id, name: p.name, key: p.key, archivedAt: p.archivedAt })),
+      canManage: can(actor, "workspace.manage", { type: "workspace", workspaceId: ws.id }),
     });
   }
 

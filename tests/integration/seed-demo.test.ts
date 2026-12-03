@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
-import { user, workspaces } from "@/server/db/schema";
+import { projectMembers, projects, user, workspaces } from "@/server/db/schema";
 import { seedDemo } from "@/server/seed-demo";
 import { resetDb } from "../helpers/db";
 
@@ -47,5 +47,77 @@ describe("seedDemo", () => {
 
     const slugs = (await db.select({ slug: workspaces.slug }).from(workspaces)).map((w) => w.slug).sort();
     expect(slugs).toEqual(["ops", "web-team"]);
+  });
+
+  test("seeds projects WEB, OPS and archived OLD with the right members and leads", async () => {
+    await seedDemo(db);
+
+    const [webTeam] = await db.select().from(workspaces).where(eq(workspaces.slug, "web-team"));
+    const [ops] = await db.select().from(workspaces).where(eq(workspaces.slug, "ops"));
+
+    const [web] = await db.select().from(projects).where(eq(projects.key, "WEB"));
+    const [opsProject] = await db.select().from(projects).where(eq(projects.key, "OPS"));
+    const [old] = await db.select().from(projects).where(eq(projects.key, "OLD"));
+
+    expect(web.workspaceId).toBe(webTeam.id);
+    expect(web.archivedAt).toBeNull();
+    expect(opsProject.workspaceId).toBe(ops.id);
+    expect(opsProject.archivedAt).toBeNull();
+    expect(old.workspaceId).toBe(webTeam.id);
+    expect(old.archivedAt).not.toBeNull();
+
+    const emailById = new Map(
+      (await db.select({ id: user.id, email: user.email }).from(user)).map((u) => [u.id, u.email]),
+    );
+
+    const webMembers = await db
+      .select({ userId: projectMembers.userId, role: projectMembers.role })
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, web.id), isNull(projectMembers.removedAt)));
+    const webRoles = Object.fromEntries(webMembers.map((m) => [emailById.get(m.userId), m.role]));
+    expect(webRoles).toEqual({
+      "lead@demo.test": "lead",
+      "asha@demo.test": "member",
+      "ravi@demo.test": "member",
+      "new@demo.test": "member",
+    });
+
+    const opsMembers = await db
+      .select({ userId: projectMembers.userId, role: projectMembers.role })
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, opsProject.id), isNull(projectMembers.removedAt)));
+    const opsRoles = Object.fromEntries(opsMembers.map((m) => [emailById.get(m.userId), m.role]));
+    expect(opsRoles).toEqual({ "ravi@demo.test": "lead" });
+  });
+
+  test("running it twice does not duplicate projects or memberships", async () => {
+    await seedDemo(db);
+
+    const [oldBeforeSecondRun] = await db.select().from(projects).where(eq(projects.key, "OLD"));
+
+    await expect(seedDemo(db)).resolves.not.toThrow();
+
+    const webRows = await db.select().from(projects).where(eq(projects.key, "WEB"));
+    expect(webRows).toHaveLength(1);
+
+    const webMembers = await db
+      .select()
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, webRows[0].id), isNull(projectMembers.removedAt)));
+    expect(webMembers).toHaveLength(4);
+
+    const opsRows = await db.select().from(projects).where(eq(projects.key, "OPS"));
+    expect(opsRows).toHaveLength(1);
+
+    const opsMembers = await db
+      .select()
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, opsRows[0].id), isNull(projectMembers.removedAt)));
+    expect(opsMembers).toHaveLength(1);
+
+    const oldRows = await db.select().from(projects).where(eq(projects.key, "OLD"));
+    expect(oldRows).toHaveLength(1);
+    expect(oldRows[0].archivedAt).not.toBeNull();
+    expect(oldRows[0].archivedAt).toEqual(oldBeforeSecondRun.archivedAt);
   });
 });

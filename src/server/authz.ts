@@ -1,19 +1,32 @@
 import { AppError } from "./result";
 import type { Actor } from "./session";
 
-export type Action = "workspace.create" | "workspace.view" | "workspace.manage" | "wsAdmin.manage" | "user.manage";
+export type Action =
+  | "workspace.create"
+  | "workspace.view"
+  | "workspace.manage"
+  | "wsAdmin.manage"
+  | "user.manage"
+  | "user.create"
+  | "user.removeFromWorkspace"
+  | "project.manage"
+  | "project.view";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
  * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`).
- * - `workspace`: `workspace.view`, `workspace.manage`.
+ * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`.
  * - `user`: the target user's active memberships, for `user.manage`.
+ * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`.
+ * - `project`: one project and its workspace, for `project.view`.
  * A resource of the wrong type for the action is denied.
  */
 export type Resource =
   | { type: "org" }
   | { type: "workspace"; workspaceId: string }
-  | { type: "user"; isSuperAdmin: boolean; workspaceRoles: Record<string, "admin" | "member"> };
+  | { type: "user"; isSuperAdmin: boolean; workspaceRoles: Record<string, "admin" | "member"> }
+  | { type: "workspaceMember"; workspaceId: string; role: "admin" | "member"; isSuperAdmin: boolean }
+  | { type: "project"; projectId: string; workspaceId: string };
 
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
@@ -26,6 +39,8 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case "workspace.view":
       return resource.type === "workspace" && Object.hasOwn(actor.workspaceRoles, resource.workspaceId);
     case "workspace.manage":
+    case "user.create":
+    case "project.manage":
       return resource.type === "workspace" && actor.workspaceRoles[resource.workspaceId] === "admin";
     case "user.manage": {
       if (resource.type !== "user" || resource.isSuperAdmin) return false;
@@ -36,6 +51,19 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
         memberships.every(([wsId, role]) => role === "member" && actor.workspaceRoles[wsId] === "admin")
       );
     }
+    case "user.removeFromWorkspace":
+      // Only affects this one workspace, so (unlike `user.manage`) the target's other workspaces don't matter.
+      return (
+        resource.type === "workspaceMember" &&
+        !resource.isSuperAdmin &&
+        resource.role === "member" &&
+        actor.workspaceRoles[resource.workspaceId] === "admin"
+      );
+    case "project.view":
+      return (
+        resource.type === "project" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId))
+      );
   }
 }
 

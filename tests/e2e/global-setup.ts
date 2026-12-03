@@ -10,10 +10,16 @@ export default async function globalSetup() {
 
   const { resetDb, testDb } = await import("../helpers/db");
   const { seed } = await import("../../src/server/seed");
+  const { setupWorkspaceAdminFixture } = await import("./fixtures");
+
   await resetDb();
   await seed(testDb, {
     orgName: process.env.ORG_NAME,
     superAdminEmail: process.env.SUPERADMIN_EMAIL,
     superAdminPassword: process.env.SUPERADMIN_PASSWORD,
   });
+
+  // auth.spec.ts changes the env Super Admin's own password; this fixture never touches that flow,
+  // it only uses the Super Admin's actor to set up Task 3.5's workspace/user/project fixture.
+  await setupWorkspaceAdminFixture(testDb, process.env.SUPERADMIN_EMAIL!);
 }

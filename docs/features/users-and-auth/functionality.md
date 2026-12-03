@@ -64,17 +64,19 @@ While `must_change_password` is set, middleware redirects every page to `/change
 | Deactivated user has an open session | The session stops working |
 | Reactivating a user who is not deactivated | No change |
 | Admin adds an email that already exists | Existing account is linked; no duplicate |
-| Admin adds an email that was removed from the workspace | The membership is restored with a new `joined_at` |
+| Admin adds an email that was removed from the workspace | The membership is restored as `member` with a new `joined_at` |
+| Admin adds an email whose membership in this workspace is still active | No change; an active admin stays admin, never demoted to member |
 | WS admin tries to reset, deactivate, reactivate or remove another WS admin or the Super Admin | `NOT_FOUND` |
 | WS admin tries to reset a user who is also in another workspace | `NOT_FOUND` |
+| WS admin tries to remove themselves from the workspace | `VALIDATION`, "You cannot remove yourself. Ask the Super Admin." |
 | `pnpm db:seed` run a second time | No change; no second organisation or Super Admin |
 
 ## Acceptance criteria
 
 - [ ] Running `pnpm db:seed` twice with `ORG_NAME`, `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` set leaves exactly one organisation and one Super Admin, flagged to change the password.
 - [ ] A user created by an admin must change the temporary password before any other page loads.
-- [ ] A WS admin can create a user, who then appears as a member of that workspace. Adding an existing email links the existing account instead of creating a second one.
-- [ ] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
+- [x] A WS admin can create a user, who then appears as a member of that workspace. Adding an existing email links the existing account instead of creating a second one.
+- [x] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
 - [ ] A deactivated user cannot log in, and their open sessions stop working.
 - [ ] A reactivated user can log in again with their existing password, and still has their workspace and project memberships.
 - [ ] A user removed from a workspace no longer sees it in the switcher, is left out of its checks, and opening its pages returns `NOT_FOUND`. Their past plans still show on the board for earlier dates.
