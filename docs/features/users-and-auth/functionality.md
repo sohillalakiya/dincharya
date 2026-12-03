@@ -73,8 +73,8 @@ While `must_change_password` is set, middleware redirects every page to `/change
 
 - [ ] Running `pnpm db:seed` twice with `ORG_NAME`, `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` set leaves exactly one organisation and one Super Admin, flagged to change the password.
 - [ ] A user created by an admin must change the temporary password before any other page loads.
-- [ ] A WS admin can create a user, who then appears as a member of that workspace. Adding an existing email links the existing account instead of creating a second one.
-- [ ] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
+- [x] A WS admin can create a user, who then appears as a member of that workspace. Adding an existing email links the existing account instead of creating a second one.
+- [x] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
 - [ ] A deactivated user cannot log in, and their open sessions stop working.
 - [ ] A reactivated user can log in again with their existing password, and still has their workspace and project memberships.
 - [ ] A user removed from a workspace no longer sees it in the switcher, is left out of its checks, and opening its pages returns `NOT_FOUND`. Their past plans still show on the board for earlier dates.
