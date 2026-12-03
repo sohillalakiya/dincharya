@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { errorMessage } from "@/lib/action-errors";
 import {
   archiveProjectAction,
@@ -82,7 +83,7 @@ export function CreateProjectForm({ workspaceId }: { workspaceId: string }) {
   );
 }
 
-function ProjectRowView({ project }: { project: ProjectRow }) {
+function ProjectRowView({ project, wsSlug }: { project: ProjectRow; wsSlug: string }) {
   const { run, submitting, error } = useActionRunner();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(project.name);
@@ -129,9 +130,14 @@ function ProjectRowView({ project }: { project: ProjectRow }) {
       <td className="px-3 py-2">{archived ? "Archived" : "Active"}</td>
       <td className="flex gap-2 px-3 py-2">
         {!editing && (
-          <Button type="button" size="sm" variant="outline" aria-label={`Rename ${project.key}`} onClick={() => setEditing(true)}>
-            Rename
-          </Button>
+          <>
+            <Button type="button" size="sm" variant="outline" aria-label={`Rename ${project.key}`} onClick={() => setEditing(true)}>
+              Rename
+            </Button>
+            <Link href={`/w/${wsSlug}/settings/projects/${project.key}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Members
+            </Link>
+          </>
         )}
         {archived ? (
           <Button
@@ -161,7 +167,7 @@ function ProjectRowView({ project }: { project: ProjectRow }) {
   );
 }
 
-export function ProjectsTable({ projects }: { projects: ProjectRow[] }) {
+export function ProjectsTable({ projects, wsSlug }: { projects: ProjectRow[]; wsSlug: string }) {
   if (projects.length === 0) return <p className="text-sm text-muted-foreground">No projects yet.</p>;
   return (
     <table className="w-full text-left text-sm">
@@ -179,7 +185,7 @@ export function ProjectsTable({ projects }: { projects: ProjectRow[] }) {
       </thead>
       <tbody>
         {projects.map((p) => (
-          <ProjectRowView key={p.id} project={p} />
+          <ProjectRowView key={p.id} project={p} wsSlug={wsSlug} />
         ))}
       </tbody>
     </table>

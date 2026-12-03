@@ -27,7 +27,7 @@ export default async function ProjectsPage({ params }: { params: Promise<{ ws: s
     <div className="flex flex-col gap-6 p-6">
       <h1 className="text-xl font-semibold">Projects</h1>
 
-      <ProjectsTable projects={rows} />
+      <ProjectsTable projects={rows} wsSlug={ws} />
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Create project</h2>
