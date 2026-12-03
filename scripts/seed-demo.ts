@@ -1,8 +1,14 @@
-import { env } from "../src/server/env";
+import { config } from "dotenv";
+
+config({ path: ".env.local" });
 
 const LOCAL_HOSTNAMES = ["localhost", "127.0.0.1", "::1"];
 
 async function main() {
+  // Dynamic import: `env` reads `process.env` at import time, so it must not be required until
+  // after `config()` above has populated it from `.env.local`.
+  const { env } = await import("../src/server/env");
+
   // Local only: a demo seed must never run against a real (Vercel/Neon) database. Checked, and
   // the process exited, before `db` (or anything that imports it) is ever touched.
   const { hostname } = new URL(env.DATABASE_URL);
