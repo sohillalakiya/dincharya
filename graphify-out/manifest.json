@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "docs/features/daily-plan-and-eod/functionality.md": {
-    "mtime": 1796232721.39869,
-    "seen": 1796234672.1680222,
-    "ast_hash": "074cb9d1b2370590384145dc427c43cf",
+    "mtime": 1796326954.02118,
+    "seen": 1796326970.1626081,
+    "ast_hash": "a3f03490a5daa6f7d28286ab2c20e3f9",
     "semantic_hash": ""
   },
   "docs/features/daily-plan-and-eod/screens.md": {
@@ -198,9 +198,9 @@
     "semantic_hash": ""
   },
   "docs/sprints/sprint-05-daily-plan.md": {
-    "mtime": 1796233447.3547642,
-    "seen": 1796234672.1681213,
-    "ast_hash": "07699fdf7f1b1061a30bda4033d0f89b",
+    "mtime": 1796326956.8859732,
+    "seen": 1796326970.1630921,
+    "ast_hash": "2149f8bba6e9f1da5736f7df809b6d4d",
     "semantic_hash": ""
   },
   "docs/sprints/sprint-06-eod-and-blockers.md": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/workspace-admin.spec.ts": {
-    "mtime": 1796303216.0666432,
-    "seen": 1796310265.3907397,
-    "ast_hash": "5b512f1de785850a341168cce51cf51d",
+    "mtime": 1796326817.6367927,
+    "seen": 1796326970.161146,
+    "ast_hash": "58c8e6c1008c8fd89a069f12f7081c93",
     "semantic_hash": ""
   },
   "src/lib/estimate.ts": {
