@@ -1,6 +1,16 @@
 import { randomUUID } from "node:crypto";
 import type { createDb } from "@/server/db";
-import { organizations, projectMembers, projects, user, workspaceMembers, workspaces } from "@/server/db/schema";
+import {
+  dayPlans,
+  organizations,
+  planEntries,
+  projectMembers,
+  projects,
+  user,
+  workItems,
+  workspaceMembers,
+  workspaces,
+} from "@/server/db/schema";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -68,4 +78,47 @@ export async function makeMember(db: Db, values: MemberValues) {
     .values({ role: "member", joinedAt: new Date(), ...values })
     .returning();
   return m;
+}
+
+export async function makeWorkItem(
+  db: Db,
+  values: Partial<typeof workItems.$inferInsert> & { orgId: string; projectId: string; reporterId: string },
+) {
+  const [item] = await db
+    .insert(workItems)
+    .values({
+      number: Math.floor(Math.random() * 100_000) + 1,
+      type: "task",
+      title: "Test item",
+      description: "Test description",
+      priority: "medium",
+      status: "open",
+      estimateDays: 1,
+      originalEstimateDays: values.estimateDays ?? 1,
+      ...values,
+    })
+    .returning();
+  return item;
+}
+
+export async function makeDayPlan(
+  db: Db,
+  values: Partial<typeof dayPlans.$inferInsert> & { orgId: string; userId: string; projectId: string; date: string },
+) {
+  const [plan] = await db
+    .insert(dayPlans)
+    .values({ noWork: false, ...values })
+    .returning();
+  return plan;
+}
+
+export async function makeEntry(
+  db: Db,
+  values: Partial<typeof planEntries.$inferInsert> & { orgId: string; dayPlanId: string; workItemId: string; position: number },
+) {
+  const [entry] = await db
+    .insert(planEntries)
+    .values({ status: "planned", ...values })
+    .returning();
+  return entry;
 }

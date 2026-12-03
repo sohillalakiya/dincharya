@@ -39,6 +39,9 @@ const projectInA: Resource = { type: "project", projectId: "P1", workspaceId: "A
 const projectInB: Resource = { type: "project", projectId: "P2", workspaceId: "B" };
 const projectMemberOfP1 = actor({ userId: "pm", workspaceRoles: { A: "member" }, projectRoles: { P1: "member" } });
 const projectLeadOfP1 = actor({ userId: "pl", workspaceRoles: { A: "member" }, projectRoles: { P1: "lead" } });
+// workItem.create targets: a different project (P3) in the same workspace A, and a WS admin of B.
+const projectMemberOfP3 = actor({ userId: "pm3", workspaceRoles: { A: "member" }, projectRoles: { P3: "member" } });
+const adminOfB = actor({ userId: "admin-b", workspaceRoles: { B: "admin" } });
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -77,6 +80,12 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project member", projectMemberOfP1, "project.view", projectInB,    false],
   ["Member of A",   memberOfAActor, "project.view",     projectInA,    false],
   ["Project member", projectMemberOfP1, "project.view", wsA,           false],
+  ["Super Admin",   superAdmin,     "workItem.create",  projectInA,    true],
+  ["WS admin of A", adminOfA,       "workItem.create",  projectInA,    true],
+  ["Project lead",  projectLeadOfP1, "workItem.create", projectInA,    true],
+  ["Project member", projectMemberOfP1, "workItem.create", projectInA, true],
+  ["Member of other project in A", projectMemberOfP3, "workItem.create", projectInA, false],
+  ["WS admin of B", adminOfB,       "workItem.create",  projectInA,    false],
 ];
 
 describe("can", () => {

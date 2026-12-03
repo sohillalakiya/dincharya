@@ -10,7 +10,8 @@ export type Action =
   | "user.create"
   | "user.removeFromWorkspace"
   | "project.manage"
-  | "project.view";
+  | "project.view"
+  | "workItem.create";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
@@ -60,6 +61,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
         actor.workspaceRoles[resource.workspaceId] === "admin"
       );
     case "project.view":
+    case "workItem.create":
       return (
         resource.type === "project" &&
         (actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId))
