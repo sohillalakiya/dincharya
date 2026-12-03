@@ -10,6 +10,9 @@ const baseURL = `http://localhost:${PORT}`;
 export default defineConfig({
   testDir: "./tests/e2e",
   globalSetup: "./tests/e2e/global-setup.ts",
+  // All specs share one dev server, one test database, and Better Auth's login rate limiter: running
+  // spec files in parallel workers can trip that rate limiter (and race on shared rows), so serialize.
+  workers: 1,
   use: {
     baseURL,
   },

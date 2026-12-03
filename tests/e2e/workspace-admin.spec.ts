@@ -1,0 +1,123 @@
+import { expect, test, type Page } from "@playwright/test";
+import { WEB_PROJECT_KEY, WEB_TEAM_SLUG, WENDY_EMAIL, WENDY_PASSWORD } from "./fixtures";
+
+const MIRA_EMAIL = "mira@e2e.test";
+const MIRA_NEW_PASSWORD = "Mira-new-pass-123";
+
+async function openSwitcher(page: Page) {
+  await page.locator("summary", { hasText: "Switch workspace" }).click();
+}
+
+async function openAccountMenu(page: Page) {
+  await page.locator("summary", { hasText: "Account" }).click();
+}
+
+// Better Auth rate-limits /sign-in/email to 3 requests per 10s per IP (src/server/auth.ts's
+// `rateLimit: { enabled: true }`, Better Auth's own default special rule). auth.spec.ts runs right
+// before this file and makes two sign-in requests against the same dev server/IP; without this pause
+// this spec's own two logins (Wendy, Mira) can land in the same 10s window and the second gets
+// "Too many attempts" instead of succeeding.
+test.beforeAll(async () => {
+  await new Promise((resolve) => setTimeout(resolve, 10_500));
+});
+
+test("WS admin creates a user, adds them to a project, and later removes them from the workspace", async ({
+  browser,
+}) => {
+  const wendyContext = await browser.newContext();
+  const wendyPage = await wendyContext.newPage();
+  const miraContext = await browser.newContext();
+  const miraPage = await miraContext.newPage();
+
+  await test.step("Wendy logs in", async () => {
+    await wendyPage.goto("/login");
+    await wendyPage.getByLabel("Email").fill(WENDY_EMAIL);
+    await wendyPage.getByLabel("Password").fill(WENDY_PASSWORD);
+    await wendyPage.getByRole("button", { name: "Log in" }).click();
+    await expect(wendyPage).toHaveURL(/\/today$/);
+  });
+
+  let miraTempPassword = "";
+
+  await test.step("Wendy creates Mira with Generate and copies the shown password", async () => {
+    await wendyPage.goto(`/w/${WEB_TEAM_SLUG}/settings/users`);
+
+    const createUserSection = wendyPage.locator("section").filter({ hasText: "Create user" });
+    await createUserSection.getByLabel("Name").fill("Mira");
+    await createUserSection.getByLabel("Email").fill(MIRA_EMAIL);
+    await createUserSection.getByRole("button", { name: "Generate" }).click();
+
+    miraTempPassword = await createUserSection.getByLabel("Password").inputValue();
+    expect(miraTempPassword.length).toBeGreaterThanOrEqual(10);
+
+    await createUserSection.getByRole("button", { name: "Create user" }).click();
+
+    const shown = createUserSection.getByLabel("Temporary password");
+    await expect(shown).toBeVisible();
+    await expect(shown).toHaveText(miraTempPassword);
+  });
+
+  await test.step("Wendy adds Mira to WEB as a member", async () => {
+    await wendyPage.goto(`/w/${WEB_TEAM_SLUG}/settings/projects/${WEB_PROJECT_KEY}`);
+    const userSelect = wendyPage.getByLabel("User");
+    const miraUserId = await userSelect.locator("option", { hasText: MIRA_EMAIL }).getAttribute("value");
+    await userSelect.selectOption(miraUserId!);
+    await wendyPage.getByLabel("Role").selectOption("member");
+    await wendyPage.getByRole("button", { name: "Add member" }).click();
+
+    await expect(wendyPage.getByRole("cell", { name: "Mira", exact: true })).toBeVisible();
+  });
+
+  await test.step("Wendy logs out", async () => {
+    await openAccountMenu(wendyPage);
+    await wendyPage.getByRole("button", { name: "Log out" }).click();
+    await expect(wendyPage).toHaveURL(/\/login$/);
+  });
+
+  await test.step("Mira logs in, is forced to change her password, and lands on /today", async () => {
+    await miraPage.goto("/login");
+    await miraPage.getByLabel("Email").fill(MIRA_EMAIL);
+    await miraPage.getByLabel("Password").fill(miraTempPassword);
+    await miraPage.getByRole("button", { name: "Log in" }).click();
+
+    await expect(miraPage).toHaveURL(/\/change-password$/);
+    // Reaching /change-password here is a client-side (RSC) redirect off a stale page load; reload
+    // once so the Server Action reference the form posts to is freshly fetched from the dev server.
+    await miraPage.reload();
+
+    await miraPage.getByLabel("Current password").fill(miraTempPassword);
+    await miraPage.getByLabel("New password", { exact: true }).fill(MIRA_NEW_PASSWORD);
+    await miraPage.getByLabel("Confirm new password").fill(MIRA_NEW_PASSWORD);
+    await miraPage.getByRole("button", { name: "Change password" }).click();
+
+    await expect(miraPage).toHaveURL(/\/today$/);
+    await expect(miraPage.getByRole("heading", { name: "Today" })).toBeVisible();
+  });
+
+  await test.step("Mira can see WEB in the switcher before she is removed", async () => {
+    await openSwitcher(miraPage);
+    await expect(miraPage.getByRole("link", { name: /WEB/ })).toBeVisible();
+  });
+
+  await test.step("Wendy logs back in", async () => {
+    await wendyPage.goto("/login");
+    await wendyPage.getByLabel("Email").fill(WENDY_EMAIL);
+    await wendyPage.getByLabel("Password").fill(WENDY_PASSWORD);
+    await wendyPage.getByRole("button", { name: "Log in" }).click();
+    await expect(wendyPage).toHaveURL(/\/today$/);
+  });
+
+  await test.step("Wendy removes Mira from Web Team", async () => {
+    await wendyPage.goto(`/w/${WEB_TEAM_SLUG}/settings/users`);
+    const miraRow = wendyPage.locator("tr", { hasText: MIRA_EMAIL });
+    await miraRow.getByRole("button", { name: "Remove from workspace" }).click();
+    await miraRow.getByRole("button", { name: "Confirm remove" }).click();
+    await expect(wendyPage.locator("tr", { hasText: MIRA_EMAIL })).toHaveCount(0);
+  });
+
+  await test.step("Mira reloads and the WEB link in the switcher is gone", async () => {
+    await miraPage.reload();
+    await openSwitcher(miraPage);
+    await expect(miraPage.getByRole("link", { name: /WEB/ })).toHaveCount(0);
+  });
+});
