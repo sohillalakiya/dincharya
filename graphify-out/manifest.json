@@ -629,6 +629,18 @@
     "ast_hash": "300d53dc03c365bc34dc2cc4f56b1a88",
     "semantic_hash": ""
   },
+  "src/server/authz.ts": {
+    "mtime": 1796278593.9025717,
+    "seen": 1796278599.4827263,
+    "ast_hash": "cad641c8d17ee03d5e6ef2ac763a8a8f",
+    "semantic_hash": ""
+  },
+  "tests/unit/authz.test.ts": {
+    "mtime": 1796278561.76738,
+    "seen": 1796278599.4842417,
+    "ast_hash": "5fb6227f558494a2bd2798a6443a5345",
+    "semantic_hash": ""
+  },
   "pnpm-lock.yaml": {
     "mtime": 1796235995.4907515,
     "seen": 1796275627.060564,
