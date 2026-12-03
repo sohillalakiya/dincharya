@@ -159,5 +159,5 @@ Setup: `pnpm db:seed:demo`, `pnpm dev`. Log in as `asha@demo.test`.
 
 ## Done when
 
-- [ ] All twelve criteria in the coverage table pass.
-- [ ] Definition of done in [README.md](README.md#definition-of-done-every-sprint) is met.
+- [x] All twelve criteria in the coverage table pass.
+- [x] Definition of done in [README.md](README.md#definition-of-done-every-sprint) is met.
