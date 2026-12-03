@@ -41,3 +41,24 @@ export const setEntryDoneSchema = z.object({
   done: z.boolean(),
 });
 export type SetEntryDoneInput = z.infer<typeof setEntryDoneSchema>;
+
+export const submitPlanSchema = z.object({
+  projectId: z.string(),
+  now: z.date(),
+});
+export type SubmitPlanInput = z.infer<typeof submitPlanSchema>;
+export const submitPlanActionSchema = submitPlanSchema.omit({ now: true });
+
+export const markNoWorkSchema = z.object({
+  projectId: z.string(),
+  now: z.date(),
+});
+export type MarkNoWorkInput = z.infer<typeof markNoWorkSchema>;
+export const markNoWorkActionSchema = markNoWorkSchema.omit({ now: true });
+
+export const undoNoWorkSchema = z.object({
+  projectId: z.string(),
+  now: z.date(),
+});
+export type UndoNoWorkInput = z.infer<typeof undoNoWorkSchema>;
+export const undoNoWorkActionSchema = undoNoWorkSchema.omit({ now: true });

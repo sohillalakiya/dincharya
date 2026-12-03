@@ -1,17 +1,20 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import {
   addEntrySchema,
+  markNoWorkSchema,
   removeEntrySchema,
   reorderEntriesSchema,
   setEntryDoneSchema,
   setTodayNoteSchema,
+  submitPlanSchema,
+  undoNoWorkSchema,
 } from "@/lib/validation/day-plans";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { localDate, type WsClock } from "@/server/time";
+import { isPastDue, localDate, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -26,6 +29,48 @@ async function findDayPlan(db: Db, userId: string, projectId: string, date: stri
     .from(dayPlans)
     .where(and(eq(dayPlans.userId, userId), eq(dayPlans.projectId, projectId), eq(dayPlans.date, date)));
   return row ?? null;
+}
+
+/**
+ * Loads `projectId`'s workspace (as a `WsClock`), scoped to the actor's org — same masking pattern
+ * as `loadDayPlanForActor`/`loadEntryForActor` (`NOT_FOUND` if missing or outside the org). This is
+ * the only project-access check `addEntry` makes for `projectId`; `submitPlan`/`markNoWork`/
+ * `undoNoWork` reuse it rather than inventing a membership check of their own.
+ */
+async function loadProjectForActor(db: Db, actor: Actor, projectId: string) {
+  const [project] = await db
+    .select({ id: projects.id, workspaceId: projects.workspaceId, ws: workspaces })
+    .from(projects)
+    .innerJoin(workspaces, eq(projects.workspaceId, workspaces.id))
+    .where(and(eq(projects.id, projectId), eq(projects.orgId, actor.orgId)));
+  if (!project) throw new AppError("NOT_FOUND", "Not found");
+  return project;
+}
+
+/**
+ * Finds today's (`date`'s) `day_plans` row for `(actor.userId, projectId)`, creating it if this is
+ * the first time anything has touched that day's plan — racing concurrent creators on the row's own
+ * unique index, same as `addEntry`'s original inline version of this. Used by `addEntry`,
+ * `submitPlan` and `markNoWork` so that calling any of the three first behaves the same way.
+ */
+async function findOrCreateDayPlan(db: Db, actor: Actor, projectId: string, date: string) {
+  let dayPlan = await findDayPlan(db, actor.userId, projectId, date);
+  if (!dayPlan) {
+    try {
+      const [inserted] = await db
+        .insert(dayPlans)
+        .values({ orgId: actor.orgId, userId: actor.userId, projectId, date })
+        .returning();
+      dayPlan = inserted;
+    } catch (error) {
+      if (!isUniqueViolation(error)) throw error;
+      // Lost the race to create the day_plans row (two concurrent first-touches-of-the-day) —
+      // the winner's row is there now.
+      dayPlan = await findDayPlan(db, actor.userId, projectId, date);
+      if (!dayPlan) throw error;
+    }
+  }
+  return dayPlan;
 }
 
 /** `NOT_FOUND` if the day plan is missing or outside the actor's org — same masking pattern as `loadWorkItemForActor`. */
@@ -75,12 +120,7 @@ export async function addEntry(db: Db, actor: Actor, input: unknown) {
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
   const { projectId, workItemId, todayNote, now } = parsed.data;
 
-  const [project] = await db
-    .select({ id: projects.id, workspaceId: projects.workspaceId, ws: workspaces })
-    .from(projects)
-    .innerJoin(workspaces, eq(projects.workspaceId, workspaces.id))
-    .where(and(eq(projects.id, projectId), eq(projects.orgId, actor.orgId)));
-  if (!project) throw new AppError("NOT_FOUND", "Not found");
+  const project = await loadProjectForActor(db, actor, projectId);
 
   const [item] = await db
     .select({
@@ -104,22 +144,7 @@ export async function addEntry(db: Db, actor: Actor, input: unknown) {
   const clock: WsClock = project.ws;
   const date = localDate(clock, now);
 
-  let dayPlan = await findDayPlan(db, actor.userId, projectId, date);
-  if (!dayPlan) {
-    try {
-      const [inserted] = await db
-        .insert(dayPlans)
-        .values({ orgId: actor.orgId, userId: actor.userId, projectId, date })
-        .returning();
-      dayPlan = inserted;
-    } catch (error) {
-      if (!isUniqueViolation(error)) throw error;
-      // Lost the race to create the day_plans row (two concurrent first-entries-of-the-day) —
-      // the winner's row is there now.
-      dayPlan = await findDayPlan(db, actor.userId, projectId, date);
-      if (!dayPlan) throw error;
-    }
-  }
+  const dayPlan = await findOrCreateDayPlan(db, actor, projectId, date);
   if (dayPlan.eodSubmittedAt) throw new AppError("VALIDATION", "The plan is closed");
 
   const dayPlanId = dayPlan.id;
@@ -240,6 +265,121 @@ export async function setEntryDone(db: Db, actor: Actor, input: unknown) {
     .update(planEntries)
     .set({ status: done ? "done" : "planned", updatedAt: new Date() })
     .where(eq(planEntries.id, entryId))
+    .returning();
+  return row;
+}
+
+/**
+ * Submits today's plan for `projectId`: sets `plan_submitted_at = now` and `late_plan =
+ * isPastDue(ws, "plan", now)` (functionality.md "Daily flow": "the member picks work items... and
+ * submits the plan, which sets plan_submitted_at. A plan submitted after plan-due sets late_plan =
+ * true"). `VALIDATION` "Pick at least one work item, or mark no work today" for an empty plan
+ * (zero `plan_entries` rows) — sprint doc's "Review focus" (agent's call on the exact message).
+ *
+ * (agent's call) The day_plans row may not exist yet (submitPlan called before any addEntry ever
+ * ran). Simplest consistent behavior: find-or-create it the same way addEntry does, then apply the
+ * same empty-plan check — so submitPlan-first and addEntry-first behave the same way.
+ *
+ * No membership check beyond `loadProjectForActor`'s org scoping, and no `dayPlan.own` check: the
+ * plan is found/created keyed on `actor.userId`, so it's inherently the actor's own, same as `addEntry`.
+ */
+export async function submitPlan(db: Db, actor: Actor, input: unknown) {
+  const parsed = submitPlanSchema.safeParse(input);
+  if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  const { projectId, now } = parsed.data;
+
+  const project = await loadProjectForActor(db, actor, projectId);
+  const clock: WsClock = project.ws;
+  const date = localDate(clock, now);
+
+  const dayPlan = await findOrCreateDayPlan(db, actor, projectId, date);
+
+  const [{ value: entryCount }] = await db
+    .select({ value: count() })
+    .from(planEntries)
+    .where(eq(planEntries.dayPlanId, dayPlan.id));
+  if (entryCount === 0) {
+    throw new AppError("VALIDATION", "Pick at least one work item, or mark no work today");
+  }
+
+  const [row] = await db
+    .update(dayPlans)
+    .set({ planSubmittedAt: now, latePlan: isPastDue(clock, "plan", now, date), updatedAt: new Date() })
+    .where(eq(dayPlans.id, dayPlan.id))
+    .returning();
+  return row;
+}
+
+/**
+ * Marks "no work on this project today" (functionality.md "'No work on this project today'"): sets
+ * `no_work = true`, both `plan_submitted_at` and `eod_submitted_at` to `now`, and leaves `late_plan`
+ * and `late_eod` false — "It never sets late_plan or late_eod, even after the due times" (agent's
+ * call, already documented at that section and in the sprint doc's edge-case table). Works only on
+ * a plan with no entries; `VALIDATION` if any `plan_entries` row exists for the day.
+ *
+ * Find-or-creates the day_plans row for today if missing, same reasoning as `submitPlan`: a member
+ * should be able to mark "no work" without ever having added an entry first.
+ */
+export async function markNoWork(db: Db, actor: Actor, input: unknown) {
+  const parsed = markNoWorkSchema.safeParse(input);
+  if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  const { projectId, now } = parsed.data;
+
+  const project = await loadProjectForActor(db, actor, projectId);
+  const clock: WsClock = project.ws;
+  const date = localDate(clock, now);
+
+  const dayPlan = await findOrCreateDayPlan(db, actor, projectId, date);
+
+  const [{ value: entryCount }] = await db
+    .select({ value: count() })
+    .from(planEntries)
+    .where(eq(planEntries.dayPlanId, dayPlan.id));
+  if (entryCount > 0) throw new AppError("VALIDATION", "This plan already has entries");
+
+  const [row] = await db
+    .update(dayPlans)
+    .set({
+      noWork: true,
+      planSubmittedAt: now,
+      eodSubmittedAt: now,
+      latePlan: false,
+      lateEod: false,
+      updatedAt: new Date(),
+    })
+    .where(eq(dayPlans.id, dayPlan.id))
+    .returning();
+  return row;
+}
+
+/**
+ * Undoes "no work on this project today" for today's (`localDate(ws, now)`'s) plan only — it never
+ * reaches back to a historical day's row, hence "the same day" in the spec. Clears `no_work`,
+ * `plan_submitted_at` and `eod_submitted_at` back to their unsubmitted state (`false`/`null`/`null`).
+ *
+ * (agent's call) If today's plan isn't currently `no_work` (never marked, or already undone), this
+ * is a no-op that returns the row unchanged rather than `VALIDATION` — an undo button firing twice
+ * (e.g. a double click, or two tabs) shouldn't be an error, and there's no state it could corrupt.
+ * `NOT_FOUND` only if the day_plans row doesn't exist at all (nothing was ever marked no-work, so
+ * there's nothing to undo and nothing to find-or-create for).
+ */
+export async function undoNoWork(db: Db, actor: Actor, input: unknown) {
+  const parsed = undoNoWorkSchema.safeParse(input);
+  if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  const { projectId, now } = parsed.data;
+
+  const project = await loadProjectForActor(db, actor, projectId);
+  const clock: WsClock = project.ws;
+  const date = localDate(clock, now);
+
+  const dayPlan = await findDayPlan(db, actor.userId, projectId, date);
+  if (!dayPlan) throw new AppError("NOT_FOUND", "Not found");
+  if (!dayPlan.noWork) return dayPlan;
+
+  const [row] = await db
+    .update(dayPlans)
+    .set({ noWork: false, planSubmittedAt: null, eodSubmittedAt: null, updatedAt: new Date() })
+    .where(eq(dayPlans.id, dayPlan.id))
     .returning();
   return row;
 }
