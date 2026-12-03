@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { createDb } from "@/server/db";
+import { createDb } from "../../src/server/db";
 
 export const testDb = createDb(process.env.TEST_DATABASE_URL!);
 
