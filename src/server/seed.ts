@@ -48,6 +48,10 @@ export async function seed(db: Db, input: SeedInput): Promise<SeedResult> {
         email: input.superAdminEmail,
         password: input.superAdminPassword,
         name: "Super Admin",
+        // Better Auth's own admin-plugin `role` (not our app's `isSuperAdmin`) must be "admin" too,
+        // or the Super Admin's own session fails the admin plugin's internal permission check on
+        // banUser/unbanUser/setUserPassword/revokeUserSessions.
+        role: "admin",
         data: { orgId: org.id, isSuperAdmin: true, mustChangePassword: true },
       },
     });
