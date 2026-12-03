@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "src/components/today/today-sections.tsx": {
-    "mtime": 1796325157.3823755,
-    "seen": 1796325238.2480237,
-    "ast_hash": "7e6f60a1ca84f808d590a021ff1189df",
+    "mtime": 1796325647.0685613,
+    "seen": 1796325770.367831,
+    "ast_hash": "02e3921e1aff1aa7e2acef1f03cc82c7",
     "semantic_hash": ""
   },
   "src/server/queries/today.ts": {
@@ -1200,21 +1200,21 @@
     "semantic_hash": ""
   },
   "src/lib/validation/day-plans.ts": {
-    "mtime": 1796324979.622409,
-    "seen": 1796325238.24839,
-    "ast_hash": "836605e82c05286435b252239c6101fd",
+    "mtime": 1796325614.8202271,
+    "seen": 1796325770.3681998,
+    "ast_hash": "3acb7a9a4d3c4e0e564364525abee166",
     "semantic_hash": ""
   },
   "src/server/actions/day-plans.ts": {
-    "mtime": 1796324989.18362,
-    "seen": 1796325238.248552,
-    "ast_hash": "f4ff0f429b9f971ab88db3a2db24e2e9",
+    "mtime": 1796325614.8202271,
+    "seen": 1796325770.3683608,
+    "ast_hash": "ff70704d728cf862908433faccfe53f7",
     "semantic_hash": ""
   },
   "src/server/services/day-plans.ts": {
-    "mtime": 1796321095.8664513,
-    "seen": 1796321212.0866373,
-    "ast_hash": "6162a99ecabfc9ba7358ed3917aac4e4",
+    "mtime": 1796325614.8202271,
+    "seen": 1796325770.3692205,
+    "ast_hash": "372c4c48fbba20b896b6cd88889fc6fa",
     "semantic_hash": ""
   },
   "tests/integration/plan-entries.test.ts": {
@@ -1245,6 +1245,18 @@
     "mtime": 1796321555.0648174,
     "seen": 1796325238.250155,
     "ast_hash": "d55ad7dd8aba3d752a298c2a199b8786",
+    "semantic_hash": ""
+  },
+  "src/components/today/new-item-dialog.tsx": {
+    "mtime": 1796325705.3939033,
+    "seen": 1796325770.3678262,
+    "ast_hash": "80e588a6a43d5a9ff35f8d98b4b6b27d",
+    "semantic_hash": ""
+  },
+  "tests/integration/create-and-plan.test.ts": {
+    "mtime": 1796325528.7158415,
+    "seen": 1796325770.3697836,
+    "ast_hash": "02c7d3e8c749cd180b0d6e2bd5c50bd7",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
