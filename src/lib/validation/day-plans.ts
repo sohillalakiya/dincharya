@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { createWorkItemSchema } from "@/lib/validation/work-items";
 
 const todayNoteField = z.string().trim().max(2000, "Note is too long");
 
@@ -78,3 +79,14 @@ export const searchPlannableItemsSchema = z.object({
   date: z.string(),
 });
 export type SearchPlannableItemsInput = z.infer<typeof searchPlannableItemsSchema>;
+
+/**
+ * `createWorkItemSchema` (Task 4.1) minus `assigneeId` (meaningless here: `createAndPlanWorkItem`
+ * always calls `createWorkItem` with `source: "today"`, which forces `assigneeId = actor.userId`
+ * regardless of input) plus `now`, split out the same way `addEntry`'s `now` is above. No
+ * `todayNote` field either — screens.md's "+ New work item" pop-up has only type/title/
+ * description/estimate, no note field, so one isn't added here even though `addEntry` supports it.
+ */
+export const createAndPlanWorkItemSchema = createWorkItemSchema.omit({ assigneeId: true }).extend({ now: z.date() });
+export type CreateAndPlanWorkItemInput = z.infer<typeof createAndPlanWorkItemSchema>;
+export const createAndPlanWorkItemActionSchema = createAndPlanWorkItemSchema.omit({ now: true });

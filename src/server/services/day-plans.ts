@@ -1,6 +1,7 @@
 import { and, count, desc, eq } from "drizzle-orm";
 import {
   addEntrySchema,
+  createAndPlanWorkItemSchema,
   markNoWorkSchema,
   removeEntrySchema,
   reorderEntriesSchema,
@@ -15,6 +16,7 @@ import { dayPlans, planEntries, projects, workItems, workspaces } from "@/server
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isPastDue, localDate, type WsClock } from "@/server/time";
+import { createWorkItem } from "./work-items";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -179,6 +181,47 @@ export async function addEntry(db: Db, actor: Actor, input: unknown) {
       throw error;
     }
   });
+}
+
+/**
+ * Creates a work item and plans it into the actor's day plan for `projectId`'s workspace's local
+ * date, in one call (sprint doc Task 5.5's "+ New work item" pop-up). Always calls `createWorkItem`
+ * with `source: "today"`, so the item is forced-assigned to the actor and starts `open` regardless
+ * of input (see `createWorkItem`'s doc comment) — `createAndPlanWorkItemSchema` has no `assigneeId`
+ * field at all, and no `todayNote` field (the pop-up doesn't have one).
+ *
+ * (agent's call) Atomicity: `createWorkItem` runs its own `db.transaction(...)`, and part of
+ * `addEntry` does too. `Tx` (see the type comment in `notify.ts`) supports the same query builders as
+ * `Db` but not a nested `.transaction()`, so `createWorkItem` can't just be called with this
+ * function's own `tx` and get a real nested transaction — there's no outer transaction wrapping both
+ * calls here. That's fine for the one case that actually matters: a *validation* error on the item's
+ * own fields (bad `type`/`title`/`description`/`estimateDays`, or a bad assignee/membership check)
+ * is caught by `createWorkItem`'s own zod parsing and checks before any insert runs, so it creates
+ * nothing no matter how the two calls are sequenced. The narrower real risk is `addEntry` throwing
+ * *after* `createWorkItem`'s insert already committed. A freshly created `source: "today"` item can't
+ * trigger most of `addEntry`'s other rejections (wrong project, assigned to someone else, already
+ * planned, `done`/`cancelled`/deleted) since it was just created with none of those states — the one
+ * rejection it can still hit is "the plan is closed" (`eodSubmittedAt` already set on today's plan).
+ * That's rare but real, and left alone it would orphan a work item nobody asked for and nobody else
+ * has ever seen or referenced. So on that failure this does a real (non-soft) delete of the
+ * just-created row before rethrowing: a true `DELETE`, not `deleteWorkItem`'s soft-delete, which is
+ * safe only because nothing else can have touched, referenced, or soft-state-changed a row created
+ * microseconds earlier inside this same call.
+ */
+export async function createAndPlanWorkItem(db: Db, actor: Actor, input: unknown) {
+  const parsed = createAndPlanWorkItemSchema.safeParse(input);
+  if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  const { projectId, now, ...fields } = parsed.data;
+
+  const item = await createWorkItem(db, actor, { ...fields, projectId, source: "today" });
+
+  try {
+    const entry = await addEntry(db, actor, { projectId, workItemId: item.id, now });
+    return { item, entry };
+  } catch (error) {
+    await db.delete(workItems).where(eq(workItems.id, item.id));
+    throw error;
+  }
 }
 
 /** Removes an entry from the plan. Requires `dayPlan.own`; `VALIDATION` "The plan is closed" once `eodSubmittedAt` is set. */

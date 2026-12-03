@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ItemPicker } from "@/components/today/item-picker";
+import { NewItemDialog } from "@/components/today/new-item-dialog";
 import type { TodayView } from "@/server/queries/today";
 
 function formatTime(d: Date): string {
@@ -10,8 +11,8 @@ function formatTime(d: Date): string {
  * The Today view: one section per workspace (its local date, and plan/EOD due times), each listing
  * the actor's projects there. Per-project plan/EOD entries and suggestions are the interactive
  * `ItemPicker` (Task 5.4); the workspace/date/due-time header here stays read-only. Task 5.5's
- * "+ New work item" dialog is a sibling component with no slot reserved for it here on purpose — it
- * renders itself inside each project `<li>` alongside `ItemPicker` without this file changing.
+ * "+ New work item" form (`NewItemDialog`) renders as a plain sibling next to `ItemPicker` inside
+ * each project `<li>`, rather than reworking `ItemPicker`'s own internals.
  */
 export function TodaySections({ view }: { view: TodayView }) {
   if (view.length === 0) {
@@ -51,6 +52,9 @@ export function TodaySections({ view }: { view: TodayView }) {
                   entries={entries}
                   suggestions={suggestions}
                 />
+                <div className="mt-2">
+                  <NewItemDialog projectId={project.id} />
+                </div>
               </li>
             ))}
           </ul>

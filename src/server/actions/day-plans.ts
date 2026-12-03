@@ -5,6 +5,7 @@ import { db } from "../db";
 import { ok } from "../result";
 import {
   addEntryActionSchema,
+  createAndPlanWorkItemActionSchema,
   markNoWorkActionSchema,
   removeEntryActionSchema,
   reorderEntriesSchema,
@@ -17,6 +18,7 @@ import {
 import { searchPlannableItems } from "../queries/plannable";
 import {
   addEntry,
+  createAndPlanWorkItem,
   markNoWork,
   removeEntry,
   reorderEntries,
@@ -29,6 +31,11 @@ import {
 export const addEntryAction = defineAction(addEntryActionSchema, async (actor, input) => {
   const entry = await addEntry(db, actor, { ...input, now: new Date() });
   return ok(entry);
+});
+
+export const createAndPlanWorkItemAction = defineAction(createAndPlanWorkItemActionSchema, async (actor, input) => {
+  const result = await createAndPlanWorkItem(db, actor, { ...input, now: new Date() });
+  return ok(result);
 });
 
 export const removeEntryAction = defineAction(removeEntryActionSchema, async (actor, input) => {
