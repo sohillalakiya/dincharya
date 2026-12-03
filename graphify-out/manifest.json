@@ -1061,6 +1061,18 @@
     "ast_hash": "e1e8d7cc8c41f0cfaa4ddf148b02cdec",
     "semantic_hash": ""
   },
+  "src/server/queries/work-items.ts": {
+    "mtime": 1796310678.2365396,
+    "seen": 1796310700.6170409,
+    "ast_hash": "c23e6b0cd4a360b946fef0bf295fa6d9",
+    "semantic_hash": ""
+  },
+  "tests/integration/days-worked.test.ts": {
+    "mtime": 1796310668.1785605,
+    "seen": 1796310700.6176376,
+    "ast_hash": "974890122f7ac134923157c5cb3b3f67",
+    "semantic_hash": ""
+  },
   "pnpm-lock.yaml": {
     "mtime": 1796235995.4907515,
     "seen": 1796275627.060564,
