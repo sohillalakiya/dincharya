@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, test } from "vitest";
-import { createDb } from "@/server/db";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { resetDb, testDb as db } from "../helpers/db";
+import { makeOrg } from "../helpers/factories";
 import {
   checkRuns,
   dayPlans,
-  organizations,
   planEntries,
   projects,
   tags,
@@ -12,16 +12,6 @@ import {
   workItems,
   workspaces,
 } from "@/server/db/schema";
-
-const db = createDb(process.env.TEST_DATABASE_URL!);
-
-async function makeOrg() {
-  const [org] = await db
-    .insert(organizations)
-    .values({ name: `org-${randomUUID()}` })
-    .returning();
-  return org;
-}
 
 async function makeUser(orgId: string) {
   const id = randomUUID();
@@ -43,7 +33,7 @@ async function makeWorkspace(orgId: string, overrides: Partial<typeof workspaces
     .values({
       orgId,
       name: "Web Team",
-      slug: `web-team-${randomUUID().slice(0, 8)}`,
+      slug: "web-team",
       timezone: "Asia/Kolkata",
       workingDays: [1, 2, 3, 4, 5],
       planDueTime: "10:30",
@@ -61,7 +51,7 @@ async function makeProject(orgId: string, workspaceId: string, overrides: Partia
       orgId,
       workspaceId,
       name: "Website",
-      key: `W${randomUUID().slice(0, 4).toUpperCase().replace(/[^A-Z]/g, "A")}`,
+      key: "WEB",
       ...overrides,
     })
     .returning();
@@ -93,21 +83,24 @@ async function makeWorkItem(
 }
 
 describe("schema constraints", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
   afterAll(async () => {
     // node-postgres pools keep the process alive until ended.
     await db.$client.end();
   });
 
   test("two workspaces with slug web-team in the same org fail with a unique violation", async () => {
-    const org = await makeOrg();
-    const slug = `web-team-${randomUUID().slice(0, 8)}`;
-    await makeWorkspace(org.id, { slug });
+    const org = await makeOrg(db);
+    await makeWorkspace(org.id);
 
-    await expect(makeWorkspace(org.id, { slug })).rejects.toMatchObject({ cause: { code: "23505" } });
+    await expect(makeWorkspace(org.id)).rejects.toMatchObject({ cause: { code: "23505" } });
   });
 
   test("tags Frontend and frontend in one workspace fail (case-insensitive unique)", async () => {
-    const org = await makeOrg();
+    const org = await makeOrg(db);
     const ws = await makeWorkspace(org.id);
     await db.insert(tags).values({ orgId: org.id, workspaceId: ws.id, name: "Frontend", color: "#fff" });
 
@@ -117,7 +110,7 @@ describe("schema constraints", () => {
   });
 
   test("a work item's estimate_days must be a 0.5-60 multiple of 0.5", async () => {
-    const org = await makeOrg();
+    const org = await makeOrg(db);
     const reporter = await makeUser(org.id);
     const ws = await makeWorkspace(org.id);
     const project = await makeProject(org.id, ws.id);
@@ -134,7 +127,7 @@ describe("schema constraints", () => {
   });
 
   test("the same work item cannot appear twice in one day plan", async () => {
-    const org = await makeOrg();
+    const org = await makeOrg(db);
     const reporter = await makeUser(org.id);
     const ws = await makeWorkspace(org.id);
     const project = await makeProject(org.id, ws.id);
@@ -168,7 +161,7 @@ describe("schema constraints", () => {
   });
 
   test("the same (project_id, date, kind) cannot be inserted twice into check_runs", async () => {
-    const org = await makeOrg();
+    const org = await makeOrg(db);
     const ws = await makeWorkspace(org.id);
     const project = await makeProject(org.id, ws.id);
 

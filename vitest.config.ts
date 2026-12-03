@@ -41,6 +41,7 @@ export default defineConfig({
           name: "integration",
           include: ["tests/integration/**/*.test.ts"],
           fileParallelism: false,
+          globalSetup: [path.join(root, "tests/global-setup.ts")],
           env: {
             DATABASE_URL: process.env.TEST_DATABASE_URL,
           },

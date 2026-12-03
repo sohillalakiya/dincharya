@@ -1,24 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, describe, expect, test } from "vitest";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
-import { organizations } from "@/server/db/schema";
-
-async function makeOrg() {
-  const [org] = await db
-    .insert(organizations)
-    .values({ name: `org-${randomUUID()}` })
-    .returning();
-  return org;
-}
+import { resetDb } from "../helpers/db";
+import { makeOrg } from "../helpers/factories";
 
 describe("better auth wiring", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
   afterAll(async () => {
     await db.$client.end();
   });
 
   test("a user created through admin.createUser can sign in with email and password", async () => {
-    const org = await makeOrg();
+    const org = await makeOrg(db);
     const email = `${randomUUID()}@example.com`;
 
     await auth.api.createUser({
