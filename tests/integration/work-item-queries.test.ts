@@ -1,0 +1,330 @@
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { db } from "@/server/db";
+import { tags, workItemTags } from "@/server/db/schema";
+import { getWorkItemDetail, listWorkItems } from "@/server/queries/work-items";
+import { createWorkItem } from "@/server/services/work-items";
+import { actorFor } from "../helpers/actors";
+import { resetDb } from "../helpers/db";
+import {
+  makeDayPlan,
+  makeEntry,
+  makeMember,
+  makeOrg,
+  makeProject,
+  makeUser,
+  makeWorkItem,
+  makeWorkspace,
+} from "../helpers/factories";
+
+async function setup() {
+  const org = await makeOrg(db);
+  const ws = await makeWorkspace(db, { orgId: org.id });
+  const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id });
+  const reporter = await makeUser(db, { orgId: org.id });
+  await makeMember(db, { orgId: org.id, projectId: project.id, userId: reporter.id, role: "member" });
+  return { org, ws, project, reporter, actor: await actorFor(db, reporter.id) };
+}
+
+afterAll(async () => {
+  await db.$client.end();
+});
+
+describe("listWorkItems", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test("a deleted item is never returned", async () => {
+    const { project, reporter, actor } = await setup();
+    const visible = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 1,
+    });
+    await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 2,
+      deletedAt: new Date(),
+    });
+
+    const rows = await listWorkItems(db, actor, project.id, {});
+    expect(rows.map((r) => r.id)).toEqual([visible.id]);
+  });
+
+  test("default list hides done and cancelled items; the status filter shows them when present", async () => {
+    const { project, reporter, actor } = await setup();
+    const open = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 1,
+      status: "open",
+    });
+    const done = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 2,
+      status: "done",
+    });
+    const cancelled = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 3,
+      status: "cancelled",
+    });
+
+    expect((await listWorkItems(db, actor, project.id, {})).map((r) => r.id)).toEqual([open.id]);
+    expect((await listWorkItems(db, actor, project.id, { statuses: ["done"] })).map((r) => r.id)).toEqual([done.id]);
+    expect(
+      (await listWorkItems(db, actor, project.id, { statuses: ["done", "cancelled"] })).map((r) => r.id).sort(),
+    ).toEqual([cancelled.id, done.id].sort());
+  });
+
+  test("overEstimateOnly returns only items past ceil(estimate)", async () => {
+    const { project, reporter, actor } = await setup();
+    const over = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 1,
+      estimateDays: 1,
+    });
+    const notOver = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 2,
+      estimateDays: 5,
+    });
+
+    const worker = await makeUser(db, { orgId: project.orgId });
+    const plan1 = await makeDayPlan(db, {
+      orgId: project.orgId,
+      userId: worker.id,
+      projectId: project.id,
+      date: "2026-01-05",
+      planSubmittedAt: new Date(),
+    });
+    const plan2 = await makeDayPlan(db, {
+      orgId: project.orgId,
+      userId: worker.id,
+      projectId: project.id,
+      date: "2026-01-06",
+      planSubmittedAt: new Date(),
+    });
+    // over: 2 submitted days worked, estimate 1 -> ceil(1)=1, 2 > 1 -> over.
+    await makeEntry(db, { orgId: project.orgId, dayPlanId: plan1.id, workItemId: over.id, position: 0 });
+    await makeEntry(db, { orgId: project.orgId, dayPlanId: plan2.id, workItemId: over.id, position: 0 });
+    // notOver: 1 submitted day worked, estimate 5 -> ceil(5)=5, 1 > 5 is false -> not over.
+    await makeEntry(db, { orgId: project.orgId, dayPlanId: plan1.id, workItemId: notOver.id, position: 1 });
+
+    const rows = await listWorkItems(db, actor, project.id, { overEstimateOnly: true });
+    expect(rows.map((r) => r.id)).toEqual([over.id]);
+  });
+
+  test("tagIds, assigneeId, type and priority filter the list; unassigned items keep assigneeName null", async () => {
+    const { project, reporter, actor } = await setup();
+    const assignee = await makeUser(db, { orgId: project.orgId });
+    await makeMember(db, { orgId: project.orgId, projectId: project.id, userId: assignee.id, role: "member" });
+
+    const bugForAssignee = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 1,
+      type: "bug",
+      priority: "high",
+      assigneeId: assignee.id,
+    });
+    const unassignedTask = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 2,
+      type: "task",
+      priority: "low",
+    });
+
+    const [tag] = await db
+      .insert(tags)
+      .values({ orgId: project.orgId, workspaceId: project.workspaceId, name: "frontend", color: "#111111" })
+      .returning();
+    await db.insert(workItemTags).values({ orgId: project.orgId, workItemId: bugForAssignee.id, tagId: tag.id });
+
+    expect((await listWorkItems(db, actor, project.id, { assigneeId: assignee.id })).map((r) => r.id)).toEqual([
+      bugForAssignee.id,
+    ]);
+    expect((await listWorkItems(db, actor, project.id, { types: ["task"] })).map((r) => r.id)).toEqual([
+      unassignedTask.id,
+    ]);
+    expect((await listWorkItems(db, actor, project.id, { priorities: ["high"] })).map((r) => r.id)).toEqual([
+      bugForAssignee.id,
+    ]);
+    expect((await listWorkItems(db, actor, project.id, { tagIds: [tag.id] })).map((r) => r.id)).toEqual([
+      bugForAssignee.id,
+    ]);
+
+    const all = await listWorkItems(db, actor, project.id, {});
+    const taggedRow = all.find((r) => r.id === bugForAssignee.id)!;
+    expect(taggedRow.tags).toEqual([{ id: tag.id, name: "frontend", color: "#111111" }]);
+    expect(taggedRow.assigneeName).toBe(assignee.name);
+    const unassignedRow = all.find((r) => r.id === unassignedTask.id)!;
+    expect(unassignedRow.assigneeName).toBeNull();
+    expect(unassignedRow.tags).toEqual([]);
+  });
+});
+
+describe("getWorkItemDetail", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test("a member of project A asking for an item of project B gets NOT_FOUND", async () => {
+    const org = await makeOrg(db);
+    const ws = await makeWorkspace(db, { orgId: org.id, slug: "alpha" });
+    const projectA = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "AAA" });
+    const projectB = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "BBB" });
+    const memberA = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: projectA.id, userId: memberA.id, role: "member" });
+    const reporterB = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: projectB.id, userId: reporterB.id, role: "member" });
+
+    const { number } = await createWorkItem(db, await actorFor(db, reporterB.id), {
+      projectId: projectB.id,
+      source: "list",
+      type: "task",
+      title: "Item in B",
+      description: "desc",
+      estimateDays: 1,
+    });
+
+    await expect(
+      getWorkItemDetail(db, await actorFor(db, memberA.id), "alpha", "BBB", number),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  test("a missing or deleted item number gives NOT_FOUND", async () => {
+    const { ws, project, reporter, actor } = await setup();
+    await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 1,
+      deletedAt: new Date(),
+    });
+
+    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 1)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 999)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  test("the daily log lists one row per entry in a submitted plan, ordered by date then member name, and skips unsubmitted plans", async () => {
+    const { ws, project, reporter, actor } = await setup();
+    const item = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      number: 1,
+    });
+
+    const alice = await makeUser(db, { orgId: project.orgId, name: "Alice" });
+    const bob = await makeUser(db, { orgId: project.orgId, name: "Bob" });
+
+    const day1Bob = await makeDayPlan(db, {
+      orgId: project.orgId,
+      userId: bob.id,
+      projectId: project.id,
+      date: "2026-02-01",
+      planSubmittedAt: new Date(),
+    });
+    const day1Alice = await makeDayPlan(db, {
+      orgId: project.orgId,
+      userId: alice.id,
+      projectId: project.id,
+      date: "2026-02-01",
+      planSubmittedAt: new Date(),
+    });
+    const day2AliceUnsubmitted = await makeDayPlan(db, {
+      orgId: project.orgId,
+      userId: alice.id,
+      projectId: project.id,
+      date: "2026-02-02",
+    });
+
+    await makeEntry(db, {
+      orgId: project.orgId,
+      dayPlanId: day1Bob.id,
+      workItemId: item.id,
+      position: 0,
+      todayNote: "bob note",
+      status: "done",
+      eodNote: "bob eod note",
+      itemCompleted: true,
+    });
+    await makeEntry(db, {
+      orgId: project.orgId,
+      dayPlanId: day1Alice.id,
+      workItemId: item.id,
+      position: 0,
+      todayNote: "alice note",
+    });
+    await makeEntry(db, { orgId: project.orgId, dayPlanId: day2AliceUnsubmitted.id, workItemId: item.id, position: 0 });
+
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, item.number);
+
+    expect(detail.dailyLog).toEqual([
+      {
+        date: "2026-02-01",
+        memberName: "Alice",
+        todayNote: "alice note",
+        eodStatus: "planned",
+        eodNote: null,
+        itemCompleted: false,
+      },
+      {
+        date: "2026-02-01",
+        memberName: "Bob",
+        todayNote: "bob note",
+        eodStatus: "done",
+        eodNote: "bob eod note",
+        itemCompleted: true,
+      },
+    ]);
+  });
+
+  test("returns the header, estimate panel and tags shape, and getProjectByKey's authz covers the project", async () => {
+    const { ws, project, reporter, actor } = await setup();
+    const assignee = await makeUser(db, { orgId: project.orgId, name: "Assignee" });
+    await makeMember(db, { orgId: project.orgId, projectId: project.id, userId: assignee.id, role: "member" });
+    const item = await makeWorkItem(db, {
+      orgId: project.orgId,
+      projectId: project.id,
+      reporterId: reporter.id,
+      assigneeId: assignee.id,
+      number: 7,
+      estimateDays: 2,
+      originalEstimateDays: 3,
+    });
+    const [tag] = await db
+      .insert(tags)
+      .values({ orgId: project.orgId, workspaceId: project.workspaceId, name: "backend", color: "#222222" })
+      .returning();
+    await db.insert(workItemTags).values({ orgId: project.orgId, workItemId: item.id, tagId: tag.id });
+
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 7);
+
+    expect(detail.number).toBe(7);
+    expect(detail.assigneeName).toBe("Assignee");
+    expect(detail.reporterName).toBe(reporter.name);
+    expect(detail.estimateDays).toBe(2);
+    expect(detail.originalEstimateDays).toBe(3);
+    expect(detail.daysWorked).toBe(0);
+    expect(detail.overEstimate).toBe(false);
+    expect(detail.tags).toEqual([{ id: tag.id, name: "backend", color: "#222222" }]);
+    expect(detail.notes).toEqual([]);
+  });
+});
