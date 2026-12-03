@@ -1,7 +1,7 @@
 # Graph Report - dinacharya  (2026-12-03)
 
 ## Corpus Check
-- 112 files · ~50,144 words
+- 112 files · ~50,259 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `661d0f69`
+- Built from commit: `a7b9c19b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -78,13 +78,13 @@
 7. `Users and auth: functionality` - 11 edges
 8. `Shared names` - 11 edges
 9. `next` - 11 edges
-10. `Workspaces and projects: functionality` - 10 edges
+10. `db` - 10 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 8.2: Holidays service` --references--> `previousWorkingDay()`  [INFERRED]
-  docs/sprints/sprint-08-leave-and-holidays.md → src/server/time.ts
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → tests/helpers/db.ts
+- `Task 8.2: Holidays service` --references--> `previousWorkingDay()`  [INFERRED]
+  docs/sprints/sprint-08-leave-and-holidays.md → src/server/time.ts
 - `Task 1.6: Result types` --references--> `fromZodError()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → src/server/result.ts
 - `Shared names` --references--> `AppError`  [INFERRED]
