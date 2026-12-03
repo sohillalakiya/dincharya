@@ -132,9 +132,9 @@
     "semantic_hash": ""
   },
   "docs/features/users-and-auth/functionality.md": {
-    "mtime": 1796301643.3173304,
-    "seen": 1796301912.550318,
-    "ast_hash": "3243fcd83d15ea9aecdadff9aa8af9fb",
+    "mtime": 1796303047.4918358,
+    "seen": 1796303096.9875016,
+    "ast_hash": "fef5658d9fddec8a58f69ce0a712e970",
     "semantic_hash": ""
   },
   "docs/features/users-and-auth/screens.md": {
@@ -186,9 +186,9 @@
     "semantic_hash": ""
   },
   "docs/sprints/sprint-03-workspace-settings.md": {
-    "mtime": 1796233363.078985,
-    "seen": 1796234672.1681128,
-    "ast_hash": "d4abf2c8ecb6190d49753742201e3924",
+    "mtime": 1796303037.931578,
+    "seen": 1796303096.9879012,
+    "ast_hash": "f184f4c4fb74cba61b8dcb74b2b532e6",
     "semantic_hash": ""
   },
   "docs/sprints/sprint-04-work-items-and-tags.md": {
@@ -966,9 +966,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/settings/projects/[key]/members.tsx": {
-    "mtime": 1796296949.8507986,
-    "seen": 1796297155.27011,
-    "ast_hash": "3e108f75bddf2a222e5946ef13ca8007",
+    "mtime": 1796302961.5899854,
+    "seen": 1796303096.9813824,
+    "ast_hash": "4d1bf5aa98a3dc3af3fc4c9c4dbd3867",
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/settings/projects/[key]/page.tsx": {
