@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/action-errors";
 import { slugify } from "@/lib/slug";
 import { createWorkspaceAction } from "@/server/actions/workspaces";
 
@@ -28,7 +29,7 @@ export function CreateWorkspaceForm() {
 
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.message);
+      setError(errorMessage(result));
       return;
     }
     setName("");

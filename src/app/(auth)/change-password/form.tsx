@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { changePassword } from "@/server/actions/auth";
 import { Button } from "@/components/ui/button";
+import { errorMessage } from "@/lib/action-errors";
+import { changePassword } from "@/server/actions/auth";
 
 export function ChangePasswordForm() {
   const [currentPassword, setCurrentPassword] = useState("");
@@ -20,7 +21,7 @@ export function ChangePasswordForm() {
 
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.message);
+      setError(errorMessage(result));
     }
   }
 
