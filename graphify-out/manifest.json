@@ -462,9 +462,9 @@
     "semantic_hash": ""
   },
   "tests/helpers/factories.ts": {
-    "mtime": 1796292415.898667,
-    "seen": 1796295536.8346226,
-    "ast_hash": "d28403d1cacf693d645d64f460c0c6cf",
+    "mtime": 1796310470.5361001,
+    "seen": 1796310588.4954355,
+    "ast_hash": "d0d87a62ee23181847a022c08834a382",
     "semantic_hash": ""
   },
   "tests/integration/auth.test.ts": {
@@ -630,15 +630,15 @@
     "semantic_hash": ""
   },
   "src/server/authz.ts": {
-    "mtime": 1796303216.0656433,
-    "seen": 1796310265.3901339,
-    "ast_hash": "a36c8d26503a8d5015f286e77c92d166",
+    "mtime": 1796310445.428347,
+    "seen": 1796310588.494455,
+    "ast_hash": "6bfa69b287ccfc92c0062cda26247f11",
     "semantic_hash": ""
   },
   "tests/unit/authz.test.ts": {
-    "mtime": 1796303216.0676432,
-    "seen": 1796310265.3910487,
-    "ast_hash": "5a8e7b4c3f1ecf98e8e746c50dbb6e88",
+    "mtime": 1796310454.8441525,
+    "seen": 1796310588.4958124,
+    "ast_hash": "2ac81fa2ca535a00eddde0a2aec0ff0d",
     "semantic_hash": ""
   },
   "src/app/(app)/layout.tsx": {
@@ -1029,6 +1029,36 @@
     "mtime": 1796310238.0364416,
     "seen": 1796310265.3912573,
     "ast_hash": "ee9a96ada805214dbb44a528e7a3f2c4",
+    "semantic_hash": ""
+  },
+  "src/lib/links.ts": {
+    "mtime": 1796310462.648991,
+    "seen": 1796310588.4940493,
+    "ast_hash": "1ecb39314dcb4e1fd8ce52d5114b4ede",
+    "semantic_hash": ""
+  },
+  "src/server/actions/work-items.ts": {
+    "mtime": 1796310519.341167,
+    "seen": 1796310588.4943974,
+    "ast_hash": "b311f952bbfbb9128334d1320a44601a",
+    "semantic_hash": ""
+  },
+  "src/server/notify.ts": {
+    "mtime": 1796310503.5258515,
+    "seen": 1796310588.4948497,
+    "ast_hash": "c889742fe8647ee29f19a7b513ecf2b3",
+    "semantic_hash": ""
+  },
+  "src/server/services/work-items.ts": {
+    "mtime": 1796310515.6241455,
+    "seen": 1796310588.4951515,
+    "ast_hash": "71aa32604d7a0f4c7a9eda24fa6109a3",
+    "semantic_hash": ""
+  },
+  "tests/integration/work-item-create.test.ts": {
+    "mtime": 1796310488.8335688,
+    "seen": 1796310588.495692,
+    "ast_hash": "e1e8d7cc8c41f0cfaa4ddf148b02cdec",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
