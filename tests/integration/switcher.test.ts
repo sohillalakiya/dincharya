@@ -50,6 +50,21 @@ describe("listSwitcher", () => {
     expect(result.some((r) => r.workspace.id === removedWs.id)).toBe(false);
   });
 
+  test("a plain project member sees only their own project, not siblings in the same workspace", async () => {
+    const org = await makeOrg(db);
+    const user = await makeUser(db, { orgId: org.id });
+    const ws = await makeWorkspace(db, { orgId: org.id, name: "Shared" });
+    const p1 = await makeProject(db, { orgId: org.id, workspaceId: ws.id, name: "P1" });
+    const p2 = await makeProject(db, { orgId: org.id, workspaceId: ws.id, name: "P2" });
+    await makeMember(db, { orgId: org.id, userId: user.id, projectId: p1.id, role: "member" });
+
+    const result = await listSwitcher(db, await actorFor(db, user.id));
+
+    const wsResult = result.find((r) => r.workspace.id === ws.id);
+    expect(wsResult?.projects.map((p) => p.id)).toEqual([p1.id]);
+    expect(wsResult?.projects.some((p) => p.id === p2.id)).toBe(false);
+  });
+
   test("archived projects are listed with an archived mark", async () => {
     const org = await makeOrg(db);
     const admin = await makeUser(db, { orgId: org.id });
