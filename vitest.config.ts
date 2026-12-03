@@ -1,8 +1,10 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { config } from "dotenv";
 import { defineConfig } from "vitest/config";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+config({ path: path.join(root, ".env.local") });
 
 export default defineConfig({
   resolve: {
@@ -27,6 +29,18 @@ export default defineConfig({
             BETTER_AUTH_URL: "http://localhost:3000",
             CRON_SECRET: "test-cron-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
           },
+        },
+      },
+      {
+        resolve: {
+          alias: {
+            "@": path.join(root, "src"),
+          },
+        },
+        test: {
+          name: "integration",
+          include: ["tests/integration/**/*.test.ts"],
+          fileParallelism: false,
         },
       },
     ],
