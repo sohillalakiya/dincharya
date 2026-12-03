@@ -44,9 +44,14 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
   const [userId, setUserId] = useState(candidates[0]?.userId ?? "");
   const [role, setRole] = useState<"lead" | "member">("member");
 
+  // `candidates` shrinks after each successful add (the added user is no longer a candidate), but this
+  // component doesn't remount, so `userId` can point at a user who dropped out of the list. Fall back to
+  // the first remaining candidate rather than silently submitting for a user the form no longer shows.
+  const selectedUserId = candidates.some((c) => c.userId === userId) ? userId : (candidates[0]?.userId ?? "");
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await run(() => addProjectMemberAction({ projectId, userId, role }));
+    await run(() => addProjectMemberAction({ projectId, userId: selectedUserId, role }));
   }
 
   if (candidates.length === 0) {
@@ -57,7 +62,7 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
     <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-3">
       <label className="flex flex-col gap-1 text-sm">
         User
-        <select required value={userId} onChange={(e) => setUserId(e.target.value)} className={INPUT_CLASS}>
+        <select required value={selectedUserId} onChange={(e) => setUserId(e.target.value)} className={INPUT_CLASS}>
           {candidates.map((c) => (
             <option key={c.userId} value={c.userId}>
               {c.name} ({c.email})
