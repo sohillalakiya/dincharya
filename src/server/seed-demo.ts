@@ -1,4 +1,4 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { addProjectMember, addWorkspaceMember } from "./services/memberships";
 import { createProject, archiveProject } from "./services/projects";
 import { createWorkItem, changeStatus } from "./services/work-items";
@@ -277,6 +277,12 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
 
     // Over-estimate setup for WEB-3: two submitted day plans on the two most recent working days,
     // each with one plan entry pointing at WEB-3 — getDaysWorked returns 2, isOverEstimate(2, 1) is true.
+    //
+    // day1 (the single most recent previous working day, the one `getSuggestions` reads) also gets a
+    // WEB-5 plan entry and is EOD-submitted — Task 5.6's required end state: "Asha has a submitted
+    // plan on the previous working day with WEB-3 and WEB-5 still in progress (EOD submitted, so
+    // sprint 6's pending EOD section stays empty for her)". day2 keeps just WEB-3, unchanged, so
+    // `getDaysWorked` still returns 2 for it.
     const holidays = new Set<string>();
     const today = localDate(WEB_TEAM_SCHEDULE, new Date());
     const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, today, holidays);
@@ -291,6 +297,7 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
           date,
           noWork: false,
           planSubmittedAt: new Date(),
+          ...(date === day1 ? { eodSubmittedAt: new Date() } : {}),
         })
         .returning({ id: dayPlans.id });
       await db.insert(planEntries).values({
@@ -300,7 +307,24 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
         position: 0,
         status: "planned",
       });
+      if (date === day1) {
+        await db.insert(planEntries).values({
+          orgId: demoOrg.id,
+          dayPlanId: plan.id,
+          workItemId: filler5.id,
+          position: 1,
+          status: "planned",
+        });
+      }
     }
+
+    // Both WEB-3 and WEB-5 need to still be `in_progress` for `getSuggestions`'s "still in_progress"
+    // condition — this seed predates `addEntry`/`submitPlan`, so nothing has ever transitioned them
+    // away from the `open` status `createWorkItem` gave them above.
+    await db
+      .update(workItems)
+      .set({ status: "in_progress", updatedAt: new Date() })
+      .where(inArray(workItems.id, [web3.id, filler5.id]));
   }
 
   return {
