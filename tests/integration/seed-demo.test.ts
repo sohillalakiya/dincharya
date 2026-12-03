@@ -92,6 +92,9 @@ describe("seedDemo", () => {
 
   test("running it twice does not duplicate projects or memberships", async () => {
     await seedDemo(db);
+
+    const [oldBeforeSecondRun] = await db.select().from(projects).where(eq(projects.key, "OLD"));
+
     await expect(seedDemo(db)).resolves.not.toThrow();
 
     const webRows = await db.select().from(projects).where(eq(projects.key, "WEB"));
@@ -102,5 +105,19 @@ describe("seedDemo", () => {
       .from(projectMembers)
       .where(and(eq(projectMembers.projectId, webRows[0].id), isNull(projectMembers.removedAt)));
     expect(webMembers).toHaveLength(4);
+
+    const opsRows = await db.select().from(projects).where(eq(projects.key, "OPS"));
+    expect(opsRows).toHaveLength(1);
+
+    const opsMembers = await db
+      .select()
+      .from(projectMembers)
+      .where(and(eq(projectMembers.projectId, opsRows[0].id), isNull(projectMembers.removedAt)));
+    expect(opsMembers).toHaveLength(1);
+
+    const oldRows = await db.select().from(projects).where(eq(projects.key, "OLD"));
+    expect(oldRows).toHaveLength(1);
+    expect(oldRows[0].archivedAt).not.toBeNull();
+    expect(oldRows[0].archivedAt).toEqual(oldBeforeSecondRun.archivedAt);
   });
 });
