@@ -8,7 +8,7 @@ import { createWsAdminAction } from "@/server/actions/users";
 /**
  * Lets the Super Admin make someone a workspace admin: an existing account (matched by email) gets
  * the admin role in the chosen workspace, a new email gets a new account with a temporary password.
- * Not yet wired into a page — see the task report for why.
+ * Rendered on `/admin` below the workspace list.
  */
 export function WorkspaceAdminsForm({ workspaces }: { workspaces: { id: string; name: string }[] }) {
   const router = useRouter();

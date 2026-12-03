@@ -6,6 +6,7 @@ import { listWorkspaces } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
 import { CreateWorkspaceForm } from "./create-workspace-form";
+import { WorkspaceAdminsForm } from "./workspace-admins";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
 export const instant = false;
@@ -38,6 +39,9 @@ export default async function AdminPage() {
           </li>
         ))}
       </ul>
+
+      <h2 className="text-lg font-semibold">Workspace admins</h2>
+      <WorkspaceAdminsForm workspaces={workspaces} />
     </div>
   );
 }
