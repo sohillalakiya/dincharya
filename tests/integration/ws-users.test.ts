@@ -91,6 +91,22 @@ describe("ws-users", () => {
       expect(memberships.find((m) => m.workspaceId === wsB.id)?.role).toBe("admin");
     });
 
+    test("an email from another org gives NOT_FOUND and links nothing", async () => {
+      const { wsA, actor } = await setup();
+      const otherOrg = await makeOrg(db);
+      const outsider = await makeUser(db, { orgId: otherOrg.id, email: "out@demo.test" });
+
+      await expect(
+        createUser(db, actor, {
+          workspaceId: wsA.id,
+          name: "Out",
+          email: "out@demo.test",
+          tempPassword: "a-temp-password",
+        }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(await membershipsOf(outsider.id)).toHaveLength(0);
+    });
+
     test("a member of the workspace cannot create users (NOT_FOUND)", async () => {
       const { org, wsA } = await setup();
       const member = await makeUser(db, { orgId: org.id });
@@ -120,6 +136,60 @@ describe("ws-users", () => {
       const memberships = await membershipsOf(other.id);
       expect(memberships).toHaveLength(2);
       expect(memberships.every((m) => m.removedAt === null)).toBe(true);
+    });
+
+    test("a removed membership (even a removed admin) is restored as member with a newer joined_at", async () => {
+      const { org, wsA, actor } = await setup();
+      const returning = await makeUser(db, { orgId: org.id, email: "back@demo.test" });
+      const oldJoinedAt = new Date("2020-01-01T00:00:00Z");
+      const original = await makeMember(db, {
+        orgId: org.id,
+        userId: returning.id,
+        workspaceId: wsA.id,
+        role: "admin",
+        joinedAt: oldJoinedAt,
+        removedAt: new Date("2021-01-01T00:00:00Z"),
+      });
+
+      await addExistingUser(db, actor, { workspaceId: wsA.id, email: "back@demo.test" });
+
+      const memberships = await membershipsOf(returning.id);
+      expect(memberships).toHaveLength(1);
+      expect(memberships[0].id).toBe(original.id);
+      expect(memberships[0].removedAt).toBeNull();
+      expect(memberships[0].role).toBe("member");
+      expect(memberships[0].joinedAt.getTime()).toBeGreaterThan(oldJoinedAt.getTime());
+    });
+
+    test("linking an active admin of the same workspace changes nothing: the role stays admin", async () => {
+      const { org, wsA, actor } = await setup();
+      const otherAdmin = await makeUser(db, { orgId: org.id, email: "admin2@demo.test" });
+      const original = await makeMember(db, {
+        orgId: org.id,
+        userId: otherAdmin.id,
+        workspaceId: wsA.id,
+        role: "admin",
+      });
+
+      await addExistingUser(db, actor, { workspaceId: wsA.id, email: "admin2@demo.test" });
+
+      const memberships = await membershipsOf(otherAdmin.id);
+      expect(memberships).toHaveLength(1);
+      expect(memberships[0].role).toBe("admin");
+      expect(memberships[0].removedAt).toBeNull();
+      expect(memberships[0].joinedAt.getTime()).toBe(original.joinedAt.getTime());
+    });
+
+    test("an email from another org gives NOT_FOUND and links nothing", async () => {
+      const { wsA, actor } = await setup();
+      const otherOrg = await makeOrg(db);
+      const outsider = await makeUser(db, { orgId: otherOrg.id, email: "out@demo.test" });
+
+      await expect(addExistingUser(db, actor, { workspaceId: wsA.id, email: "out@demo.test" })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+        message: "No account with this email",
+      });
+      expect(await membershipsOf(outsider.id)).toHaveLength(0);
     });
 
     test("an unknown email fails with NOT_FOUND", async () => {
