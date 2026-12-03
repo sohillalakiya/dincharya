@@ -4,8 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { TagInput } from "@/components/tag-input";
 import { errorMessage } from "@/lib/action-errors";
 import { workItemLink } from "@/lib/links";
+import { TAG_COLORS } from "@/lib/tags";
+import { setItemTagsAction } from "@/server/actions/tags";
 import { createWorkItemAction } from "@/server/actions/work-items";
 import type { ActiveProjectMember, ProjectTag, WorkItemListRow } from "@/server/queries/work-items";
 import type { ActionResult } from "@/server/result";
@@ -160,8 +163,21 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
   );
 }
 
-/** "New work item" button that toggles the create form (screens.md: type, title, description, estimate; optional priority, assignee). */
-export function CreateWorkItemForm({ projectId, members }: { projectId: string; members: ActiveProjectMember[] }) {
+/**
+ * "New work item" button that toggles the create form (screens.md: type, title, description,
+ * estimate; optional priority, assignee, tags). `createWorkItemSchema` has no `tags` field (Tasks
+ * 4.1/4.2 are off-limits), so tags are applied with a second request after a successful create:
+ * `setItemTagsAction` with the new item's id and the chosen names (Task 4.8).
+ */
+export function CreateWorkItemForm({
+  projectId,
+  workspaceId,
+  members,
+}: {
+  projectId: string;
+  workspaceId: string;
+  members: ActiveProjectMember[];
+}) {
   const { run, submitting, error } = useActionRunner();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]>("task");
@@ -170,6 +186,7 @@ export function CreateWorkItemForm({ projectId, members }: { projectId: string; 
   const [priority, setPriority] = useState<(typeof PRIORITY_OPTIONS)[number]>("medium");
   const [estimateDays, setEstimateDays] = useState("1");
   const [assigneeId, setAssigneeId] = useState("");
+  const [tagNames, setTagNames] = useState<string[]>([]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -186,12 +203,16 @@ export function CreateWorkItemForm({ projectId, members }: { projectId: string; 
       }),
     );
     if (!result.ok) return;
+    if (tagNames.length > 0) {
+      await run(() => setItemTagsAction({ workItemId: result.data.id, names: tagNames }));
+    }
     setType("task");
     setTitle("");
     setDescription("");
     setPriority("medium");
     setEstimateDays("1");
     setAssigneeId("");
+    setTagNames([]);
     setOpen(false);
   }
 
@@ -267,6 +288,14 @@ export function CreateWorkItemForm({ projectId, members }: { projectId: string; 
             </option>
           ))}
         </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Tags
+        <TagInput
+          workspaceId={workspaceId}
+          value={tagNames.map((name) => ({ id: name, name, color: TAG_COLORS[0] }))}
+          onChange={setTagNames}
+        />
       </label>
       <ErrorAlert error={error} />
       <div className="flex gap-2">

@@ -213,6 +213,7 @@ export type WorkItemNoteRow = {
 
 export type WorkItemDetail = {
   id: string;
+  workspaceId: string;
   number: number;
   title: string;
   description: string;
@@ -317,6 +318,7 @@ export async function getWorkItemDetail(
 
   return {
     ...item,
+    workspaceId: project.workspaceId,
     daysWorked,
     overEstimate: isOverEstimate(daysWorked, item.estimateDays),
     tags: tagRows,

@@ -82,7 +82,7 @@ export default async function WorkItemsPage({
 
       <WorkItemsTable items={rows} wsSlug={ws} projectKey={key} />
 
-      <CreateWorkItemForm projectId={project.id} members={members} />
+      <CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { TagInput } from "@/components/tag-input";
 import { errorMessage } from "@/lib/action-errors";
 import {
   addNoteAction,
@@ -15,6 +16,7 @@ import {
   uncancelWorkItemAction,
   updateWorkItemAction,
 } from "@/server/actions/work-items";
+import { setItemTagsAction } from "@/server/actions/tags";
 import type { ActiveProjectMember, WorkItemDetail } from "@/server/queries/work-items";
 import type { ActionResult } from "@/server/result";
 
@@ -306,16 +308,51 @@ function WorkItemDeleteControl({ item }: { item: WorkItemDetail }) {
   );
 }
 
-/** Coloured chips, no remove button yet (Task 4.8 adds the tag input and a remove control here). */
-export function WorkItemTags({ tags }: { tags: WorkItemDetail["tags"] }) {
-  if (tags.length === 0) return <p className="text-sm text-muted-foreground">No tags.</p>;
+/**
+ * Coloured chips, with an "Edit tags" toggle to a `TagInput` (Task 4.8). Rendered unconditionally
+ * with respect to the actor's role (same choice as every other control on this page):
+ * `workItem.tag` is "any project member", narrower than nothing in particular here, but a denied
+ * actor (outside the project entirely) would already 404 on the page itself, so in practice this is
+ * reachable by anyone who can see the page; the server's `NOT_FOUND` still shows in `ErrorAlert` if
+ * that ever changes.
+ */
+export function WorkItemTags({ item }: { item: WorkItemDetail }) {
+  const { run, submitting, error } = useActionRunner();
+  const [editing, setEditing] = useState(false);
+
+  if (!editing) {
+    return (
+      <div className="flex flex-col gap-1.5">
+        {item.tags.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No tags.</p>
+        ) : (
+          <div className="flex flex-wrap gap-1.5">
+            {item.tags.map((t) => (
+              <span key={t.id} style={{ backgroundColor: t.color }} className="rounded-full px-2.5 py-1 text-xs text-white">
+                {t.name}
+              </span>
+            ))}
+          </div>
+        )}
+        <Button type="button" variant="outline" className="w-fit" onClick={() => setEditing(true)}>
+          Edit tags
+        </Button>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {tags.map((t) => (
-        <span key={t.id} style={{ backgroundColor: t.color }} className="rounded-full px-2.5 py-1 text-xs text-white">
-          {t.name}
-        </span>
-      ))}
+    <div className="flex flex-col gap-2">
+      <TagInput
+        workspaceId={item.workspaceId}
+        value={item.tags}
+        disabled={submitting}
+        onChange={(names) => run(() => setItemTagsAction({ workItemId: item.id, names }))}
+      />
+      <Button type="button" variant="outline" className="w-fit" disabled={submitting} onClick={() => setEditing(false)}>
+        Done
+      </Button>
+      <ErrorAlert error={error} />
     </div>
   );
 }
@@ -541,7 +578,7 @@ export function WorkItemDetailView({ item, members }: { item: WorkItemDetail; me
 
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Tags</h2>
-        <WorkItemTags tags={item.tags} />
+        <WorkItemTags item={item} />
       </section>
 
       <section className="flex flex-col gap-2">

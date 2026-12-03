@@ -14,14 +14,16 @@ export type Action =
   | "workItem.create"
   | "workItem.changeStatus"
   | "workItem.assign"
+  | "workItem.tag"
   | "workItem.edit"
   | "workItem.reEstimate"
-  | "workItemNote.delete";
+  | "workItemNote.delete"
+  | "tag.manage";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
  * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`).
- * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`.
+ * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`, `tag.manage`.
  * - `user`: the target user's active memberships, for `user.manage`.
  * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`.
  * - `project`: one project and its workspace, for `project.view`.
@@ -52,6 +54,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case "workspace.manage":
     case "user.create":
     case "project.manage":
+    case "tag.manage":
       return resource.type === "workspace" && actor.workspaceRoles[resource.workspaceId] === "admin";
     case "user.manage": {
       if (resource.type !== "user" || resource.isSuperAdmin) return false;
@@ -74,6 +77,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case "workItem.create":
     case "workItem.changeStatus":
     case "workItem.assign":
+    case "workItem.tag":
       return (
         resource.type === "project" &&
         (actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId))
