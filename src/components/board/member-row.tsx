@@ -69,7 +69,9 @@ export function MemberRow({
                   </span>
                 ))}
                 {entry.overEstimate && (
-                  <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Over estimate</span>
+                  <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">
+                    Over estimate ({entry.daysWorked}/{entry.estimateDays}d)
+                  </span>
                 )}
               </div>
               {entry.todayNote && <p className="mt-1 whitespace-pre-wrap">{entry.todayNote}</p>}

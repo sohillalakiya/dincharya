@@ -1,7 +1,7 @@
 # Graph Report - dinacharya  (2026-12-04)
 
 ## Corpus Check
-- 239 files · ~120,073 words
+- 239 files · ~120,076 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ac1f42f3`
+- Built from commit: `31aa3d4d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -447,16 +447,16 @@ Nodes (8): pg@8.23.1, dotenv@18.0.10, drizzle-kit@0.31.11, dotenv, drizzle-kit, 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `AppError` connect `AppError` to `services/day-plans.ts`, `queries/work-items.ts`, `Tasks`, `next`, `day.ts`, `db/index.ts`, `queries/projects.ts`, `server/seed-demo.ts`, `action.ts`, `assertCan`, `authz.test.ts`, `result.ts`, `addEntry`, `services/tags.ts`, `actions/projects.ts`, `services/users.ts`, `queries/projects.ts`?**
-  _High betweenness centrality (0.101) - this node is a cross-community bridge._
+  _High betweenness centrality (0.118) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `AppError` (e.g. with `Shared names` and `Task 2.2: Actor, session and actions`) actually correct?**
   _`AppError` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `db/index.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.12005227781926811 - nodes in this community are weakly interconnected._
-- **Why does `Implementation sprints` connect `schema.test.ts` to `overview.md`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `localDate()` connect `server/seed-demo.ts` to `services/day-plans.ts`, `day.ts`, `assertCan`, `addEntry`, `Tasks`, `AppError`, `Sprint 1: Foundation`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **Should `next` be split into smaller, more focused modules?**
   _Cohesion score 0.1051693404634581 - nodes in this community are weakly interconnected._
 - **Why does `Shared conventions` connect `schema.test.ts` to `server/seed-demo.ts`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Should `Daily plan and EOD: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.07666666666666666 - nodes in this community are weakly interconnected._

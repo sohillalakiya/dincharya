@@ -1434,9 +1434,9 @@
     "semantic_hash": ""
   },
   "src/components/board/member-row.tsx": {
-    "mtime": 1796379805.4101272,
-    "seen": 1796379853.3290198,
-    "ast_hash": "0ace1bf365e6caf0b7974eca7440992b",
+    "mtime": 1796380251.5967479,
+    "seen": 1796380311.6740384,
+    "ast_hash": "16d824515973f1d0a1baebd1662ee18c",
     "semantic_hash": ""
   },
   "src/components/board/open-blockers-panel.tsx": {
