@@ -31,4 +31,4 @@ Screens: [screens.md](screens.md). Table: `blockers` in [data-model.md](../../ar
 
 ## Acceptance criteria
 
-- [ ] Raising a blocker on a work item creates a `blocker_raised` notification for every lead of that project, in the same request.
+- [x] Raising a blocker on a work item creates a `blocker_raised` notification for every lead of that project, in the same request.
