@@ -912,9 +912,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/p/[key]/page.tsx": {
-    "mtime": 1796303216.0642276,
-    "seen": 1796310265.389447,
-    "ast_hash": "02a1db9a6fcb327a1092619f19e1965e",
+    "mtime": 1796379826.0549161,
+    "seen": 1796379853.3272676,
+    "ast_hash": "b4c564714421dfdd6f77c05f84465e59",
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/settings/projects/page.tsx": {
@@ -1395,6 +1395,60 @@
     "mtime": 1796379293.0818627,
     "seen": 1796379452.7409937,
     "ast_hash": "44065520d8e13da8d6b5f2c5705254c7",
+    "semantic_hash": ""
+  },
+  "src/app/(app)/w/[ws]/p/[key]/board/page.tsx": {
+    "mtime": 1796379819.8309796,
+    "seen": 1796379853.3271923,
+    "ast_hash": "4b6703e7a7be52268bd89b7267e2d7e1",
+    "semantic_hash": ""
+  },
+  "src/components/board/board-blocker-list.tsx": {
+    "mtime": 1796379792.387261,
+    "seen": 1796379853.3289948,
+    "ast_hash": "4986ff9c48b03935d6d0b4ea8f0b0133",
+    "semantic_hash": ""
+  },
+  "src/components/board/board-header.tsx": {
+    "mtime": 1796379768.1175113,
+    "seen": 1796379853.329001,
+    "ast_hash": "c2fd9d012acad6679da12164d34821ed",
+    "semantic_hash": ""
+  },
+  "src/components/board/board-summary-counts.tsx": {
+    "mtime": 1796379768.4005084,
+    "seen": 1796379853.3290062,
+    "ast_hash": "d5a26f0271356e55bc43b36e68a52126",
+    "semantic_hash": ""
+  },
+  "src/components/board/board-tabs.tsx": {
+    "mtime": 1796379767.8215144,
+    "seen": 1796379853.3290105,
+    "ast_hash": "9a095251d3057973e4132552ab89bbb6",
+    "semantic_hash": ""
+  },
+  "src/components/board/day-filters.tsx": {
+    "mtime": 1796379777.2034173,
+    "seen": 1796379853.3290153,
+    "ast_hash": "3be54d11dad5128d550797cc5098b8a8",
+    "semantic_hash": ""
+  },
+  "src/components/board/member-row.tsx": {
+    "mtime": 1796379805.4101272,
+    "seen": 1796379853.3290198,
+    "ast_hash": "0ace1bf365e6caf0b7974eca7440992b",
+    "semantic_hash": ""
+  },
+  "src/components/board/open-blockers-panel.tsx": {
+    "mtime": 1796379792.968255,
+    "seen": 1796379853.3290248,
+    "ast_hash": "75d5a216adb5c93b54eb20aaf1b953db",
+    "semantic_hash": ""
+  },
+  "src/components/board/over-estimate-panel.tsx": {
+    "mtime": 1796379792.6902578,
+    "seen": 1796379853.3290281,
+    "ast_hash": "a3c4576c9fabd55f7d4fbb73f45384c1",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
