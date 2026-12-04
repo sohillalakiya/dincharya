@@ -276,8 +276,8 @@
     "semantic_hash": ""
   },
   "next.config.ts": {
-    "mtime": 1796235287.0,
-    "seen": 1796275627.0594158,
+    "mtime": 1796362523.215272,
+    "seen": 1796362656.8032672,
     "ast_hash": "59ace8843cd0f04a4328b2189aead87b",
     "semantic_hash": ""
   },
@@ -504,8 +504,8 @@
     "semantic_hash": ""
   },
   "tsconfig.json": {
-    "mtime": 1796235287.0,
-    "seen": 1796275627.0595226,
+    "mtime": 1796362531.454436,
+    "seen": 1796362656.8126807,
     "ast_hash": "ee17fd1c97c735e9f3564e3f5251f125",
     "semantic_hash": ""
   },
@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "src/server/seed-demo.ts": {
-    "mtime": 1796357702.0059228,
-    "seen": 1796359089.5611215,
-    "ast_hash": "534a44693949db4b4ac51c23da8de70d",
+    "mtime": 1796361302.9469783,
+    "seen": 1796362656.809304,
+    "ast_hash": "a3520ec519b40f5d85bc3cda2265b3f0",
     "semantic_hash": ""
   },
   "tests/integration/seed-demo.test.ts": {
@@ -1359,6 +1359,12 @@
     "mtime": 1796360620.7275665,
     "seen": 1796361142.7762067,
     "ast_hash": "6c0e8a518f402bb1a20cb3eb3f4f159e",
+    "semantic_hash": ""
+  },
+  "tests/e2e/eod.spec.ts": {
+    "mtime": 1796362428.353732,
+    "seen": 1796362656.8101015,
+    "ast_hash": "55148aa43a77e597bc1c861291b9b660",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
