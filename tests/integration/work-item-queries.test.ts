@@ -6,6 +6,7 @@ import { createWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
 import {
+  makeBlocker,
   makeDayPlan,
   makeEntry,
   makeMember,
@@ -204,7 +205,7 @@ describe("getWorkItemDetail", () => {
     });
 
     await expect(
-      getWorkItemDetail(db, await actorFor(db, memberA.id), "alpha", "BBB", number),
+      getWorkItemDetail(db, await actorFor(db, memberA.id), "alpha", "BBB", number, new Date()),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
@@ -218,8 +219,12 @@ describe("getWorkItemDetail", () => {
       deletedAt: new Date(),
     });
 
-    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 1)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 999)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 1, new Date())).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 999, new Date())).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
   });
 
   test("the daily log lists one row per entry in a submitted plan, ordered by date then member name, and skips unsubmitted plans", async () => {
@@ -274,7 +279,8 @@ describe("getWorkItemDetail", () => {
     });
     await makeEntry(db, { orgId: project.orgId, dayPlanId: day2AliceUnsubmitted.id, workItemId: item.id, position: 0 });
 
-    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, item.number);
+    // Same calendar day as the entries — keeps this ordering/shape test unaffected by the day lock.
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, item.number, new Date("2026-02-01T00:00:00Z"));
 
     expect(detail.dailyLog).toEqual([
       {
@@ -315,7 +321,7 @@ describe("getWorkItemDetail", () => {
       .returning();
     await db.insert(workItemTags).values({ orgId: project.orgId, workItemId: item.id, tagId: tag.id });
 
-    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 7);
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 7, new Date());
 
     expect(detail.number).toBe(7);
     expect(detail.assigneeName).toBe("Assignee");
@@ -326,5 +332,40 @@ describe("getWorkItemDetail", () => {
     expect(detail.overEstimate).toBe(false);
     expect(detail.tags).toEqual([{ id: tag.id, name: "backend", color: "#222222" }]);
     expect(detail.notes).toEqual([]);
+    expect(detail.blockers).toEqual([]);
+  });
+
+  test("blockers are listed newest first, open and resolved alike", async () => {
+    const { ws, project, reporter, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: project.orgId, projectId: project.id, reporterId: reporter.id, number: 9 });
+    const raiser = await makeUser(db, { orgId: project.orgId, name: "Raiser" });
+    const older = await makeBlocker(db, {
+      orgId: project.orgId,
+      workItemId: item.id,
+      description: "Older, resolved",
+      raisedBy: raiser.id,
+      raisedAt: new Date("2026-02-01T00:00:00Z"),
+      raisedOn: "2026-02-01",
+      resolvedAt: new Date("2026-02-02T00:00:00Z"),
+      resolvedBy: reporter.id,
+    });
+    const newer = await makeBlocker(db, {
+      orgId: project.orgId,
+      workItemId: item.id,
+      description: "Newer, still open",
+      raisedBy: raiser.id,
+      raisedAt: new Date("2026-02-03T00:00:00Z"),
+      raisedOn: "2026-02-03",
+    });
+
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 9, new Date());
+
+    expect(detail.blockers.map((b) => b.id)).toEqual([newer.id, older.id]);
+    expect(detail.blockers[0]).toMatchObject({ description: "Newer, still open", raisedByName: "Raiser", resolvedAt: null });
+    expect(detail.blockers[1]).toMatchObject({
+      description: "Older, resolved",
+      raisedByName: "Raiser",
+      resolvedByName: reporter.name,
+    });
   });
 });

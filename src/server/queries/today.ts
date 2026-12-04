@@ -1,11 +1,27 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
+import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
-import { dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { blockers, dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { getSuggestions } from "@/server/queries/plannable";
+import { getDaysWorked } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
-import { dueAt, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { dueAt, isLocked, isPastDue, isWorkingDay, localDate, previousWorkingDay, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
+
+/** The columns common to the "today" and "yesterday" plan-entry selects — just enough to build an `EntryView` (plus whatever grouping key, e.g. `dayPlanId`, a caller's own select also carries). */
+type PlanEntryRow = {
+  id: string;
+  workItemId: string;
+  title: string;
+  position: number;
+  status: string;
+  todayNote: string | null;
+  eodNote: string | null;
+  itemCompleted: boolean;
+  estimateDays: number;
+};
 
 /** The `day_plans` row for one project/date, or `null` when none has been started yet. */
 export type DayPlanSummary = {
@@ -16,7 +32,12 @@ export type DayPlanSummary = {
   latePlan: boolean;
 };
 
-/** One planned work item for the day, from `plan_entries` joined to its work item for `title`. */
+/**
+ * One planned work item for the day, from `plan_entries` joined to its work item for `title` (and,
+ * since Task 6.1, `estimateDays`/`daysWorked`/`overEstimate` — the EOD form needs these to show its
+ * overrun fields only for an over-estimate item). `eodNote`/`itemCompleted` let the EOD form
+ * pre-fill an edit from the entry's current saved values.
+ */
 export type EntryView = {
   id: string;
   workItemId: string;
@@ -24,6 +45,12 @@ export type EntryView = {
   position: number;
   status: string;
   todayNote: string | null;
+  eodNote: string | null;
+  itemCompleted: boolean;
+  estimateDays: number;
+  daysWorked: number;
+  overEstimate: boolean;
+  blocked: boolean;
 };
 
 /** A work item offered as a one-click addition to today's plan (`getSuggestions`, in `plannable.ts`). */
@@ -34,11 +61,25 @@ export type WorkItemSummary = {
   type: string;
 };
 
+/**
+ * Yesterday's (i.e. the previous working day's) day plan/entries for one project, shown on
+ * `/today` until today's own plan-due (Task 6.3) so a late or skipped EOD can still be fixed.
+ * `dayPlan` is never null when this is non-null — a project with no `day_plans` row at all for
+ * that date is also a plain `null` "nothing to show" (see `loadYesterday`).
+ */
+export type YesterdayView = {
+  date: string;
+  dayPlan: DayPlanSummary;
+  entries: EntryView[];
+  eodPending: boolean;
+};
+
 export type TodayProjectView = {
   project: { id: string; name: string; key: string };
   dayPlan: DayPlanSummary | null;
   entries: EntryView[];
   suggestions: WorkItemSummary[];
+  yesterday: YesterdayView | null;
 };
 
 export type TodayWorkspaceView = {
@@ -55,6 +96,106 @@ export type TodayWorkspaceView = {
 };
 
 export type TodayView = TodayWorkspaceView[];
+
+/**
+ * Builds one `EntryView` from a raw `plan_entries`/`work_items` row. Factored out (agent's call,
+ * per Task 6.3's brief) so the "today" and "yesterday" entry selects build the exact same shape
+ * from the day lock onward rather than keeping two copies that could quietly diverge.
+ */
+function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blocked: boolean): EntryView {
+  return {
+    id: row.id,
+    workItemId: row.workItemId,
+    title: row.title,
+    position: row.position,
+    status: effectiveEntryStatus(row.status, locked),
+    todayNote: row.todayNote,
+    eodNote: effectiveEodNote(row.status, row.eodNote, locked),
+    itemCompleted: row.itemCompleted,
+    estimateDays: row.estimateDays,
+    daysWorked,
+    overEstimate: isOverEstimate(daysWorked, row.estimateDays),
+    blocked,
+  };
+}
+
+/**
+ * Work item ids with at least one open (`resolvedAt` null) blocker, from a batch of ids already
+ * collected for one entries query — one extra query per batch (shared by `getTodayView`'s
+ * per-workspace batch and `loadYesterday`'s per-project one, Task 6.4, R7), not one query per entry.
+ */
+async function loadOpenBlockerSet(db: Db, workItemIds: string[]): Promise<Set<string>> {
+  if (workItemIds.length === 0) return new Set();
+  const rows = await db
+    .select({ workItemId: blockers.workItemId })
+    .from(blockers)
+    .where(and(inArray(blockers.workItemId, workItemIds), isNull(blockers.resolvedAt)));
+  return new Set(rows.map((r) => r.workItemId));
+}
+
+/**
+ * Yesterday's (previous working day's) day plan + entries for one project, for the "Yesterday's
+ * EOD" section (Task 6.3). Returns `null` when there's no `day_plans` row at all for that date —
+ * a plain, untested-but-consistent "nothing to show" default (see `YesterdayView`'s doc comment).
+ * `locked` is computed the same way `getTodayView`'s own entries compute it, rather than hardcoded
+ * `false`: it is always `false` here in practice (the caller only reaches this before today's
+ * plan-due, and `isLocked` for yesterday's date keys off that same plan-due — see `isLocked`), but
+ * going through the real function keeps one lock-aware code path for "entries, wherever read"
+ * instead of a documented exception, per R6 in the sprint's common-context.
+ */
+async function loadYesterday(
+  db: Db,
+  actor: Actor,
+  projectId: string,
+  clock: WsClock,
+  holidaySet: Set<string>,
+  todayDate: string,
+  now: Date,
+): Promise<YesterdayView | null> {
+  const yDate = previousWorkingDay(clock, todayDate, holidaySet);
+
+  const [dp] = await db
+    .select()
+    .from(dayPlans)
+    .where(and(eq(dayPlans.userId, actor.userId), eq(dayPlans.projectId, projectId), eq(dayPlans.date, yDate)));
+  if (!dp) return null;
+
+  const entryRows = await db
+    .select({
+      id: planEntries.id,
+      workItemId: planEntries.workItemId,
+      title: workItems.title,
+      position: planEntries.position,
+      status: planEntries.status,
+      todayNote: planEntries.todayNote,
+      eodNote: planEntries.eodNote,
+      itemCompleted: planEntries.itemCompleted,
+      estimateDays: workItems.estimateDays,
+    })
+    .from(planEntries)
+    .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
+    .where(eq(planEntries.dayPlanId, dp.id))
+    .orderBy(asc(planEntries.position));
+
+  const workItemIds = entryRows.map((r) => r.workItemId);
+  const [daysWorkedMap, blockedSet] = await Promise.all([getDaysWorked(db, workItemIds), loadOpenBlockerSet(db, workItemIds)]);
+  const locked = isLocked(clock, yDate, holidaySet, now);
+
+  return {
+    date: yDate,
+    dayPlan: {
+      id: dp.id,
+      noWork: dp.noWork,
+      planSubmittedAt: dp.planSubmittedAt,
+      eodSubmittedAt: dp.eodSubmittedAt,
+      latePlan: dp.latePlan,
+    },
+    entries: entryRows.map((row) =>
+      toEntryView(row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId)),
+    ),
+    eodPending: !dp.eodSubmittedAt,
+  };
+}
 
 /**
  * The actor's "Today" page: every workspace holding at least one non-archived project the actor
@@ -106,6 +247,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     const clock: WsClock = ws;
     const date = localDate(clock, now);
     const holidaySet = holidaysByWorkspace.get(ws.id) ?? new Set<string>();
+    // Always false for the still-current day in every real scenario — applied anyway so "entries,
+    // wherever read" is one code path rather than a documented exception (see day-lock.ts).
+    const locked = isLocked(clock, date, holidaySet, now);
 
     const dayPlanRows = await db
       .select()
@@ -135,23 +279,26 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
               position: planEntries.position,
               status: planEntries.status,
               todayNote: planEntries.todayNote,
+              eodNote: planEntries.eodNote,
+              itemCompleted: planEntries.itemCompleted,
+              estimateDays: workItems.estimateDays,
             })
             .from(planEntries)
             .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
             .where(inArray(planEntries.dayPlanId, dayPlanIds))
             .orderBy(asc(planEntries.position));
 
+    const workspaceWorkItemIds = entryRows.map((r) => r.workItemId);
+    const [daysWorkedMap, blockedSet] = await Promise.all([
+      getDaysWorked(db, workspaceWorkItemIds),
+      loadOpenBlockerSet(db, workspaceWorkItemIds),
+    ]);
+
     const entriesByDayPlan = new Map<string, EntryView[]>();
     for (const row of entryRows) {
       const list = entriesByDayPlan.get(row.dayPlanId) ?? [];
-      list.push({
-        id: row.id,
-        workItemId: row.workItemId,
-        title: row.title,
-        position: row.position,
-        status: row.status,
-        todayNote: row.todayNote,
-      });
+      const daysWorked = daysWorkedMap.get(row.workItemId) ?? 0;
+      list.push(toEntryView(row, daysWorked, locked, blockedSet.has(row.workItemId)));
       entriesByDayPlan.set(row.dayPlanId, list);
     }
 
@@ -159,6 +306,11 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     for (const p of wsProjects) {
       const dp = dayPlanByProject.get(p.id);
       const suggestions = await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet });
+      // Shown only up to today's own plan-due (the sprint doc's literal condition — see
+      // `loadYesterday`'s doc comment for why this isn't re-derived through `isLocked` instead).
+      const yesterday = isPastDue(clock, "plan", now, date)
+        ? null
+        : await loadYesterday(db, actor, p.id, clock, holidaySet, date, now);
       projectViews.push({
         project: { id: p.id, name: p.name, key: p.key },
         dayPlan: dp
@@ -172,6 +324,7 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
           : null,
         entries: dp ? (entriesByDayPlan.get(dp.id) ?? []) : [],
         suggestions,
+        yesterday,
       });
     }
 

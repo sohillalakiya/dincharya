@@ -28,7 +28,7 @@ export function defineAction<I, O>(
     } catch (error) {
       // Let redirect() and notFound() thrown by the handler reach Next.js.
       unstable_rethrow(error);
-      if (error instanceof AppError) return fail(error.code, error.message);
+      if (error instanceof AppError) return fail(error.code, error.message, error.fieldErrors);
       logError(randomUUID(), error);
       return fail("INTERNAL", "Something went wrong");
     }

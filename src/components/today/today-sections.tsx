@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ItemPicker } from "@/components/today/item-picker";
 import { NewItemDialog } from "@/components/today/new-item-dialog";
+import { YesterdayEod } from "@/components/today/yesterday-eod";
 import type { TodayView } from "@/server/queries/today";
 
 function formatTime(d: Date): string {
@@ -35,7 +36,7 @@ export function TodaySections({ view }: { view: TodayView }) {
           </p>
 
           <ul className="flex flex-col gap-3">
-            {projects.map(({ project, dayPlan, entries, suggestions }) => (
+            {projects.map(({ project, dayPlan, entries, suggestions, yesterday }) => (
               <li key={project.id} className="rounded border p-3">
                 <div className="flex items-center justify-between">
                   <Link href={`/w/${workspace.slug}/p/${project.key}/work-items`} className="font-medium hover:underline">
@@ -55,6 +56,7 @@ export function TodaySections({ view }: { view: TodayView }) {
                 <div className="mt-2">
                   <NewItemDialog projectId={project.id} />
                 </div>
+                {yesterday && <YesterdayEod yesterday={yesterday} />}
               </li>
             ))}
           </ul>

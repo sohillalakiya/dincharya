@@ -10,6 +10,9 @@ env:
   BETTER_AUTH_SECRET: test-secret-aaaaaaaaaaaaaaaaaaaaaaaaaaaa
   BETTER_AUTH_URL: http://localhost:3000
   CRON_SECRET: test-cron-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+  ORG_NAME: CI Test Org
+  SUPERADMIN_EMAIL: superadmin@ci.test
+  SUPERADMIN_PASSWORD: test-superadmin-password
 
 jobs:
   check:

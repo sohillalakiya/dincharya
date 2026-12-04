@@ -3,9 +3,11 @@ import { db } from "@/server/db";
 import { getTodayView } from "@/server/queries/today";
 import { archiveProject, unarchiveProject } from "@/server/services/projects";
 import { removeProjectMember } from "@/server/services/memberships";
+import { raiseBlocker, resolveBlocker } from "@/server/services/blockers";
+import { addEntry } from "@/server/services/day-plans";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
-import { makeMember, makeOrg, makeProject, makeUser, makeWorkspace } from "../helpers/factories";
+import { makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
 
 describe("getTodayView", () => {
   beforeEach(async () => {
@@ -107,5 +109,29 @@ describe("getTodayView", () => {
 
     const view = await getTodayView(db, actor, new Date("2026-12-02T20:00:00Z"));
     expect(view).toEqual([]);
+  });
+
+  test("an entry's work item with an open blocker reads blocked: true; once resolved it reads false", async () => {
+    const org = await makeOrg(db);
+    const ws = await makeWorkspace(db, { orgId: org.id, slug: "web-team", timezone: "Asia/Kolkata" });
+    const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB" });
+    const memberUser = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: project.id, userId: memberUser.id, role: "member" });
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: memberUser.id });
+
+    const actor = await actorFor(db, memberUser.id);
+    const now = new Date("2026-12-02T05:00:00Z");
+    await addEntry(db, actor, { projectId: project.id, workItemId: item.id, now });
+
+    const beforeBlocker = await getTodayView(db, actor, now);
+    expect(beforeBlocker[0]?.projects[0]?.entries[0]?.blocked).toBe(false);
+
+    const blocker = await raiseBlocker(db, actor, { workItemId: item.id, description: "Blocked", now });
+    const afterRaise = await getTodayView(db, actor, now);
+    expect(afterRaise[0]?.projects[0]?.entries[0]?.blocked).toBe(true);
+
+    await resolveBlocker(db, actor, { blockerId: blocker.id, now });
+    const afterResolve = await getTodayView(db, actor, now);
+    expect(afterResolve[0]?.projects[0]?.entries[0]?.blocked).toBe(false);
   });
 });

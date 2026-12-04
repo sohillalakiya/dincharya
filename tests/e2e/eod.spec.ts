@@ -1,0 +1,210 @@
+import path from "node:path";
+import { and, eq } from "drizzle-orm";
+import { config } from "dotenv";
+import { expect, test } from "@playwright/test";
+
+// Same explicit dotenv load global-setup.ts does, so `TEST_DATABASE_URL`/`ASHA_EMAIL`-style env vars
+// are available in this file regardless of whether a Playwright worker process inherits the main
+// process's env — this spec needs `testDb` directly (fixture setup, and the "checked through the
+// database" notifications assertion Task 6.5's brief calls for).
+config({ path: path.join(__dirname, "..", "..", ".env.local") });
+
+// Imported after the dotenv config above: `tests/helpers/db.ts` reads `process.env.TEST_DATABASE_URL`
+// at module load time.
+import { testDb } from "../helpers/db";
+import { dayPlans, notifications, planEntries, projects, user, workItems, workspaces } from "../../src/server/db/schema";
+import { createWorkItem } from "../../src/server/services/work-items";
+import { loadActor } from "../../src/server/session";
+import { localDate, previousWorkingDay } from "../../src/server/time";
+import { ASHA_EMAIL, ASHA_PASSWORD, LEO_EMAIL, WEB_PROJECT_KEY, WEB_TEAM_SLUG } from "./fixtures";
+
+const WEB3_TITLE = "Existing bug already over estimate";
+const PARTIAL_ITEM_TITLE = "Add unit tests for payment flow";
+const OVERRUN_ITEM_TITLE = "Payment retry logic flakes under load";
+const PARTIAL_NOTE = "Covered the happy path; edge cases still pending.";
+const OVERRUN_REASON = "Needed a deeper rewrite of the retry/backoff logic than estimated.";
+const BLOCKER_DESCRIPTION = "Waiting on the payments team to confirm the retry contract.";
+
+// Same defaults `resolveSchedule` in services/workspaces.ts falls back to; `fixtures.ts`'s own copy
+// of this (not exported) is identical — Web Team is created with no schedule overrides.
+const WEB_TEAM_SCHEDULE = {
+  timezone: "Asia/Kolkata",
+  workingDays: [1, 2, 3, 4, 5],
+  planDueTime: "10:30",
+  eodDueTime: "19:00",
+};
+
+/**
+ * This file sorts alphabetically right after `daily-plan.spec.ts` and before `smoke.spec.ts`
+ * (confirmed with `pnpm exec playwright test --list`: auth, daily-plan, eod, smoke, work-items,
+ * workspace-admin), so by the time it runs, Asha's account already has a *submitted* (not yet EOD'd)
+ * plan for today with WEB-3 kept, "Add unit tests for payment flow" added, and "Fix footer links"
+ * created (`daily-plan.spec.ts`'s own leftover state, per Task 6.5's controller notes).
+ *
+ * Option (a) vs (b) from Task 6.5's controller notes: this test builds on that leftover state for the
+ * login/plan/Partial-note parts (cheapest, option (a)) but does NOT reuse WEB-3 for the
+ * overrun/new-estimate part. WEB-3 is already over estimate (`setupWorkItemsFixture`'s own two
+ * submitted-day-plan history), but resolving an overrun by raising the estimate
+ * (`newEstimateDays` > days worked) mathematically clears `isOverEstimate` for that item — reusing
+ * WEB-3 here would retroactively break `work-items.spec.ts`'s later "Leo ... sees WEB-3 is over
+ * estimate" assertion, since that file runs after this one in the same shared test database. This
+ * was found by actually running the full e2e suite, per this task's own instruction to do so (the
+ * "shared-server ordering risk" it calls out). So: WEB-3 is removed from today's plan before the EOD
+ * (it's otherwise untouched — no overrun note, no estimate change, no status change), and a second,
+ * dedicated work item with the same two-day over-estimate history is created below, used only by
+ * this spec, for the overrun/new-estimate demonstration instead.
+ */
+test.beforeAll(async () => {
+  // Better Auth rate-limits /sign-in/email to 3 requests per 10s per IP (src/server/auth.ts's
+  // `rateLimit: { enabled: true }`). This file runs immediately after daily-plan.spec.ts, which itself
+  // logs in twice (Asha, Ravi); this spec logs in once more (Asha) — same precedent as every other
+  // file's own beforeAll pause.
+  await new Promise((resolve) => setTimeout(resolve, 10_500));
+
+  const [asha] = await testDb.select({ id: user.id, orgId: user.orgId }).from(user).where(eq(user.email, ASHA_EMAIL));
+  if (!asha) throw new Error("Asha not found — setupWorkItemsFixture must run first");
+  const ashaActor = await loadActor(testDb, asha.id);
+  if (!ashaActor) throw new Error("Could not load Asha's actor");
+
+  const [webWs] = await testDb
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(and(eq(workspaces.orgId, asha.orgId), eq(workspaces.slug, WEB_TEAM_SLUG)));
+  if (!webWs) throw new Error("Web Team workspace not found");
+  const [webProject] = await testDb
+    .select({ id: projects.id })
+    .from(projects)
+    .where(and(eq(projects.workspaceId, webWs.id), eq(projects.key, WEB_PROJECT_KEY)));
+  if (!webProject) throw new Error("WEB project not found");
+
+  const overrunItem = await createWorkItem(testDb, ashaActor, {
+    projectId: webProject.id,
+    source: "list",
+    type: "bug",
+    title: OVERRUN_ITEM_TITLE,
+    description: "Intermittent duplicate charges when the payment gateway retries under load.",
+    priority: "high",
+    estimateDays: 1,
+    assigneeId: asha.id,
+  });
+
+  // Same two-submitted-day-plan-history shape `setupWorkItemsFixture` gives WEB-3 (so this item is
+  // over estimate before this spec even opens the EOD form), but added to the *existing* day1/day2
+  // day_plans rows (shared with WEB-3/WEB-5) rather than new ones — (userId, projectId, date) is
+  // unique, and those rows already exist from `setupWorkItemsFixture`/`setupDailyPlanFixture`.
+  const holidays = new Set<string>();
+  const today = localDate(WEB_TEAM_SCHEDULE, new Date());
+  const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, today, holidays);
+  const day2 = previousWorkingDay(WEB_TEAM_SCHEDULE, day1, holidays);
+
+  const historyPlans = await testDb
+    .select({ id: dayPlans.id, date: dayPlans.date })
+    .from(dayPlans)
+    .where(and(eq(dayPlans.userId, asha.id), eq(dayPlans.projectId, webProject.id)));
+
+  for (const [i, date] of [day1, day2].entries()) {
+    const plan = historyPlans.find((p) => p.date === date);
+    if (!plan) throw new Error(`Asha's day plan for ${date} not found — setupWorkItemsFixture must run first`);
+    await testDb.insert(planEntries).values({
+      orgId: asha.orgId,
+      dayPlanId: plan.id,
+      workItemId: overrunItem.id,
+      // Past whatever positions WEB-3/WEB-5 already occupy on these rows; never rendered in the UI.
+      position: 10 + i,
+      status: "planned",
+    });
+  }
+
+  await testDb.update(workItems).set({ status: "in_progress", updatedAt: new Date() }).where(eq(workItems.id, overrunItem.id));
+});
+
+test("Asha submits her EOD with an overrun, then raises a blocker that alerts Leo", async ({ page }) => {
+  await test.step("Asha logs in", async () => {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(ASHA_EMAIL);
+    await page.getByLabel("Password").fill(ASHA_PASSWORD);
+    await page.getByRole("button", { name: "Log in" }).click();
+    await expect(page).toHaveURL(/\/today$/);
+  });
+
+  const projectLi = page.locator("li").filter({ has: page.getByRole("link", { name: "Website (WEB)" }) });
+  const entriesSection = projectLi.locator("section").filter({ has: page.getByRole("heading", { name: "Today's entries" }) });
+  const eodSection = projectLi.locator("section").filter({ has: page.getByRole("heading", { name: "End of day" }) });
+
+  await test.step("Remove WEB-3 from today's plan (see the file-level comment above for why)", async () => {
+    const web3Entry = entriesSection.locator("li").filter({ hasText: WEB3_TITLE });
+    await expect(web3Entry).toBeVisible();
+    await web3Entry.getByRole("button", { name: "Remove" }).click();
+    await expect(entriesSection.locator("li").filter({ hasText: WEB3_TITLE })).toHaveCount(0);
+  });
+
+  await test.step("Asha adds the over-estimate item to today's plan", async () => {
+    await projectLi.getByPlaceholder("Search by number, title or tag").fill("Payment retry");
+    await projectLi.getByRole("button", { name: "Search" }).click();
+
+    const resultRow = projectLi.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE });
+    await expect(resultRow).toBeVisible();
+    await resultRow.getByRole("button", { name: "Add" }).click();
+    await expect(entriesSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE })).toBeVisible();
+
+    // `EodForm` seeds its `rows` state from `entries` only on mount (`useState(() => initialRows(entries))`,
+    // eod-form.tsx); `addEntryAction`'s `router.refresh()` re-renders with the new entry in `entries` but
+    // does not remount `EodForm`, so the new row would otherwise never appear in the EOD list (and
+    // `EodForm`'s own `if (!row) return null;` silently drops it). A full reload remounts the page's
+    // client components from scratch, picking up the new entry's row — same as a real user picking the
+    // item up in one page load and doing the EOD in a later one.
+    await page.reload();
+  });
+
+  const partialRow = eodSection.locator("li").filter({ hasText: PARTIAL_ITEM_TITLE });
+  const overrunRow = eodSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE });
+
+  await test.step("Partial with no note gives 'A note is required'", async () => {
+    await partialRow.locator("select").selectOption("partial");
+    await eodSection.getByRole("button", { name: "Submit EOD" }).click();
+    await expect(partialRow.getByRole("alert").filter({ hasText: "A note is required" })).toBeVisible();
+  });
+
+  await test.step("Add the note; the over-estimate item gets an overrun reason and new estimate 4", async () => {
+    await partialRow.getByLabel(/^Note/).fill(PARTIAL_NOTE);
+    await overrunRow.getByLabel("Overrun reason").fill(OVERRUN_REASON);
+    await overrunRow.getByLabel("New estimate (days)").fill("4");
+    await eodSection.getByRole("button", { name: "Submit EOD" }).click();
+  });
+
+  await test.step("EOD submitted: the form switches to its edit state with no errors", async () => {
+    // No literal "EOD submitted" banner exists in EodForm (Task 6.1) — the real, implementation-
+    // matching success signal is the submit button relabeling "Save EOD" (`eodSubmittedAt` is now
+    // set) and the overrun fields disappearing (`showOverrunFields` is `eodSubmittedAt === null`),
+    // with no alert left over.
+    await expect(eodSection.getByRole("button", { name: "Save EOD" })).toBeVisible();
+    await expect(eodSection.getByLabel("Overrun reason")).toHaveCount(0);
+    await expect(eodSection.getByRole("alert")).toHaveCount(0);
+  });
+
+  await test.step("The over-estimate item's page shows the overrun note", async () => {
+    await page.goto(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/work-items`);
+    await page.getByRole("link", { name: OVERRUN_ITEM_TITLE, exact: true }).click();
+    await expect(page.getByRole("heading", { name: new RegExp(OVERRUN_ITEM_TITLE) })).toBeVisible();
+    await expect(page.getByText(OVERRUN_REASON)).toBeVisible();
+    await expect(page.getByText("1 → 4 days")).toBeVisible();
+  });
+
+  await test.step("Asha raises a blocker on it", async () => {
+    await page.getByRole("button", { name: "Raise blocker" }).click();
+    await page.getByLabel("Description").fill(BLOCKER_DESCRIPTION);
+    await page.getByRole("button", { name: "Raise" }).click();
+    await expect(page.getByRole("button", { name: "Raise blocker" })).toBeVisible();
+  });
+
+  await test.step("Leo's notifications table has a blocker_raised row (checked through the database — the bell comes in sprint 9)", async () => {
+    const [leo] = await testDb.select({ id: user.id }).from(user).where(eq(user.email, LEO_EMAIL));
+    expect(leo).toBeTruthy();
+
+    const rows = await testDb
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.recipientId, leo!.id), eq(notifications.type, "blocker_raised")));
+    expect(rows.length).toBeGreaterThan(0);
+  });
+});

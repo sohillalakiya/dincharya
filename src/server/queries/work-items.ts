@@ -1,9 +1,11 @@
 import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import {
+  blockers,
   dayPlans,
   planEntries,
   projectMembers,
@@ -16,9 +18,11 @@ import {
   workItemStatusEnum,
   workItemTags,
   workItemTypeEnum,
+  workspaces,
 } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
+import { isLocked, type WsClock } from "@/server/time";
 import { getProjectByKey } from "./projects";
 
 type Db = ReturnType<typeof createDb>;
@@ -211,6 +215,18 @@ export type WorkItemNoteRow = {
   createdAt: Date;
 };
 
+/** One `blockers` row (Task 6.4), open or resolved. */
+export type BlockerRow = {
+  id: string;
+  description: string;
+  raisedBy: string;
+  raisedByName: string;
+  raisedAt: Date;
+  resolvedAt: Date | null;
+  resolvedBy: string | null;
+  resolvedByName: string | null;
+};
+
 export type WorkItemDetail = {
   id: string;
   workspaceId: string;
@@ -232,13 +248,18 @@ export type WorkItemDetail = {
   tags: ProjectTag[];
   dailyLog: WorkItemDailyLogRow[];
   notes: WorkItemNoteRow[];
+  blockers: BlockerRow[];
 };
 
 /**
  * The full detail of one work item, resolved by `(wsSlug, key, number)`. Reuses `getProjectByKey`
  * (which throws `NOT_FOUND` for a project outside the actor's org or sight), so an item in another
  * project is `NOT_FOUND` before the item itself is even looked up. Missing or deleted is also
- * `NOT_FOUND`. No `blockers` field yet (sprint 6 adds that service).
+ * `NOT_FOUND`. `blockers` (Task 6.4) are open and resolved alike, newest first.
+ *
+ * `now` drives the day lock on `dailyLog`'s rows (`effectiveEntryStatus`/`effectiveEodNote`): this
+ * is the one read that actually shows old, lockable dates, unlike `getTodayView`'s always-current
+ * day. Callers (the work item detail page) pass `new Date()`.
  */
 export async function getWorkItemDetail(
   db: Db,
@@ -246,11 +267,19 @@ export async function getWorkItemDetail(
   wsSlug: string,
   key: string,
   number: number,
+  now: Date,
 ): Promise<WorkItemDetail> {
   const project = await getProjectByKey(db, actor, wsSlug, key);
 
+  const [wsRow] = await db.select().from(workspaces).where(eq(workspaces.id, project.workspaceId));
+  if (!wsRow) throw new AppError("NOT_FOUND", "Not found");
+  const clock: WsClock = wsRow;
+  const holidaySet = await loadHolidaySet(db, project.workspaceId);
+
   const reporter = alias(user, "reporter");
   const assignee = alias(user, "assignee");
+  const raiser = alias(user, "raiser");
+  const resolver = alias(user, "resolver");
 
   const [item] = await db
     .select({
@@ -275,7 +304,7 @@ export async function getWorkItemDetail(
     .where(and(eq(workItems.projectId, project.id), eq(workItems.number, number), isNull(workItems.deletedAt)));
   if (!item) throw new AppError("NOT_FOUND", "Not found");
 
-  const [daysWorkedMap, tagRows, dailyLogRows, noteRows] = await Promise.all([
+  const [daysWorkedMap, tagRows, dailyLogRows, noteRows, blockerRows] = await Promise.all([
     getDaysWorked(db, [item.id]),
     db
       .select({ id: tags.id, name: tags.name, color: tags.color })
@@ -312,9 +341,34 @@ export async function getWorkItemDetail(
       .innerJoin(user, eq(workItemNotes.authorId, user.id))
       .where(and(eq(workItemNotes.workItemId, item.id), isNull(workItemNotes.deletedAt)))
       .orderBy(desc(workItemNotes.createdAt)),
+    db
+      .select({
+        id: blockers.id,
+        description: blockers.description,
+        raisedBy: blockers.raisedBy,
+        raisedByName: raiser.name,
+        raisedAt: blockers.raisedAt,
+        resolvedAt: blockers.resolvedAt,
+        resolvedBy: blockers.resolvedBy,
+        resolvedByName: resolver.name,
+      })
+      .from(blockers)
+      .innerJoin(raiser, eq(blockers.raisedBy, raiser.id))
+      .leftJoin(resolver, eq(blockers.resolvedBy, resolver.id))
+      .where(eq(blockers.workItemId, item.id))
+      .orderBy(desc(blockers.raisedAt)),
   ]);
 
   const daysWorked = daysWorkedMap.get(item.id) ?? 0;
+
+  const dailyLog = dailyLogRows.map((row) => {
+    const locked = isLocked(clock, row.date, holidaySet, now);
+    return {
+      ...row,
+      eodStatus: effectiveEntryStatus(row.eodStatus, locked),
+      eodNote: effectiveEodNote(row.eodStatus, row.eodNote, locked),
+    };
+  });
 
   return {
     ...item,
@@ -322,7 +376,8 @@ export async function getWorkItemDetail(
     daysWorked,
     overEstimate: isOverEstimate(daysWorked, item.estimateDays),
     tags: tagRows,
-    dailyLog: dailyLogRows,
+    dailyLog,
     notes: noteRows,
+    blockers: blockerRows,
   };
 }

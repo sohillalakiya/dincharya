@@ -138,7 +138,7 @@ See [notifications](../notifications/functionality.md).
 - [x] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
 - [x] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
 - [x] A member can delete their own item that has no plan entries but not another member's, and a lead can delete any item that has no plan entries. Deleting an item that has plan entries fails with `CONFLICT`, and cancelling it works. Deleted items leave the list but stay in the database.
-- [ ] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
+- [x] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
 - [x] A user cannot open another project's work item by URL (`NOT_FOUND`).
 - [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
 - [x] Adding an 11th tag to one work item fails with `VALIDATION`.

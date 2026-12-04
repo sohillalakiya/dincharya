@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { EodForm } from "@/components/today/eod-form";
+import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { errorMessage } from "@/lib/action-errors";
 import {
   addEntryAction,
@@ -52,6 +54,11 @@ function ErrorAlert({ error }: { error: string | null }) {
 function OverEstimateBadge({ overEstimate }: { overEstimate: boolean }) {
   if (!overEstimate) return null;
   return <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Over estimate</span>;
+}
+
+function BlockedBadge({ blocked }: { blocked: boolean }) {
+  if (!blocked) return null;
+  return <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Blocked</span>;
 }
 
 /**
@@ -227,6 +234,7 @@ function EntryRow({
             onChange={(e) => run(() => setEntryDoneAction({ entryId: entry.id, done: e.target.checked }))}
           />
           {entry.title}
+          <BlockedBadge blocked={entry.blocked} />
         </label>
         <div className="flex items-center gap-1">
           <Button
@@ -273,6 +281,7 @@ function EntryRow({
           }}
         />
       </label>
+      <RaiseBlockerDialog workItemId={entry.workItemId} />
       <ErrorAlert error={error} />
     </li>
   );
@@ -329,9 +338,10 @@ function EntriesList({
 
 /**
  * The interactive "Morning plan (per project)" panel (screens.md), scoped to this task: suggestions
- * (keep/drop), the "Pick work item" search, today's entries (note/done/remove/reorder), "No work on
- * this project today", and "Submit plan". The "+ New work item" button (Task 5.5) and "Raise
- * blocker" (Sprint 6) are deliberately left out entirely rather than stubbed.
+ * (keep/drop), the "Pick work item" search, today's entries (note/done/remove/reorder, plus a
+ * "blocked" badge and "Raise blocker" action per entry, Task 6.4), "No work on this project today",
+ * and "Submit plan". The "+ New work item" button (Task 5.5) is rendered as a sibling by
+ * `today-sections.tsx` instead, rather than reworking this component's own internals.
  */
 export function ItemPicker({
   projectId,
@@ -391,6 +401,13 @@ export function ItemPicker({
           <EntriesList entries={entries} dayPlanId={dayPlan?.id ?? null} closed={closed} />
         )}
       </section>
+
+      {dayPlan?.planSubmittedAt && !noWork && (
+        <section className="flex flex-col gap-1.5 border-t border-border pt-3">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">End of day</h3>
+          <EodForm dayPlanId={dayPlan.id} eodSubmittedAt={dayPlan.eodSubmittedAt} entries={entries} />
+        </section>
+      )}
 
       <section className="flex flex-col gap-2 border-t border-border pt-3">
         <label className="flex items-center gap-1.5 text-sm">
