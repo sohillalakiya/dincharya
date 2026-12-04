@@ -1062,9 +1062,9 @@
     "semantic_hash": ""
   },
   "src/server/queries/work-items.ts": {
-    "mtime": 1796315266.4438639,
-    "seen": 1796320057.2131157,
-    "ast_hash": "53a8520c8e5ed68b9c5fce2ec72739e7",
+    "mtime": 1796359466.4171524,
+    "seen": 1796359634.2786672,
+    "ast_hash": "0a79ee9ffd86f8abc6b67179034a3fbc",
     "semantic_hash": ""
   },
   "tests/integration/days-worked.test.ts": {
@@ -1074,9 +1074,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/p/[key]/work-items/[number]/page.tsx": {
-    "mtime": 1796315266.4428973,
-    "seen": 1796320057.2114465,
-    "ast_hash": "3e4e9174a20f5d890699b25f6ab0b7ad",
+    "mtime": 1796359482.467767,
+    "seen": 1796359634.2764277,
+    "ast_hash": "fdc14576c3e03c061240e1e41bcadcab",
     "semantic_hash": ""
   },
   "src/app/(app)/w/[ws]/p/[key]/work-items/page.tsx": {
@@ -1098,9 +1098,9 @@
     "semantic_hash": ""
   },
   "tests/integration/work-item-queries.test.ts": {
-    "mtime": 1796315266.4445686,
-    "seen": 1796320057.2138653,
-    "ast_hash": "2fbc7b70999e310a7e4b4acde2929e30",
+    "mtime": 1796359493.2465343,
+    "seen": 1796359634.279932,
+    "ast_hash": "e5dfd30cbabea1f864c07a6a0bec1b80",
     "semantic_hash": ""
   },
   "tests/integration/work-item-status.test.ts": {
@@ -1188,9 +1188,9 @@
     "semantic_hash": ""
   },
   "src/server/queries/today.ts": {
-    "mtime": 1796358917.7817576,
-    "seen": 1796359089.5609512,
-    "ast_hash": "e235924fee9c660827a225c051a86c7f",
+    "mtime": 1796359479.4418359,
+    "seen": 1796359634.2786636,
+    "ast_hash": "8f5a27676a8482c48ecdaaac2cebacbb",
     "semantic_hash": ""
   },
   "tests/integration/today-view.test.ts": {
@@ -1293,6 +1293,24 @@
     "mtime": 1796358865.304118,
     "seen": 1796359089.5622604,
     "ast_hash": "6436620ecc21ccb29aba53ab9cce0390",
+    "semantic_hash": ""
+  },
+  "src/lib/day-lock.ts": {
+    "mtime": 1796359437.1587002,
+    "seen": 1796359634.2774985,
+    "ast_hash": "9aba495db375f6ac129993dc37f584e2",
+    "semantic_hash": ""
+  },
+  "tests/integration/day-lock.test.ts": {
+    "mtime": 1796359380.675106,
+    "seen": 1796359634.2794828,
+    "ast_hash": "429a55c62390f2f4941e527aa2e71c97",
+    "semantic_hash": ""
+  },
+  "tests/unit/day-lock.test.ts": {
+    "mtime": 1796359371.1988447,
+    "seen": 1796359634.2800865,
+    "ast_hash": "0b43cf71e823764d065b9801b26a09a4",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {
