@@ -16,12 +16,14 @@ export function logInfo(message: string, data?: object): void {
   );
 }
 
-export function logError(requestId: string, error: unknown): void {
+/** `data` adds context fields to the line (for example, which workspace a scheduled check failed in). */
+export function logError(requestId: string, error: unknown, data?: object): void {
   console.log(
     JSON.stringify({
       level: "error",
       time: new Date().toISOString(),
       requestId,
+      ...data,
       error: serializeError(error),
     }),
   );
