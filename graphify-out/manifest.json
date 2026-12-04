@@ -828,9 +828,9 @@
     "semantic_hash": ""
   },
   "src/server/seed-demo.ts": {
-    "mtime": 1796386265.2315366,
-    "seen": 1796386516.7717283,
-    "ast_hash": "5830a72aaccaac85d5b80374bc4cfcbd",
+    "mtime": 1796403068.3410237,
+    "seen": 1796403754.1063192,
+    "ast_hash": "e54aeaef79a4ec06676effa18f453613",
     "semantic_hash": ""
   },
   "tests/integration/seed-demo.test.ts": {
@@ -996,9 +996,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/fixtures.ts": {
-    "mtime": 1796386276.8954244,
-    "seen": 1796386516.7725573,
-    "ast_hash": "fb29b964b13bd7fefbb4c3c594f129fa",
+    "mtime": 1796403176.458269,
+    "seen": 1796403754.1067572,
+    "ast_hash": "5d9ee6fba9eeaa5fe56c80484835a839",
     "semantic_hash": ""
   },
   "tests/e2e/workspace-admin.spec.ts": {
@@ -1362,9 +1362,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/eod.spec.ts": {
-    "mtime": 1796376143.6924982,
-    "seen": 1796376705.4895866,
-    "ast_hash": "55148aa43a77e597bc1c861291b9b660",
+    "mtime": 1796403204.1640754,
+    "seen": 1796403754.1067538,
+    "ast_hash": "ee27bca4fba17fc800afc64486c985bf",
     "semantic_hash": ""
   },
   "tests/e2e/schedule-settings.spec.ts": {
@@ -1482,9 +1482,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/board.spec.ts": {
-    "mtime": 1796386287.7043204,
-    "seen": 1796386516.7724812,
-    "ast_hash": "469d161d15347ae9c0cc926afa9528ac",
+    "mtime": 1796403194.7471411,
+    "seen": 1796403754.106723,
+    "ast_hash": "7c98cb275b9d62733e50ef1230a6547a",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

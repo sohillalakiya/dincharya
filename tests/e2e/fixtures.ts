@@ -316,6 +316,46 @@ function historyVariant(date: string, salt: number): "normal" | "late" | "missin
 }
 
 /**
+ * The entry status for a history date whose EOD was actually submitted (`"normal"`/`"late"`
+ * variants) — a deterministic `"done"`/`"partial"` mix, keyed off the same date+salt sum
+ * `historyVariant` already uses, just a different modulus. Not called for `"missingEod"` dates: no
+ * EOD means nothing was reported, so those entries stay `"planned"`.
+ */
+function entryStatusFor(date: string, salt: number): "done" | "partial" {
+  const n = (date.split("-").reduce((sum, part) => sum + Number(part), 0) + salt) % 3;
+  return n === 0 ? "partial" : "done";
+}
+
+/** The note `board.spec.ts` asserts is visible on the Day tab for a `"partial"` history entry. */
+export const PARTIAL_EOD_NOTE = "Got partway through; picking it back up next working day.";
+
+/**
+ * The first date in the 30-day history range — excluding Asha's pre-existing day1/day2 rows, which
+ * this fixture never touches — whose generated entry for Asha (`salt: 1`) lands on `"partial"`
+ * status (and so gets `PARTIAL_EOD_NOTE`). `board.spec.ts` uses this instead of hardcoding an offset,
+ * since day1/day2 (and the holiday) shift depending on which weekday "today" is. Mirrors this file's
+ * own day1/day2/holiday math exactly, so it finds the same date `setupBoardFixture` actually filled.
+ */
+export function findAshaPartialNoteDate(today: string): string {
+  const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, today, new Set());
+  const day2 = previousWorkingDay(WEB_TEAM_SCHEDULE, day1, new Set());
+
+  const holidays = new Set<string>();
+  let holidayDate = addDaysLocal(today, -15);
+  while (!isWorkingDay(WEB_TEAM_SCHEDULE, holidayDate, holidays)) holidayDate = addDaysLocal(holidayDate, 1);
+  holidays.add(holidayDate);
+
+  for (let d = addDaysLocal(today, -29); d <= addDaysLocal(today, -1); d = addDaysLocal(d, 1)) {
+    if (!isWorkingDay(WEB_TEAM_SCHEDULE, d, holidays)) continue;
+    if (d === day1 || d === day2) continue;
+    const variant = historyVariant(d, 1);
+    if (variant === "skip" || variant === "missingEod") continue;
+    if (entryStatusFor(d, 1) === "partial") return d;
+  }
+  throw new Error("No partial-status history date found for Asha in the 30-day range");
+}
+
+/**
  * Board/Summary e2e fixture (`board.spec.ts`), on top of `setupDailyPlanFixture`'s Web
  * Team/WEB/Asha/Leo/Ravi/WEB-3/WEB-5/WEB-7 — called last in `global-setup.ts` since it needs Ravi
  * already a WEB member. Adds:
@@ -327,9 +367,10 @@ function historyVariant(date: string, salt: number): "normal" | "late" | "missin
  *   over-estimate/blocker/pending-EOD state is untouched.
  * - Collision handling: Asha already has `day_plans` rows for `previousWorkingDay(today)` and
  *   `previousWorkingDay` of that (from `setupWorkItemsFixture`/`setupDailyPlanFixture`, with
- *   WEB-3/WEB-5 entries `eod.spec.ts`/`work-items.spec.ts` depend on) — this fixture queries Asha's
- *   existing `day_plans` dates first and skips generating history for her on any date that already
- *   has a row, rather than inserting a duplicate or touching the existing one.
+ *   WEB-3/WEB-5 entries `eod.spec.ts`/`work-items.spec.ts` depend on) — this fixture queries all
+ *   three users' existing `day_plans` dates first (Leo/Ravi have none today, but this doesn't assume
+ *   that) and skips generating history for a user on any date they already have a row, rather than
+ *   inserting a duplicate or touching the existing one.
  * - One holiday, two leave days for Ravi.
  */
 export async function setupBoardFixture(db: Db, superAdminEmail: string): Promise<void> {
@@ -426,22 +467,24 @@ export async function setupBoardFixture(db: Db, superAdminEmail: string): Promis
     .insert(leavesTable)
     .values([...raviLeaveDates].map((date) => ({ orgId: adminActor.orgId, userId: ravi.id, date, part: "full" as const })));
 
-  // Collision risk (see this function's doc comment above): query Asha's existing `day_plans` dates
-  // first and skip her on any of them, rather than assume only `previousWorkingDay(today)` and its
-  // predecessor are taken.
-  const ashaExistingDates = new Set(
-    (
-      await db
-        .select({ date: dayPlans.date })
-        .from(dayPlans)
-        .where(and(eq(dayPlans.userId, asha.id), eq(dayPlans.projectId, webProject.id)))
-    ).map((r) => r.date),
-  );
+  // Collision risk (see this function's doc comment above): query all three users' existing
+  // `day_plans` dates first and skip each on any of them, rather than assume only Asha has
+  // pre-existing rows (true today, but not an assumption this fixture should hardcode).
+  const existingRows = await db
+    .select({ userId: dayPlans.userId, date: dayPlans.date })
+    .from(dayPlans)
+    .where(and(eq(dayPlans.projectId, webProject.id), inArray(dayPlans.userId, [leo.id, asha.id, ravi.id])));
+  const existingDatesByUser = new Map<string, Set<string>>();
+  for (const row of existingRows) {
+    const set = existingDatesByUser.get(row.userId) ?? new Set<string>();
+    set.add(row.date);
+    existingDatesByUser.set(row.userId, set);
+  }
 
   const historyMembers = [
-    { userId: leo.id, salt: 0, existingDates: new Set<string>(), leaveDates: new Set<string>() },
-    { userId: asha.id, salt: 1, existingDates: ashaExistingDates, leaveDates: new Set<string>() },
-    { userId: ravi.id, salt: 2, existingDates: new Set<string>(), leaveDates: raviLeaveDates },
+    { userId: leo.id, salt: 0, existingDates: existingDatesByUser.get(leo.id) ?? new Set<string>(), leaveDates: new Set<string>() },
+    { userId: asha.id, salt: 1, existingDates: existingDatesByUser.get(asha.id) ?? new Set<string>(), leaveDates: new Set<string>() },
+    { userId: ravi.id, salt: 2, existingDates: existingDatesByUser.get(ravi.id) ?? new Set<string>(), leaveDates: raviLeaveDates },
   ];
 
   for (let d = rangeStart; d <= rangeEnd; d = addDaysLocal(d, 1)) {
@@ -465,12 +508,16 @@ export async function setupBoardFixture(db: Db, superAdminEmail: string): Promis
           ...(variant === "missingEod" ? {} : { eodSubmittedAt: new Date() }),
         })
         .returning({ id: dayPlans.id });
+      // A "planned" plan carries no completed/partial work; only a submitted EOD reports an actual
+      // outcome, so `"missingEod"` dates stay `"planned"`.
+      const entryStatus = variant === "missingEod" ? "planned" : entryStatusFor(d, m.salt);
       await db.insert(planEntries).values({
         orgId: adminActor.orgId,
         dayPlanId: plan.id,
         workItemId: historyItem.id,
         position: 0,
-        status: "planned",
+        status: entryStatus,
+        ...(entryStatus === "partial" ? { eodNote: PARTIAL_EOD_NOTE } : {}),
       });
     }
   }

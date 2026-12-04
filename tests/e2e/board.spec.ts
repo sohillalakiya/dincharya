@@ -1,6 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { localDate, previousWorkingDay } from "../../src/server/time";
-import { ASHA_EMAIL, ASHA_PASSWORD, LEO_EMAIL, LEO_PASSWORD, WEB_PROJECT_KEY, WEB_TEAM_SLUG } from "./fixtures";
+import {
+  ASHA_EMAIL,
+  ASHA_PASSWORD,
+  findAshaPartialNoteDate,
+  LEO_EMAIL,
+  LEO_PASSWORD,
+  PARTIAL_EOD_NOTE,
+  WEB_PROJECT_KEY,
+  WEB_TEAM_SLUG,
+} from "./fixtures";
 
 const WEB3_TITLE = "Existing bug already over estimate";
 const WEB5_TITLE = "Add CSV export to reports page";
@@ -25,7 +34,11 @@ test.beforeAll(async () => {
 });
 
 test("Leo filters the Day tab by date and member, then sorts the Summary tab by on-time %", async ({ page }) => {
-  const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, localDate(WEB_TEAM_SCHEDULE, new Date()), new Set());
+  const today = localDate(WEB_TEAM_SCHEDULE, new Date());
+  const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, today, new Set());
+  // A history date (not day1/day2, which carry WEB-3/WEB-5's own untouched "planned" entries) whose
+  // generated entry for Asha is deterministically "partial" with a note — see `findAshaPartialNoteDate`.
+  const noteDate = findAshaPartialNoteDate(today);
 
   await test.step("Leo logs in", async () => {
     await page.goto("/login");
@@ -57,6 +70,16 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
     await expect(memberBoxes.getByText("Asha", { exact: true })).toBeVisible();
     await expect(memberBoxes.getByText(WEB3_TITLE)).toBeVisible();
     await expect(memberBoxes.getByText(WEB5_TITLE)).toBeVisible();
+  });
+
+  await test.step("Leo switches to a history date with a partial entry: Asha's EOD note is visible", async () => {
+    // `DayFilters` builds the new URL from the *current* search params, so `member=asha` (set above)
+    // carries over when only `date` changes.
+    await page.getByLabel("Date").fill(noteDate);
+    await expect(page).toHaveURL(new RegExp(`date=${noteDate}.*member=`));
+
+    await expect(memberBoxes).toHaveCount(1);
+    await expect(memberBoxes.getByText(PARTIAL_EOD_NOTE)).toBeVisible();
   });
 
   await test.step("Leo opens the Summary tab", async () => {

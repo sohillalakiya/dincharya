@@ -60,6 +60,19 @@ function historyVariant(date: string, salt: number): "normal" | "late" | "missin
   return "normal";
 }
 
+/**
+ * The entry status for a history date whose EOD was actually submitted (`"normal"`/`"late"`
+ * variants) — a deterministic `"done"`/`"partial"` mix, keyed off the same date+salt sum
+ * `historyVariant` already uses, just a different modulus. Not called for `"missingEod"` dates: no
+ * EOD means nothing was reported, so those entries stay `"planned"`.
+ */
+function entryStatusFor(date: string, salt: number): "done" | "partial" {
+  const n = (date.split("-").reduce((sum, part) => sum + Number(part), 0) + salt) % 3;
+  return n === 0 ? "partial" : "done";
+}
+
+const PARTIAL_EOD_NOTE = "Got partway through; picking it back up next working day.";
+
 const SUPER_ADMIN_EMAIL = "admin@demo.test";
 const WENDY_EMAIL = "wsadmin@demo.test";
 const LEO_EMAIL = "lead@demo.test";
@@ -475,12 +488,16 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
             ...(variant === "missingEod" ? {} : { eodSubmittedAt: new Date() }),
           })
           .returning({ id: dayPlans.id });
+        // A "planned" plan carries no completed/partial work; only a submitted EOD reports an
+        // actual outcome, so `"missingEod"` dates stay `"planned"`.
+        const entryStatus = variant === "missingEod" ? "planned" : entryStatusFor(d, m.salt);
         await db.insert(planEntries).values({
           orgId: demoOrg.id,
           dayPlanId: plan.id,
           workItemId: historyItem.id,
           position: 0,
-          status: "planned",
+          status: entryStatus,
+          ...(entryStatus === "partial" ? { eodNote: PARTIAL_EOD_NOTE } : {}),
         });
       }
     }

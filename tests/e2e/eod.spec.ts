@@ -35,9 +35,9 @@ const WEB_TEAM_SCHEDULE = {
 };
 
 /**
- * This file sorts alphabetically right after `daily-plan.spec.ts` and before `smoke.spec.ts`
- * (confirmed with `pnpm exec playwright test --list`: auth, daily-plan, eod, smoke, work-items,
- * workspace-admin), so by the time it runs, Asha's account already has a *submitted* (not yet EOD'd)
+ * This file sorts alphabetically right after `daily-plan.spec.ts` and before `schedule-settings.spec.ts`
+ * (confirmed with `pnpm exec playwright test --list`: auth, board, daily-plan, eod, schedule-settings,
+ * smoke, work-items, workspace-admin), so by the time it runs, Asha's account already has a *submitted* (not yet EOD'd)
  * plan for today with WEB-3 kept, "Add unit tests for payment flow" added, and "Fix footer links"
  * created (`daily-plan.spec.ts`'s own leftover state, per Task 6.5's controller notes).
  *
