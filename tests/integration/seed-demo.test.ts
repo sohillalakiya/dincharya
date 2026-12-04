@@ -1,8 +1,9 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
-import { projectMembers, projects, user, workspaces } from "@/server/db/schema";
+import { holidays, leaves, projectMembers, projects, user, workspaces } from "@/server/db/schema";
 import { seedDemo } from "@/server/seed-demo";
+import { localDate } from "@/server/time";
 import { resetDb } from "../helpers/db";
 
 const DEMO_EMAILS = [
@@ -119,5 +120,27 @@ describe("seedDemo", () => {
     expect(oldRows).toHaveLength(1);
     expect(oldRows[0].archivedAt).not.toBeNull();
     expect(oldRows[0].archivedAt).toEqual(oldBeforeSecondRun.archivedAt);
+  });
+
+  test("seeds a future holiday and Asha's own upcoming leave, once, not duplicated on a second run", async () => {
+    await seedDemo(db);
+    await seedDemo(db);
+
+    const today = localDate({ timezone: "Asia/Kolkata", workingDays: [1, 2, 3, 4, 5], planDueTime: "10:30", eodDueTime: "19:00" }, new Date());
+
+    const [webTeam] = await db.select().from(workspaces).where(eq(workspaces.slug, "web-team"));
+    const [asha] = await db.select().from(user).where(eq(user.email, "asha@demo.test"));
+
+    const futureHolidays = await db
+      .select()
+      .from(holidays)
+      .where(and(eq(holidays.workspaceId, webTeam.id), eq(holidays.name, "Public holiday (placeholder)")));
+    expect(futureHolidays).toHaveLength(1);
+    expect(futureHolidays[0].date > today).toBe(true);
+
+    const ashaLeaves = await db.select().from(leaves).where(eq(leaves.userId, asha.id));
+    const upcoming = ashaLeaves.filter((l) => l.date > today);
+    expect(upcoming).toHaveLength(1);
+    expect(upcoming[0].part).toBe("full");
   });
 });
