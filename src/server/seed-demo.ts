@@ -1,6 +1,7 @@
 import { and, eq, inArray, ne } from "drizzle-orm";
 import { addProjectMember, addWorkspaceMember } from "./services/memberships";
 import { createProject, archiveProject } from "./services/projects";
+import { raiseBlocker } from "./services/blockers";
 import { createWorkItem, changeStatus } from "./services/work-items";
 import { setItemTags } from "./services/tags";
 import { createWsAdmin } from "./services/users";
@@ -256,7 +257,7 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
       priority: "low",
       estimateDays: 3,
     });
-    await createWorkItem(db, leoActor, {
+    const filler8 = await createWorkItem(db, leoActor, {
       projectId: webProject.project.id,
       source: "list",
       type: "support",
@@ -318,13 +319,46 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
       }
     }
 
-    // Both WEB-3 and WEB-5 need to still be `in_progress` for `getSuggestions`'s "still in_progress"
-    // condition — this seed predates `addEntry`/`submitPlan`, so nothing has ever transitioned them
-    // away from the `open` status `createWorkItem` gave them above.
+    // WEB-3 and WEB-5 need to still be `in_progress` for `getSuggestions`'s "still in_progress"
+    // condition; WEB-8 (below, Nina's yesterday item) is matched to the same status for consistency
+    // — this seed predates `addEntry`/`submitPlan`, so nothing has ever transitioned any of them away
+    // from the `open` status `createWorkItem` gave them above.
     await db
       .update(workItems)
       .set({ status: "in_progress", updatedAt: new Date() })
-      .where(inArray(workItems.id, [web3.id, filler5.id]));
+      .where(inArray(workItems.id, [web3.id, filler5.id, filler8.id]));
+
+    // Task 6.5 (sprint 6): Nina has a submitted plan on the previous working day (`day1`, same date
+    // Asha's over-estimate plans above use) with WEB-8 and no EOD — this is what Task 6.3's
+    // "Yesterday's EOD" section shows as pending for her, per the sprint's manual test script step 8.
+    const [ninaYesterdayPlan] = await db
+      .insert(dayPlans)
+      .values({
+        orgId: demoOrg.id,
+        userId: nina.userId,
+        projectId: webProject.project.id,
+        date: day1,
+        noWork: false,
+        planSubmittedAt: new Date(),
+        // No `eodSubmittedAt`: this is deliberately left pending.
+      })
+      .returning({ id: dayPlans.id });
+    await db.insert(planEntries).values({
+      orgId: demoOrg.id,
+      dayPlanId: ninaYesterdayPlan.id,
+      workItemId: filler8.id,
+      position: 0,
+      status: "planned",
+    });
+
+    // Task 6.5 (sprint 6): one open blocker on WEB-5 raised by Asha — calls the real service (not a
+    // raw insert) so this seed run also exercises `leadRecipients`/`notify` for free, same as
+    // production. Left unresolved (manual test script step 7's "a `blocker_raised` row for Leo").
+    await raiseBlocker(db, ashaActor, {
+      workItemId: filler5.id,
+      description: "Waiting on vendor API credentials for CSV export.",
+      now: new Date(),
+    });
   }
 
   return {
