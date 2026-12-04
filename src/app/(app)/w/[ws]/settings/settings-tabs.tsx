@@ -9,6 +9,7 @@ const TABS: Array<{ segment: string; label: string }> = [
   { segment: "projects", label: "Projects" },
   { segment: "schedule", label: "Schedule" },
   { segment: "tags", label: "Tags" },
+  { segment: "holidays", label: "Holidays" },
 ];
 
 /** The settings tab bar; the tab for the current child segment is marked `aria-current="page"`. */

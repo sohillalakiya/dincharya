@@ -176,13 +176,24 @@ describe("getBoardDay", () => {
   test("a member on half-day leave still shows the leavePart field alongside a no_plan planState after plan-due", async () => {
     const { ws, asha, leo } = await setup();
     const date = "2026-11-25";
-    await makeLeave(db, { orgId: ws.orgId, userId: asha.id, date, part: "am" });
+    const leave = await makeLeave(db, { orgId: ws.orgId, userId: asha.id, date, part: "am" });
 
     const now = new Date("2026-11-25T14:00:00Z"); // after plan-due
     const board = await getBoardDay(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", date, memberId: asha.id, now });
 
     expect(board.members[0]?.leavePart).toBe("am");
+    expect(board.members[0]?.leaveId).toBe(leave.id);
     expect(board.members[0]?.planState).toBe("no_plan");
+  });
+
+  test("a member not on leave has a null leaveId", async () => {
+    const { leo, ravi } = await setup();
+    const date = "2026-11-25";
+
+    const board = await getBoardDay(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", date, memberId: ravi.id, now: new Date("2026-11-25T14:00:00Z") });
+
+    expect(board.members[0]?.leavePart).toBeNull();
+    expect(board.members[0]?.leaveId).toBeNull();
   });
 
   test("an invalid date parameter falls back to today in the workspace's timezone rather than crashing", async () => {

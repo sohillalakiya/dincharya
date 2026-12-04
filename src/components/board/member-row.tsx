@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BoardBlockerList } from "@/components/board/board-blocker-list";
+import { BoardLeaveActions } from "@/components/board/leave-actions";
 import { workItemLink } from "@/lib/links";
 import type { BoardMemberRow } from "@/server/board/day";
 
@@ -31,10 +32,14 @@ export function MemberRow({
   member,
   wsSlug,
   projectKey,
+  date,
+  canManageLeave,
 }: {
   member: BoardMemberRow;
   wsSlug: string;
   projectKey: string;
+  date: string;
+  canManageLeave: boolean;
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border border-border p-4">
@@ -46,6 +51,7 @@ export function MemberRow({
         {(member.leavePart === "am" || member.leavePart === "pm") && (
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs">Half-day leave ({member.leavePart.toUpperCase()})</span>
         )}
+        {canManageLeave && <BoardLeaveActions userId={member.userId} defaultDate={date} leaveId={member.leaveId} />}
       </div>
 
       {member.entries.length === 0 ? (
