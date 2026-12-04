@@ -1,10 +1,13 @@
+import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { boardLink } from "@/lib/links";
 import { db } from "@/server/db";
 import { getBoardDay } from "@/server/board/day";
+import { tags, workItemNotes, workItemTags, workItems } from "@/server/db/schema";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
 import {
+  makeBlocker,
   makeDayPlan,
   makeEntry,
   makeLeave,
@@ -125,7 +128,13 @@ describe("getBoardDay", () => {
     const afterRemoval = await getBoardDay(db, leoActor, { wsSlug: "web-team", key: "WEB", date: "2026-11-23", memberId: mira.id, now });
     expect(afterRemoval.members).toHaveLength(0);
 
-    await makeDayPlan(db, { orgId: ws.orgId, userId: mira.id, projectId: project.id, date: "2026-11-23" });
+    await makeDayPlan(db, {
+      orgId: ws.orgId,
+      userId: mira.id,
+      projectId: project.id,
+      date: "2026-11-23",
+      planSubmittedAt: new Date("2026-11-23T04:00:00Z"),
+    });
     const withPlan = await getBoardDay(db, leoActor, { wsSlug: "web-team", key: "WEB", date: "2026-11-23", memberId: mira.id, now });
     expect(withPlan.members).toHaveLength(1);
     expect(withPlan.members[0]?.userId).toBe(mira.id);
@@ -186,6 +195,203 @@ describe("getBoardDay", () => {
       now,
     });
     expect(board.date).toBe("2026-12-03");
+  });
+
+  test("an invalid-but-shaped date (2026-02-30, not a real calendar date) falls back to today rather than crashing", async () => {
+    const { leo } = await setup();
+    const now = new Date("2026-12-02T20:00:00Z"); // 2026-12-03 01:30 IST
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date: "2026-02-30",
+      now,
+    });
+    expect(board.date).toBe("2026-12-03");
+  });
+
+  test("a blocker on a soft-deleted work item is excluded from openBlockers and counts.openBlockers", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const item = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 1 });
+    await makeBlocker(db, {
+      orgId: ws.orgId,
+      workItemId: item.id,
+      description: "Blocked",
+      raisedBy: asha.id,
+      raisedAt: new Date("2026-11-20T10:00:00Z"),
+      raisedOn: "2026-11-20",
+    });
+    await db.update(workItems).set({ deletedAt: new Date("2026-11-21T00:00:00Z") }).where(eq(workItems.id, item.id));
+
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date: "2026-11-25",
+      now: new Date("2026-11-25T04:00:00Z"),
+    });
+    expect(board.openBlockers).toHaveLength(0);
+    expect(board.counts.openBlockers).toBe(0);
+  });
+
+  test("an unsubmitted draft plan does not count as 'has a day plan': a removed member with only a draft does not appear, and an active member with one shows no_plan with no entries after plan-due", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const date = "2026-11-25";
+    const item = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 1 });
+
+    // Asha (active member): a draft plan, never submitted.
+    const draftPlan = await makeDayPlan(db, { orgId: ws.orgId, userId: asha.id, projectId: project.id, date });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: draftPlan.id, workItemId: item.id, position: 0 });
+
+    // Mira: removed before `date`, with only a draft (never-submitted) plan that day.
+    const mira = await makeUser(db, { orgId: ws.orgId, name: "Mira" });
+    await makeMember(db, {
+      orgId: ws.orgId,
+      projectId: project.id,
+      userId: mira.id,
+      role: "member",
+      joinedAt: new Date("2026-01-01T00:00:00Z"),
+      removedAt: new Date("2026-11-20T00:00:00Z"),
+    });
+    await makeDayPlan(db, { orgId: ws.orgId, userId: mira.id, projectId: project.id, date });
+
+    const now = new Date("2026-11-25T14:00:00Z"); // after plan-due
+    const board = await getBoardDay(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", date, now });
+
+    expect(board.members.find((m) => m.userId === mira.id)).toBeUndefined();
+    const ashaRow = board.members.find((m) => m.userId === asha.id);
+    expect(ashaRow?.planState).toBe("no_plan");
+    expect(ashaRow?.entries).toHaveLength(0);
+  });
+
+  test("counts reflect the whole day's members, not just the memberId filter", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const date = "2026-11-25";
+    await makeDayPlan(db, {
+      orgId: ws.orgId,
+      userId: asha.id,
+      projectId: project.id,
+      date,
+      planSubmittedAt: new Date("2026-11-25T04:00:00Z"),
+    });
+    // Ravi and Leo get nothing, so they count as no_plan once plan-due has passed.
+
+    const now = new Date("2026-11-25T14:00:00Z");
+    const full = await getBoardDay(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", date, now });
+    const filtered = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date,
+      memberId: asha.id,
+      now,
+    });
+
+    expect(filtered.members).toHaveLength(1);
+    expect(filtered.counts).toEqual(full.counts);
+    expect(filtered.counts.noPlan).toBeGreaterThan(0);
+  });
+
+  test("tagIds narrows members[].entries to entries whose work item has one of the given tags", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const date = "2026-11-25";
+    const taggedItem = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 1 });
+    const untaggedItem = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 2 });
+    const [tag] = await db
+      .insert(tags)
+      .values({ orgId: ws.orgId, workspaceId: ws.id, name: "frontend", color: "#111111" })
+      .returning();
+    await db.insert(workItemTags).values({ orgId: ws.orgId, workItemId: taggedItem.id, tagId: tag.id });
+
+    const plan = await makeDayPlan(db, {
+      orgId: ws.orgId,
+      userId: asha.id,
+      projectId: project.id,
+      date,
+      planSubmittedAt: new Date("2026-11-25T04:00:00Z"),
+    });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan.id, workItemId: taggedItem.id, position: 0 });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan.id, workItemId: untaggedItem.id, position: 1 });
+
+    const now = new Date("2026-11-25T06:00:00Z");
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date,
+      memberId: asha.id,
+      tagIds: [tag.id],
+      now,
+    });
+
+    expect(board.members[0]?.entries).toHaveLength(1);
+    expect(board.members[0]?.entries[0]?.workItemId).toBe(taggedItem.id);
+  });
+
+  test("an open blocker on a work item with no entry on the viewed date still appears in openBlockers (project-wide, not date-scoped)", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const item = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 1 });
+    await makeBlocker(db, {
+      orgId: ws.orgId,
+      workItemId: item.id,
+      description: "Blocked a while ago",
+      raisedBy: asha.id,
+      raisedAt: new Date("2026-10-01T10:00:00Z"),
+      raisedOn: "2026-10-01",
+    });
+
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date: "2026-11-25",
+      now: new Date("2026-11-25T04:00:00Z"),
+    });
+    expect(board.openBlockers).toHaveLength(1);
+    expect(board.counts.openBlockers).toBe(1);
+  });
+
+  test("an over-estimate item with two overrun notes shows the latest one as latestOverrunReason", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const item = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 1, estimateDays: 1 });
+
+    const plan1 = await makeDayPlan(db, {
+      orgId: ws.orgId,
+      userId: asha.id,
+      projectId: project.id,
+      date: "2026-11-23",
+      planSubmittedAt: new Date("2026-11-23T04:00:00Z"),
+    });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan1.id, workItemId: item.id, position: 0 });
+    const plan2 = await makeDayPlan(db, {
+      orgId: ws.orgId,
+      userId: asha.id,
+      projectId: project.id,
+      date: "2026-11-24",
+      planSubmittedAt: new Date("2026-11-24T04:00:00Z"),
+    });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan2.id, workItemId: item.id, position: 0 });
+
+    await db.insert(workItemNotes).values({
+      orgId: ws.orgId,
+      workItemId: item.id,
+      authorId: asha.id,
+      kind: "overrun",
+      body: "First reason",
+      createdAt: new Date("2026-11-23T10:00:00Z"),
+    });
+    await db.insert(workItemNotes).values({
+      orgId: ws.orgId,
+      workItemId: item.id,
+      authorId: asha.id,
+      kind: "overrun",
+      body: "Second (latest) reason",
+      createdAt: new Date("2026-11-24T10:00:00Z"),
+    });
+
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date: "2026-11-25",
+      now: new Date("2026-11-25T04:00:00Z"),
+    });
+    const overEstimateItem = board.overEstimate.find((i) => i.workItemId === item.id);
+    expect(overEstimateItem?.latestOverrunReason).toBe("Second (latest) reason");
   });
 });
 

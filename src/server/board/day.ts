@@ -1,9 +1,8 @@
-import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import { isMemberOn } from "@/lib/membership";
-import { assertCan } from "@/server/authz";
 import { eodState, planState, type EodState, type LeavePart, type PlanState } from "@/server/board/states";
 import type { createDb } from "@/server/db";
 import {
@@ -12,7 +11,6 @@ import {
   leaves,
   planEntries,
   projectMembers,
-  projects,
   tags,
   user,
   workItemNotes,
@@ -23,6 +21,7 @@ import {
   workspaces,
 } from "@/server/db/schema";
 import { getDaysWorked } from "@/server/queries/work-items";
+import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isLocked, isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
@@ -33,6 +32,12 @@ type WorkItemType = (typeof workItemTypeEnum.enumValues)[number];
 type WorkItemPriority = (typeof workItemPriorityEnum.enumValues)[number];
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** `DATE_RE`-shaped, but also a real calendar date (rejects e.g. `2026-02-30`, which Postgres's `date` type would otherwise 500 on). */
+function isValidDateString(d: string): boolean {
+  if (!DATE_RE.test(d)) return false;
+  return new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+}
 
 export type BoardTag = { id: string; name: string; color: string };
 
@@ -125,37 +130,9 @@ export type GetBoardDayInput = {
 };
 
 /**
- * Resolves `(wsSlug, key)` to a project scoped to the actor's org and checks `project.view`;
- * `NOT_FOUND` otherwise (never a forbidden error, so a board outside the actor's sight doesn't leak
- * its existence). A private copy rather than an import: each query module owns this check (see
- * `queries/work-items.ts`'s own `assertProjectView`, `queries/projects.ts`'s own `assertProjectManage`).
- */
-async function assertProjectView(
-  db: Db,
-  actor: Actor,
-  wsSlug: string,
-  key: string,
-): Promise<{ projectId: string; workspaceId: string }> {
-  const [ws] = await db
-    .select({ id: workspaces.id })
-    .from(workspaces)
-    .where(and(eq(workspaces.orgId, actor.orgId), eq(workspaces.slug, wsSlug)));
-  if (!ws) throw new AppError("NOT_FOUND", "Not found");
-
-  const [project] = await db
-    .select({ id: projects.id })
-    .from(projects)
-    .where(and(eq(projects.workspaceId, ws.id), eq(projects.key, key)));
-  if (!project) throw new AppError("NOT_FOUND", "Not found");
-
-  assertCan(actor, "project.view", { type: "project", projectId: project.id, workspaceId: ws.id });
-  return { projectId: project.id, workspaceId: ws.id };
-}
-
-/**
  * The project board's Day tab (Task 7.2 of sprint 7): one project, one date, every member shown
  * for that date (project members active on the date, per `isMemberOn`, plus anyone with a day plan
- * for it — a removed member with a plan that day still shows, see `functionality.md`), their plan
+ * for it — a removed member with a *submitted* plan that day still shows, see `functionality.md`), their plan
  * and EOD state (via Task 7.1's `planState`/`eodState`), their entries (day-locked the same way
  * `getWorkItemDetail` locks its daily log) and their open blockers. `overEstimate`/`openBlockers`
  * are project-wide, not scoped to `date` (see the sprint brief's controller rulings).
@@ -167,14 +144,15 @@ async function assertProjectView(
  * or empty does no filtering.
  */
 export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput): Promise<BoardDay> {
-  const { projectId, workspaceId } = await assertProjectView(db, actor, input.wsSlug, input.key);
+  const project = await getProjectByKey(db, actor, input.wsSlug, input.key);
+  const projectId = project.id;
 
-  const [wsRow] = await db.select().from(workspaces).where(eq(workspaces.id, workspaceId));
+  const [wsRow] = await db.select().from(workspaces).where(eq(workspaces.id, project.workspaceId));
   if (!wsRow) throw new AppError("NOT_FOUND", "Not found");
   const clock: WsClock = wsRow;
-  const holidaySet = await loadHolidaySet(db, workspaceId);
+  const holidaySet = await loadHolidaySet(db, project.workspaceId);
 
-  const date = input.date && DATE_RE.test(input.date) ? input.date : localDate(clock, input.now);
+  const date = input.date && isValidDateString(input.date) ? input.date : localDate(clock, input.now);
   const workingDay = isWorkingDay(clock, date, holidaySet);
   const pastPlanDue = isPastDue(clock, "plan", input.now, date);
   const pastEodDue = isPastDue(clock, "eod", input.now, date);
@@ -208,7 +186,10 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
       })
       .from(dayPlans)
       .innerJoin(user, eq(dayPlans.userId, user.id))
-      .where(and(eq(dayPlans.projectId, projectId), eq(dayPlans.date, date))),
+      // Only a *submitted* plan counts as "has a day plan for that date" — for board visibility
+      // (a removed member's unsubmitted draft doesn't resurrect their row) and for entries (a draft's
+      // entries aren't real EOD data yet), matching `getWorkItemDetail`'s own `isNotNull` filter.
+      .where(and(eq(dayPlans.projectId, projectId), eq(dayPlans.date, date), isNotNull(dayPlans.planSubmittedAt))),
     db
       .select({ userId: leaves.userId, part: leaves.part })
       .from(leaves)
@@ -243,7 +224,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
       .from(blockers)
       .innerJoin(workItems, eq(blockers.workItemId, workItems.id))
       .innerJoin(raiser, eq(blockers.raisedBy, raiser.id))
-      .where(and(eq(workItems.projectId, projectId), isNull(blockers.resolvedAt)))
+      .where(and(eq(workItems.projectId, projectId), isNull(blockers.resolvedAt), isNull(workItems.deletedAt)))
       .orderBy(desc(blockers.raisedAt)),
   ]);
 
@@ -428,7 +409,9 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
     }));
 
   const counts: BoardCounts = {
-    plansSubmitted: allMembers.filter((m) => m.planState === "submitted" || m.planState === "late").length,
+    // `no_work` also counts: `markNoWork` sets `planSubmittedAt` too, so it's a real submission
+    // (see the Summary tab's "plans on time" metric, which counts `no_work` as on time).
+    plansSubmitted: allMembers.filter((m) => m.planState === "submitted" || m.planState === "late" || m.planState === "no_work").length,
     noPlan: allMembers.filter((m) => m.planState === "no_plan").length,
     eodsSubmitted: allMembers.filter((m) => m.eodState === "submitted" || m.eodState === "late").length,
     missingEod: allMembers.filter((m) => m.eodState === "missing_eod").length,
