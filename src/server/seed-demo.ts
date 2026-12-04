@@ -45,6 +45,16 @@ function addDaysLocal(date: string, days: number): string {
   return new Date(Date.UTC(year, month - 1, day) + days * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** The next Monday strictly after `date` (a `yyyy-MM-dd` string, UTC-based like every `date` column). */
+function nextMonday(date: string): string {
+  const [year, month, day] = date.split("-").map(Number);
+  let t = Date.UTC(year, month - 1, day);
+  do {
+    t += 86_400_000;
+  } while (new Date(t).getUTCDay() !== 1);
+  return new Date(t).toISOString().slice(0, 10);
+}
+
 /**
  * A deterministic mix for the 30-day history loop, varied per date and per member (`salt`): mostly
  * `"normal"` (on-time plan + EOD), with a `"late"` plan, a `"missingEod"`, or no plan at all
@@ -460,6 +470,17 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
     await db
       .insert(leavesTable)
       .values([...raviLeaveDates].map((date) => ({ orgId: demoOrg.id, userId: ravi.userId, date, part: "full" as const })));
+
+    // Task 8.4: a future holiday placeholder (the owner hasn't named the next national holidays
+    // yet) and Asha's own upcoming leave, so the demo shows live leave-and-holidays data, not just
+    // the past-dated history above.
+    await db.insert(holidaysTable).values({
+      orgId: demoOrg.id,
+      workspaceId: webTeam.ws.id,
+      date: addDaysLocal(today, 30),
+      name: "Public holiday (placeholder)",
+    });
+    await db.insert(leavesTable).values({ orgId: demoOrg.id, userId: asha.userId, date: nextMonday(today), part: "full" });
 
     const historyMembers = [
       { userId: leo.userId, salt: 0, leaveDates: new Set<string>() },

@@ -21,7 +21,10 @@ export type Action =
   | "tag.manage"
   | "dayPlan.own"
   | "blocker.raise"
-  | "blocker.resolve";
+  | "blocker.resolve"
+  | "leave.recordFor"
+  | "leave.removeFor"
+  | "holiday.manage";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
@@ -38,6 +41,9 @@ export type Action =
  * - `blocker`: one blocker, its project and workspace, and who raised it, for `blocker.resolve`
  *   (raiser, leads, WS admins, Super Admin). `blocker.raise` uses the `project` shape instead
  *   (same as `workItem.create`): any project member can raise a blocker, so there's no raiser to check yet.
+ * - `leaveSubject`: the user leave is being recorded or removed for, with that user's own active
+ *   workspace and project ids (not the actor's), for `leave.recordFor`/`leave.removeFor` — themselves,
+ *   a lead of one of their projects, a WS admin of one of their workspaces, or the Super Admin.
  * A resource of the wrong type for the action is denied.
  */
 export type Resource =
@@ -49,7 +55,8 @@ export type Resource =
   | { type: "workItem"; projectId: string; workspaceId: string; reporterId: string; assigneeId: string | null }
   | { type: "workItemNote"; projectId: string; workspaceId: string; authorId: string }
   | { type: "dayPlan"; userId: string }
-  | { type: "blocker"; projectId: string; workspaceId: string; raisedBy: string };
+  | { type: "blocker"; projectId: string; workspaceId: string; raisedBy: string }
+  | { type: "leaveSubject"; targetUserId: string; targetWorkspaceIds: string[]; targetProjectIds: string[] };
 
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
@@ -65,6 +72,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case "user.create":
     case "project.manage":
     case "tag.manage":
+    case "holiday.manage":
       return resource.type === "workspace" && actor.workspaceRoles[resource.workspaceId] === "admin";
     case "user.manage": {
       if (resource.type !== "user" || resource.isSuperAdmin) return false;
@@ -123,6 +131,14 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
         (actor.workspaceRoles[resource.workspaceId] === "admin" ||
           actor.projectRoles[resource.projectId] === "lead" ||
           resource.raisedBy === actor.userId)
+      );
+    case "leave.recordFor":
+    case "leave.removeFor":
+      return (
+        resource.type === "leaveSubject" &&
+        (resource.targetUserId === actor.userId ||
+          resource.targetWorkspaceIds.some((id) => actor.workspaceRoles[id] === "admin") ||
+          resource.targetProjectIds.some((id) => actor.projectRoles[id] === "lead"))
       );
   }
 }

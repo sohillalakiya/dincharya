@@ -69,6 +69,9 @@ export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
         <details className="relative">
           <summary className="cursor-pointer list-none rounded px-2 py-1 text-sm hover:bg-muted">Account</summary>
           <div className="absolute right-0 z-10 mt-1 w-48 rounded-md border bg-background p-1 shadow-md">
+            <Link href="/leave" className="block rounded px-2 py-1.5 text-sm hover:bg-muted">
+              My leave
+            </Link>
             <a href="/change-password" className="block rounded px-2 py-1.5 text-sm hover:bg-muted">
               Change password
             </a>

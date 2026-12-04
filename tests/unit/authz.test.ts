@@ -57,6 +57,27 @@ const dayPlanOwnedByOther: Resource = { type: "dayPlan", userId: "someone-else" 
 // blocker.resolve targets: a blocker in project P1 raised by `projectMemberOfP1` ("pm") and one raised by someone else.
 const blockerP1SelfRaised: Resource = { type: "blocker", projectId: "P1", workspaceId: "A", raisedBy: "pm" };
 const blockerP1OtherRaised: Resource = { type: "blocker", projectId: "P1", workspaceId: "A", raisedBy: "someone-else" };
+// leave.recordFor/leave.removeFor targets: the actor themselves ("pm"), someone else who shares
+// project P1, someone else who shares only workspace A, and someone else who shares neither.
+const leaveSubjectSelf: Resource = { type: "leaveSubject", targetUserId: "pm", targetWorkspaceIds: [], targetProjectIds: [] };
+const leaveSubjectP1Member: Resource = {
+  type: "leaveSubject",
+  targetUserId: "someone-else",
+  targetWorkspaceIds: [],
+  targetProjectIds: ["P1"],
+};
+const leaveSubjectWsAMember: Resource = {
+  type: "leaveSubject",
+  targetUserId: "someone-else",
+  targetWorkspaceIds: ["A"],
+  targetProjectIds: [],
+};
+const leaveSubjectOutside: Resource = {
+  type: "leaveSubject",
+  targetUserId: "someone-else",
+  targetWorkspaceIds: ["B"],
+  targetProjectIds: ["P3"],
+};
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -150,6 +171,23 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project lead", projectLeadOfP1, "blocker.resolve", blockerP1OtherRaised, true],
   ["The raiser as a plain member", projectMemberOfP1, "blocker.resolve", blockerP1SelfRaised, true],
   ["A different member who didn't raise it", projectMemberOfP1, "blocker.resolve", blockerP1OtherRaised, false],
+  ["Super Admin", superAdmin, "leave.recordFor", leaveSubjectOutside, true],
+  ["WS admin of A", adminOfA, "leave.recordFor", leaveSubjectWsAMember, true],
+  ["WS admin of A", adminOfA, "leave.recordFor", leaveSubjectOutside, false],
+  ["Project lead", projectLeadOfP1, "leave.recordFor", leaveSubjectP1Member, true],
+  ["Project lead", projectLeadOfP1, "leave.recordFor", leaveSubjectOutside, false],
+  ["Member recording their own leave", projectMemberOfP1, "leave.recordFor", leaveSubjectSelf, true],
+  ["Member recording a fellow member's leave", projectMemberOfP1, "leave.recordFor", leaveSubjectP1Member, false],
+  ["Super Admin", superAdmin, "leave.removeFor", leaveSubjectOutside, true],
+  ["WS admin of A", adminOfA, "leave.removeFor", leaveSubjectWsAMember, true],
+  ["Project lead", projectLeadOfP1, "leave.removeFor", leaveSubjectP1Member, true],
+  ["Member removing their own leave", projectMemberOfP1, "leave.removeFor", leaveSubjectSelf, true],
+  ["Member removing a fellow member's leave", projectMemberOfP1, "leave.removeFor", leaveSubjectP1Member, false],
+  ["Super Admin", superAdmin, "holiday.manage", wsA, true],
+  ["WS admin of A", adminOfA, "holiday.manage", wsA, true],
+  ["WS admin of A", adminOfA, "holiday.manage", wsB, false],
+  ["Member of A", memberOfAActor, "holiday.manage", wsA, false],
+  ["Project lead", projectLeadOfP1, "holiday.manage", wsA, false],
 ];
 
 describe("can", () => {

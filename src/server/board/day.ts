@@ -84,6 +84,8 @@ export type BoardMemberRow = {
    * must be rendered from this field directly rather than from `planState`.
    */
   leavePart: LeavePart;
+  /** The leave row backing `leavePart`, or `null` when not on leave — targets `removeLeave`. */
+  leaveId: string | null;
   entries: BoardEntry[];
   /** Open blockers on work items assigned to this member (project-wide, not scoped to this date). */
   openBlockers: BoardBlocker[];
@@ -193,7 +195,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
       // entries aren't real EOD data yet), matching `getWorkItemDetail`'s own `isNotNull` filter.
       .where(and(eq(dayPlans.projectId, projectId), eq(dayPlans.date, date), isNotNull(dayPlans.planSubmittedAt))),
     db
-      .select({ userId: leaves.userId, part: leaves.part })
+      .select({ id: leaves.id, userId: leaves.userId, part: leaves.part })
       .from(leaves)
       .where(and(eq(leaves.orgId, actor.orgId), eq(leaves.date, date))),
     db
@@ -343,7 +345,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
     }
   }
 
-  const leaveByUser = new Map<string, LeavePart>(leaveRows.map((r) => [r.userId, r.part]));
+  const leaveByUser = new Map<string, { id: string; part: LeavePart }>(leaveRows.map((r) => [r.userId, { id: r.id, part: r.part }]));
   const planByUser = new Map(planRows.map((p) => [p.userId, p]));
   const memberByUser = new Map(memberRows.map((m) => [m.userId, m]));
 
@@ -356,7 +358,8 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
   const allMembers: BoardMemberRow[] = [...shownIds].map((userId) => {
     const memberRow = memberByUser.get(userId);
     const plan = planByUser.get(userId);
-    const leavePart: LeavePart = leaveByUser.get(userId) ?? null;
+    const leave = leaveByUser.get(userId);
+    const leavePart: LeavePart = leave?.part ?? null;
 
     return {
       userId,
@@ -375,6 +378,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
         pastEodDue,
       }),
       leavePart,
+      leaveId: leave?.id ?? null,
       entries: plan ? (entriesByDayPlan.get(plan.dayPlanId) ?? []) : [],
       openBlockers: openBlockersByAssignee.get(userId) ?? [],
     };

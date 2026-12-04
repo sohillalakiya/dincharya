@@ -55,4 +55,4 @@ Leave or a holiday added after an alert was sent does not retract the alert.
 ## Acceptance criteria
 
 - [ ] On a holiday or a non-working day, `runDueChecks` sends nothing. Members on full-day leave are never listed.
-- [ ] A lead can remove leave they can record for a member of their project, and a member trying to remove another member's leave gets `NOT_FOUND`.
+- [x] A lead can remove leave they can record for a member of their project, and a member trying to remove another member's leave gets `NOT_FOUND`.

@@ -86,6 +86,10 @@ export default async function BoardPage({
     throw error;
   }
 
+  // Leads of this project and WS admins see Record/Remove leave on each member row (leave-and-holidays screens.md).
+  const canManageLeave =
+    actor.isSuperAdmin || actor.workspaceRoles[project.workspaceId] === "admin" || actor.projectRoles[project.id] === "lead";
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 p-6 pb-0">
@@ -107,7 +111,16 @@ export default async function BoardPage({
               {board.members.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No members to show for this date.</p>
               ) : (
-                board.members.map((member) => <MemberRow key={member.userId} member={member} wsSlug={ws} projectKey={key} />)
+                board.members.map((member) => (
+                  <MemberRow
+                    key={member.userId}
+                    member={member}
+                    wsSlug={ws}
+                    projectKey={key}
+                    date={board.date}
+                    canManageLeave={canManageLeave}
+                  />
+                ))
               )}
             </div>
 
