@@ -1,14 +1,15 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { createDb } from "@/server/db";
 import { notifications, projectMembers, projects, workspaceMembers } from "@/server/db/schema";
+import type { NotificationType } from "@/lib/notifications";
 
 type Db = ReturnType<typeof createDb>;
 // The callback parameter type of `db.transaction(...)`: a `NodePgTransaction`, which supports the
 // same `select`/`insert`/`update` query builders as `Db` but not a nested `.transaction()`.
 export type Tx = Parameters<Db["transaction"]>[0] extends (tx: infer T) => Promise<unknown> ? T : never;
 
-// Sprint 6 adds "blocker_raised"/"blocker_resolved"; later sprints extend the union further.
-export type NotificationType = "work_item_assigned" | "work_item_noted" | "blocker_raised" | "blocker_resolved";
+// Every type lives in `src/lib/notifications.ts`, next to the payload shapes the bell reads.
+export type { NotificationType };
 
 /**
  * Inserts one `notifications` row per recipient, inside the caller's transaction. Deduplicates
