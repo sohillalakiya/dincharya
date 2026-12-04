@@ -47,7 +47,7 @@ async function assertLeaveAccess(
 }
 
 /** The earliest local date, across the actor's own active workspaces, at `now` — the self-removal floor. */
-async function earliestOwnDate(db: Db, actor: Actor, now: Date): Promise<string> {
+export async function earliestOwnDate(db: Db, actor: Actor, now: Date): Promise<string> {
   const wsIds = Object.keys(actor.workspaceRoles);
   if (wsIds.length === 0) return now.toISOString().slice(0, 10);
 

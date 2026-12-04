@@ -92,6 +92,16 @@ describe("removeLeave", () => {
       removeLeave(db, await actorFor(db, ravi.id), { leaveId: leave.id, now: new Date("2026-12-09T06:00:00Z") }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
+
+  test("Asha removing her own leave dated today (the earliest allowed date) succeeds", async () => {
+    const { org, asha } = await setup();
+    const now = new Date("2026-12-03T06:00:00Z"); // 2026-12-03 11:30 in Asia/Kolkata
+    const leave = await makeLeave(db, { orgId: org.id, userId: asha.id, date: "2026-12-03", part: "full" });
+
+    await removeLeave(db, await actorFor(db, asha.id), { leaveId: leave.id, now });
+
+    expect((await db.select().from(leaves).where(eq(leaves.id, leave.id)))[0]).toBeUndefined();
+  });
 });
 
 describe("leave on the board and summary", () => {

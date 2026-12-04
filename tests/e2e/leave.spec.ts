@@ -61,6 +61,19 @@ test("Asha adds full-day leave for next Monday and sees it on /leave", async ({ 
     const row = page.getByRole("listitem").filter({ hasText: monday });
     await expect(row).toBeVisible();
     await expect(row.getByText("Full day")).toBeVisible();
+    await expect(row.getByRole("button", { name: "Remove" })).toBeVisible();
+  });
+
+  await test.step("Asha adds a past leave day; it has no Remove button, unlike Monday's", async () => {
+    const pastDate = daysBefore(today, 3);
+    await page.getByLabel("Date").fill(pastDate);
+    await page.getByRole("button", { name: "Add leave" }).click();
+    const pastRow = page.getByRole("listitem").filter({ hasText: pastDate });
+    await expect(pastRow).toBeVisible();
+    await expect(pastRow.getByRole("button", { name: "Remove" })).toHaveCount(0);
+
+    const mondayRow = page.getByRole("listitem").filter({ hasText: monday });
+    await expect(mondayRow.getByRole("button", { name: "Remove" })).toBeVisible();
   });
 });
 

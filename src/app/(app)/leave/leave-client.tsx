@@ -68,34 +68,37 @@ export function AddLeaveForm({ userId }: { userId: string }) {
   );
 }
 
-export function MyLeaveList({ rows }: { rows: MyLeaveRow[] }) {
+export function MyLeaveList({ rows, removableFrom }: { rows: MyLeaveRow[]; removableFrom: string }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">No leave recorded.</p>;
 
   return (
     <ul className="flex flex-col gap-2">
       {rows.map((row) => (
-        <LeaveRow key={row.id} row={row} />
+        <LeaveRow key={row.id} row={row} removable={row.date >= removableFrom} />
       ))}
     </ul>
   );
 }
 
-function LeaveRow({ row }: { row: MyLeaveRow }) {
+/** `removable` mirrors `removeLeave`'s own self-removal floor (today or later) — see `earliestOwnDate`. */
+function LeaveRow({ row, removable }: { row: MyLeaveRow; removable: boolean }) {
   const { run, submitting, error } = useActionRunner();
 
   return (
     <li className="flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-sm">
       <span className="font-medium">{row.date}</span>
       <span className="text-muted-foreground">{PART_LABELS[row.part]}</span>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={submitting}
-        onClick={() => run(() => removeLeaveAction({ leaveId: row.id }))}
-      >
-        Remove
-      </Button>
+      {removable && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={submitting}
+          onClick={() => run(() => removeLeaveAction({ leaveId: row.id }))}
+        >
+          Remove
+        </Button>
+      )}
       {error && (
         <p role="alert" className="w-full text-sm text-destructive">
           {error}
