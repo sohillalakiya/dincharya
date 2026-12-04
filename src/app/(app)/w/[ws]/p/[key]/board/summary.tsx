@@ -1,12 +1,6 @@
 import { SummaryTable } from "@/components/board/summary-table";
-import type { SummaryRow } from "@/server/board/summary";
-import { isPastDue, localDate, type WsClock } from "@/server/time";
-
-/** `date` shifted by `days` calendar days — display-only range math (no timezone, like `summary.ts`'s own `addDays`). */
-function shiftDate(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day) + days * 86_400_000).toISOString().slice(0, 10);
-}
+import { summaryRange, type SummaryRow } from "@/server/board/summary";
+import type { WsClock } from "@/server/time";
 
 /**
  * The project board's Summary tab (Task 7.5): the last-30-days header (noting when today isn't
@@ -26,10 +20,7 @@ export function BoardSummary({
   wsSlug: string;
   projectKey: string;
 }) {
-  const today = localDate(ws, now);
-  const includesToday = isPastDue(ws, "eod", now, today);
-  const rangeEnd = includesToday ? today : shiftDate(today, -1);
-  const rangeStart = shiftDate(today, -29);
+  const { rangeStart, rangeEnd, includesToday } = summaryRange(ws, now);
 
   return (
     <div className="flex flex-col gap-4">
@@ -37,7 +28,7 @@ export function BoardSummary({
         <p className="text-sm text-muted-foreground">
           {rangeStart} – {rangeEnd}
         </p>
-        {!includesToday && <p className="text-sm text-muted-foreground">Today is counted after 19:00.</p>}
+        {!includesToday && <p className="text-sm text-muted-foreground">Today is counted after {ws.eodDueTime}.</p>}
       </div>
       <SummaryTable rows={rows} wsSlug={wsSlug} projectKey={projectKey} />
     </div>

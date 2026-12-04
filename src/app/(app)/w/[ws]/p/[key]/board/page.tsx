@@ -7,7 +7,6 @@ import { DayFilters } from "@/components/board/day-filters";
 import { MemberRow } from "@/components/board/member-row";
 import { OpenBlockersPanel } from "@/components/board/open-blockers-panel";
 import { OverEstimatePanel } from "@/components/board/over-estimate-panel";
-import { BoardSummary } from "@/app/(app)/w/[ws]/p/[key]/board/summary";
 import { getBoardDay } from "@/server/board/day";
 import { getBoardSummary, type SummaryRow } from "@/server/board/summary";
 import { db } from "@/server/db";
@@ -17,6 +16,7 @@ import { listActiveProjectMembers, listProjectTags } from "@/server/queries/work
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
 import type { WsClock } from "@/server/time";
+import { BoardSummary } from "./summary";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
 export const instant = false;

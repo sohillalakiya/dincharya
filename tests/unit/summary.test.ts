@@ -191,3 +191,23 @@ describe("computeMemberSummary — zero expected days", () => {
     expect(row.plansOnTime).toBe(0);
   });
 });
+
+describe("computeMemberSummary — lastPlanDate", () => {
+  test("is the chronologically latest plansByDate key, even when inserted out of date order", () => {
+    const plansByDate = new Map<string, ReturnType<typeof submittedPlan>>([
+      ["2026-11-20", submittedPlan("2026-11-20T04:00:00Z")],
+      ["2026-11-09", submittedPlan("2026-11-09T04:00:00Z")],
+      ["2026-12-02", submittedPlan("2026-12-02T04:00:00Z")],
+      ["2026-11-30", submittedPlan("2026-11-30T04:00:00Z")],
+    ]);
+    const row = computeMemberSummary(baseInput({ plansByDate }));
+
+    expect(row.lastPlanDate).toBe("2026-12-02");
+  });
+
+  test("is null when plansByDate is empty", () => {
+    const row = computeMemberSummary(baseInput({ plansByDate: new Map() }));
+
+    expect(row.lastPlanDate).toBeNull();
+  });
+});

@@ -53,18 +53,27 @@ function buildDateRange(ws: WsClock, holidays: Set<string>, now: Date, rangeStar
 }
 
 /**
- * The 30-day window's dates, as `SummaryDateInfo`: the 30 calendar dates ending today
- * (`localDate(ws, now)`), inclusive — except today itself only enters the window once
- * `isPastDue(ws, "eod", now, today)` is true; before that the window is the 29 earlier dates only
- * (see `computeMemberSummary`'s doc for why every date here already has `pastPlanDue`/`pastEodDue`
- * true). Exported so the unit test exercises the same range rule `getBoardSummary` uses, instead of
- * a second, private copy of it.
+ * The 30-day window's bounds, dates-only: the 30 calendar dates ending today (`localDate(ws, now)`),
+ * inclusive — except today itself only enters the window once `isPastDue(ws, "eod", now, today)` is
+ * true; before that the window is the 29 earlier dates only. Exported so every caller that needs the
+ * header's date range (the Summary tab's UI included) derives it from this one rule instead of a
+ * second, private copy of it.
+ */
+export function summaryRange(ws: WsClock, now: Date): { rangeStart: string; rangeEnd: string; includesToday: boolean } {
+  const todayStr = localDate(ws, now);
+  const includesToday = isPastDue(ws, "eod", now, todayStr);
+  const rangeEnd = includesToday ? todayStr : addDays(todayStr, -1);
+  const rangeStart = addDays(todayStr, -29);
+  return { rangeStart, rangeEnd, includesToday };
+}
+
+/**
+ * The 30-day window's dates, as `SummaryDateInfo` (see `computeMemberSummary`'s doc for why every
+ * date here already has `pastPlanDue`/`pastEodDue` true). Exported so the unit test exercises the
+ * same range rule `getBoardSummary` uses, instead of a second, private copy of it.
  */
 export function summaryDates(ws: WsClock, holidays: Set<string>, now: Date): SummaryDateInfo[] {
-  const todayStr = localDate(ws, now);
-  const includeToday = isPastDue(ws, "eod", now, todayStr);
-  const rangeEnd = includeToday ? todayStr : addDays(todayStr, -1);
-  const rangeStart = addDays(todayStr, -29);
+  const { rangeStart, rangeEnd } = summaryRange(ws, now);
   return buildDateRange(ws, holidays, now, rangeStart, rangeEnd);
 }
 
