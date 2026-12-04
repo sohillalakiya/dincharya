@@ -47,18 +47,28 @@ export function ScheduleForm({
     setWorkingDays((days) => (days.includes(day) ? days.filter((d) => d !== day) : [...days, day].sort()));
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
 
+    // Read the submitted values from the DOM (FormData), not the React state variables above.
+    // A field edited before hydration attaches its onChange listener updates the DOM but never
+    // reaches that state, so submitting the state would silently save stale data.
+    const formData = new FormData(e.currentTarget);
+    const submittedName = String(formData.get("name") ?? "");
+    const submittedTimezone = String(formData.get("timezone") ?? "");
+    const submittedWorkingDays = formData.getAll("workingDays").map(Number);
+    const submittedPlanDueTime = String(formData.get("planDueTime") ?? "");
+    const submittedEodDueTime = String(formData.get("eodDueTime") ?? "");
+
     const result = await updateWorkspaceAction({
       workspaceId: workspace.id,
-      name,
-      timezone,
-      workingDays,
-      planDueTime,
-      eodDueTime,
+      name: submittedName,
+      timezone: submittedTimezone,
+      workingDays: submittedWorkingDays,
+      planDueTime: submittedPlanDueTime,
+      eodDueTime: submittedEodDueTime,
     });
 
     setSubmitting(false);
@@ -66,6 +76,15 @@ export function ScheduleForm({
       setError(errorMessage(result));
       return;
     }
+    // Sync state to what was actually submitted: a field edited before hydration attached its
+    // onChange never updated this state, so without this the input would keep showing the old
+    // value even though the new one just saved successfully (router.refresh() alone won't reset
+    // state on an already-mounted component).
+    setName(submittedName);
+    setTimezone(submittedTimezone);
+    setWorkingDays(submittedWorkingDays);
+    setPlanDueTime(submittedPlanDueTime);
+    setEodDueTime(submittedEodDueTime);
     router.refresh();
   }
 
@@ -75,6 +94,7 @@ export function ScheduleForm({
         Name
         <input
           required
+          name="name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
@@ -94,6 +114,7 @@ export function ScheduleForm({
       <label className="flex flex-col gap-1 text-sm">
         Timezone
         <select
+          name="timezone"
           value={timezone}
           onChange={(e) => setTimezone(e.target.value)}
           className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
@@ -111,7 +132,13 @@ export function ScheduleForm({
         <div className="flex gap-2">
           {DAYS.map((day) => (
             <label key={day.value} className="flex items-center gap-1 text-sm">
-              <input type="checkbox" checked={workingDays.includes(day.value)} onChange={() => toggleDay(day.value)} />
+              <input
+                type="checkbox"
+                name="workingDays"
+                value={day.value}
+                checked={workingDays.includes(day.value)}
+                onChange={() => toggleDay(day.value)}
+              />
               {day.label}
             </label>
           ))}
@@ -123,6 +150,7 @@ export function ScheduleForm({
         <input
           type="time"
           required
+          name="planDueTime"
           value={planDueTime}
           onChange={(e) => setPlanDueTime(e.target.value)}
           className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
@@ -134,6 +162,7 @@ export function ScheduleForm({
         <input
           type="time"
           required
+          name="eodDueTime"
           value={eodDueTime}
           onChange={(e) => setEodDueTime(e.target.value)}
           className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
