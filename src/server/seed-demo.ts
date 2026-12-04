@@ -9,11 +9,21 @@ import { createWorkspace } from "./services/workspaces";
 import { getWorkspaceBySlug } from "./queries/workspaces";
 import { auth } from "./auth";
 import type { createDb } from "./db";
-import { dayPlans, organizations, planEntries, projects, user, workItems } from "./db/schema";
+import {
+  dayPlans,
+  holidays as holidaysTable,
+  leaves as leavesTable,
+  organizations,
+  planEntries,
+  projectMembers,
+  projects,
+  user,
+  workItems,
+} from "./db/schema";
 import { AppError } from "./result";
 import { loadActor, type Actor } from "./session";
 import { seed } from "./seed";
-import { localDate, previousWorkingDay } from "./time";
+import { isWorkingDay, localDate, previousWorkingDay } from "./time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -28,6 +38,40 @@ const WEB_TEAM_SCHEDULE = {
   planDueTime: "10:30",
   eodDueTime: "19:00",
 };
+
+/** `date` (a `yyyy-MM-dd` string) shifted by `days` calendar days — same UTC-based math `summary.ts`'s own private `addDays` uses. */
+function addDaysLocal(date: string, days: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * A deterministic mix for the 30-day history loop, varied per date and per member (`salt`): mostly
+ * `"normal"` (on-time plan + EOD), with a `"late"` plan, a `"missingEod"`, or no plan at all
+ * (`"skip"`) sprinkled in — matches this task's "most working days... a few late plans... some
+ * missing EODs". Deterministic (no `Math.random`) so re-running the seed idempotency check produces
+ * the same shape every time it does run.
+ */
+function historyVariant(date: string, salt: number): "normal" | "late" | "missingEod" | "skip" {
+  const n = (date.split("-").reduce((sum, part) => sum + Number(part), 0) + salt) % 10;
+  if (n === 0) return "skip";
+  if (n === 1 || n === 2) return "late";
+  if (n === 3) return "missingEod";
+  return "normal";
+}
+
+/**
+ * The entry status for a history date whose EOD was actually submitted (`"normal"`/`"late"`
+ * variants) — a deterministic `"done"`/`"partial"` mix, keyed off the same date+salt sum
+ * `historyVariant` already uses, just a different modulus. Not called for `"missingEod"` dates: no
+ * EOD means nothing was reported, so those entries stay `"planned"`.
+ */
+function entryStatusFor(date: string, salt: number): "done" | "partial" {
+  const n = (date.split("-").reduce((sum, part) => sum + Number(part), 0) + salt) % 3;
+  return n === 0 ? "partial" : "done";
+}
+
+const PARTIAL_EOD_NOTE = "Got partway through; picking it back up next working day.";
 
 const SUPER_ADMIN_EMAIL = "admin@demo.test";
 const WENDY_EMAIL = "wsadmin@demo.test";
@@ -359,6 +403,112 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
       description: "Waiting on vendor API credentials for CSV export.",
       now: new Date(),
     });
+
+    // Task 7.6: 30 calendar days of board/summary history for Leo, Asha and Ravi, a holiday, two
+    // leave days for Ravi, and Nina's backdated join — all guarded by this same `!existingItem`
+    // check so a second `pnpm db:seed:demo` run doesn't duplicate any of it.
+    //
+    // Deviation from this task's brief: it only calls out backdating Nina's `joinedAt` (she's the
+    // "new joiner" scenario). But `addProjectMember` always sets `joinedAt: new Date()` for Leo,
+    // Asha and Ravi too, and `isMemberOn` (src/lib/membership.ts, read by `getBoardSummary`'s
+    // `computeMemberSummary`) excludes any date before a member's own `joinedAt`'s local date — so
+    // without also backdating them, every history day below (all dated before "today") would be
+    // invisible on their own Summary rows until 30 real days had passed since this seed first ran.
+    // Backdating them here (well before the 30-day window) makes the seeded history actually show up.
+    await db
+      .update(projectMembers)
+      .set({ joinedAt: new Date(Date.now() - 35 * 86_400_000) })
+      .where(
+        and(
+          eq(projectMembers.projectId, webProject.project.id),
+          inArray(projectMembers.userId, [leo.userId, asha.userId, ravi.userId]),
+        ),
+      );
+
+    const historyItem = await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "task",
+      title: "Routine day-to-day work",
+      description: "Catch-all item used to populate 30 days of board/summary history.",
+      priority: "low",
+      // High enough that `isOverEstimate` never trips for it, however many history days reuse it.
+      estimateDays: 60,
+    });
+
+    const rangeStart = addDaysLocal(today, -29);
+    const rangeEnd = addDaysLocal(today, -1);
+
+    let holidayDate = addDaysLocal(today, -15);
+    while (!isWorkingDay(WEB_TEAM_SCHEDULE, holidayDate, holidays)) holidayDate = addDaysLocal(holidayDate, 1);
+    holidays.add(holidayDate);
+    await db.insert(holidaysTable).values({
+      orgId: demoOrg.id,
+      workspaceId: webTeam.ws.id,
+      date: holidayDate,
+      name: "Founders' Day",
+    });
+
+    const raviLeaveDates = new Set<string>();
+    for (const offset of [-8, -22]) {
+      let leaveDate = addDaysLocal(today, offset);
+      while (!isWorkingDay(WEB_TEAM_SCHEDULE, leaveDate, holidays) || raviLeaveDates.has(leaveDate)) {
+        leaveDate = addDaysLocal(leaveDate, 1);
+      }
+      raviLeaveDates.add(leaveDate);
+    }
+    await db
+      .insert(leavesTable)
+      .values([...raviLeaveDates].map((date) => ({ orgId: demoOrg.id, userId: ravi.userId, date, part: "full" as const })));
+
+    const historyMembers = [
+      { userId: leo.userId, salt: 0, leaveDates: new Set<string>() },
+      { userId: asha.userId, salt: 1, leaveDates: new Set<string>() },
+      { userId: ravi.userId, salt: 2, leaveDates: raviLeaveDates },
+    ];
+
+    for (let d = rangeStart; d <= rangeEnd; d = addDaysLocal(d, 1)) {
+      if (!isWorkingDay(WEB_TEAM_SCHEDULE, d, holidays)) continue;
+      for (const m of historyMembers) {
+        if (m.userId === asha.userId && (d === day1 || d === day2)) continue; // already seeded above
+        if (m.leaveDates.has(d)) continue;
+        const variant = historyVariant(d, m.salt);
+        if (variant === "skip") continue;
+
+        const [plan] = await db
+          .insert(dayPlans)
+          .values({
+            orgId: demoOrg.id,
+            userId: m.userId,
+            projectId: webProject.project.id,
+            date: d,
+            noWork: false,
+            planSubmittedAt: new Date(),
+            latePlan: variant === "late",
+            ...(variant === "missingEod" ? {} : { eodSubmittedAt: new Date() }),
+          })
+          .returning({ id: dayPlans.id });
+        // A "planned" plan carries no completed/partial work; only a submitted EOD reports an
+        // actual outcome, so `"missingEod"` dates stay `"planned"`.
+        const entryStatus = variant === "missingEod" ? "planned" : entryStatusFor(d, m.salt);
+        await db.insert(planEntries).values({
+          orgId: demoOrg.id,
+          dayPlanId: plan.id,
+          workItemId: historyItem.id,
+          position: 0,
+          status: entryStatus,
+          ...(entryStatus === "partial" ? { eodNote: PARTIAL_EOD_NOTE } : {}),
+        });
+      }
+    }
+
+    // Nina joined 10 days ago: she's already a project member (added above with `joinedAt: now`),
+    // so backdate that same row rather than creating a second membership — no service override
+    // parameter exists for this (see this task's controller notes).
+    await db
+      .update(projectMembers)
+      .set({ joinedAt: new Date(Date.now() - 10 * 86_400_000) })
+      .where(and(eq(projectMembers.projectId, webProject.project.id), eq(projectMembers.userId, nina.userId)));
   }
 
   return {

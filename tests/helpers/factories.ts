@@ -4,6 +4,7 @@ import {
   blockers,
   dayPlans,
   holidays,
+  leaves,
   organizations,
   planEntries,
   projectMembers,
@@ -112,6 +113,17 @@ export async function makeDayPlan(
     .values({ noWork: false, ...values })
     .returning();
   return plan;
+}
+
+export async function makeLeave(
+  db: Db,
+  values: Partial<typeof leaves.$inferInsert> & { orgId: string; userId: string; date: string; part?: "full" | "am" | "pm" },
+) {
+  const [leave] = await db
+    .insert(leaves)
+    .values({ part: "full", ...values })
+    .returning();
+  return leave;
 }
 
 export async function makeHoliday(

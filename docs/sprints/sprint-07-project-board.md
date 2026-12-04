@@ -101,7 +101,7 @@ Also finishes the board parts of users-and-auth #7, workspaces-and-projects #3 a
 
 ## Manual test script
 
-Setup: `pnpm db:seed:demo`, `pnpm dev`. Log in as `lead@demo.test`.
+Setup: drop and recreate the local dev database (`pnpm db:migrate` to rebuild it), then `pnpm db:seed:demo`, `pnpm dev`. Log in as `lead@demo.test`. Run the seed on the same day you run this script — the 30-day board/summary history is relative to the seed date, and re-running `pnpm db:seed:demo` against a database that already has WEB project data is a no-op (it won't refresh stale history from an earlier day or an earlier sprint's seed).
 
 1. Open WEB > Board. Expected: today's date, a row for each member, counts at the top.
 2. Pick the previous working day. Expected: the URL has `?date=`, and each member's entries for that day with notes and statuses.

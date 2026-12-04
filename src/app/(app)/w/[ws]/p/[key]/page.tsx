@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/server/db";
 import { getProjectByKey } from "@/server/queries/projects";
@@ -25,7 +26,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ ws: st
         {project.name} <span className="font-mono text-base text-muted-foreground">({project.key})</span>
       </h1>
       {project.archivedAt !== null && <p className="text-sm text-muted-foreground">This project is archived.</p>}
-      <p className="text-sm text-muted-foreground">The board arrives in a later sprint.</p>
+      {/* No date/member to pass here, so this links to the board's own route rather than `boardLink` (which requires a date) — the board defaults to today. */}
+      <Link href={`/w/${ws}/p/${key}/board`} className="text-sm hover:underline">
+        Open board
+      </Link>
     </div>
   );
 }
