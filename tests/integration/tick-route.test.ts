@@ -1,0 +1,47 @@
+import { afterAll, beforeEach, describe, expect, test, vi } from "vitest";
+import { POST } from "@/app/api/cron/tick/route";
+import { db } from "@/server/db";
+import { resetDb } from "../helpers/db";
+import { makeOrg, makeWorkspace } from "../helpers/factories";
+
+function tickRequest(authorization?: string) {
+  return new Request("http://localhost/api/cron/tick", {
+    method: "POST",
+    headers: authorization ? { authorization } : {},
+  });
+}
+
+beforeEach(async () => {
+  await resetDb();
+  vi.spyOn(console, "log").mockImplementation(() => {});
+});
+
+afterAll(async () => {
+  vi.restoreAllMocks();
+  await db.$client.end();
+});
+
+describe("POST /api/cron/tick", () => {
+  test("without the header it returns 401", async () => {
+    const res = await POST(tickRequest());
+    expect(res.status).toBe(401);
+  });
+
+  test("with a wrong bearer secret it returns 401", async () => {
+    const res = await POST(tickRequest("Bearer not-the-secret"));
+    expect(res.status).toBe(401);
+  });
+
+  test("with the right bearer secret it returns 200 and the JSON summary", async () => {
+    const org = await makeOrg(db);
+    await makeWorkspace(db, { orgId: org.id, slug: "web-team" });
+
+    const before = Date.now();
+    const res = await POST(tickRequest(`Bearer ${process.env.CRON_SECRET}`));
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { ranAt: string; workspaces: Array<{ slug: string }> };
+    expect(new Date(body.ranAt).getTime()).toBeGreaterThanOrEqual(before - 1000);
+    expect(body.workspaces.map((w) => w.slug)).toEqual(["web-team"]);
+  });
+});
