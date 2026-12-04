@@ -1386,15 +1386,15 @@
     "semantic_hash": ""
   },
   "src/server/board/day.ts": {
-    "mtime": 1796378824.3747919,
-    "seen": 1796379146.454076,
-    "ast_hash": "d6ee74ab7e1f00438579fd5fe9be1420",
+    "mtime": 1796379283.7869794,
+    "seen": 1796379452.738194,
+    "ast_hash": "3ff8c0517b2c43813daf86f1317adf87",
     "semantic_hash": ""
   },
   "tests/integration/board-day.test.ts": {
-    "mtime": 1796378996.7819445,
-    "seen": 1796379146.456841,
-    "ast_hash": "74e316f64b4300ba972495c940de5bbb",
+    "mtime": 1796379293.0818627,
+    "seen": 1796379452.7409937,
+    "ast_hash": "44065520d8e13da8d6b5f2c5705254c7",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

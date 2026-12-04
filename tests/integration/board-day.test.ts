@@ -209,6 +209,18 @@ describe("getBoardDay", () => {
     expect(board.date).toBe("2026-12-03");
   });
 
+  test("a date with an out-of-range month/day (2026-13-45) falls back to today rather than crashing", async () => {
+    const { leo } = await setup();
+    const now = new Date("2026-12-02T20:00:00Z"); // 2026-12-03 01:30 IST
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date: "2026-13-45",
+      now,
+    });
+    expect(board.date).toBe("2026-12-03");
+  });
+
   test("a blocker on a soft-deleted work item is excluded from openBlockers and counts.openBlockers", async () => {
     const { ws, project, asha, leo } = await setup();
     const item = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, number: 1 });

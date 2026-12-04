@@ -36,7 +36,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 /** `DATE_RE`-shaped, but also a real calendar date (rejects e.g. `2026-02-30`, which Postgres's `date` type would otherwise 500 on). */
 function isValidDateString(d: string): boolean {
   if (!DATE_RE.test(d)) return false;
-  return new Date(`${d}T00:00:00Z`).toISOString().slice(0, 10) === d;
+  const dt = new Date(`${d}T00:00:00Z`);
+  if (Number.isNaN(dt.getTime())) return false; // e.g. 2026-13-45: month/day out of JS's own parseable range.
+  return dt.toISOString().slice(0, 10) === d;
 }
 
 export type BoardTag = { id: string; name: string; color: string };

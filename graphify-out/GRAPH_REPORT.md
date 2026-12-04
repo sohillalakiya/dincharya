@@ -1,7 +1,7 @@
 # Graph Report - dinacharya  (2026-12-04)
 
 ## Corpus Check
-- 230 files · ~118,241 words
+- 230 files · ~118,312 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `81e43eff`
+- Built from commit: `1632a855`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -447,16 +447,16 @@ Nodes (7): pg@8.23.1, dotenv@18.0.10, dotenv, pg, globalSetup(), root, root
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `AppError` connect `AppError` to `db/index.ts`, `Tasks`, `work-item-notes.ts`, `authz.test.ts`, `services/work-items.ts`, `services/tags.ts`, `projects/page.tsx`, `actions/projects.ts`, `time.ts`, `server/seed-demo.ts`, `services/day-plans.ts`, `session.ts`, `work-items/page.tsx`, `next`, `today.ts`, `services/eod.ts`, `queries/work-items.ts`, `day.ts`, `queries/projects.ts`?**
-  _High betweenness centrality (0.105) - this node is a cross-community bridge._
+  _High betweenness centrality (0.109) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `AppError` (e.g. with `Shared names` and `Task 2.2: Actor, session and actions`) actually correct?**
   _`AppError` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **Should `db/index.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.11861774412735392 - nodes in this community are weakly interconnected._
-- **Why does `Shared conventions` connect `Implementation sprints` to `db/index.ts`, `time.ts`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
+- **Why does `Implementation sprints` connect `Implementation sprints` to `overview.md`?**
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Should `Tasks` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
-- **Why does `Implementation sprints` connect `Implementation sprints` to `overview.md`?**
-  _High betweenness centrality (0.063) - this node is a cross-community bridge._
+- **Why does `Shared conventions` connect `Implementation sprints` to `db/index.ts`, `time.ts`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
 - **Should `work-item-notes.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.1028225806451613 - nodes in this community are weakly interconnected._
