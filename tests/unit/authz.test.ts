@@ -39,6 +39,21 @@ const projectInA: Resource = { type: "project", projectId: "P1", workspaceId: "A
 const projectInB: Resource = { type: "project", projectId: "P2", workspaceId: "B" };
 const projectMemberOfP1 = actor({ userId: "pm", workspaceRoles: { A: "member" }, projectRoles: { P1: "member" } });
 const projectLeadOfP1 = actor({ userId: "pl", workspaceRoles: { A: "member" }, projectRoles: { P1: "lead" } });
+// workItem.create targets: a different project (P3) in the same workspace A, and a WS admin of B.
+const projectMemberOfP3 = actor({ userId: "pm3", workspaceRoles: { A: "member" }, projectRoles: { P3: "member" } });
+const adminOfB = actor({ userId: "admin-b", workspaceRoles: { B: "admin" } });
+// workItem.edit targets: an item in project P1 (workspace A), reported by someone other than the
+// actor, and one reported by `projectMemberOfP1` itself ("pm").
+const workItemP1OtherReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: null };
+const workItemP1SelfReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "pm", assigneeId: null };
+// workItem.reEstimate targets: a member who is neither reporter nor assignee, and one who is the assignee only.
+const workItemP1SelfAssignee: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: "pm" };
+// workItemNote.delete targets: a note authored by `projectMemberOfP1` ("pm") and one authored by someone else.
+const noteP1SelfAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "pm" };
+const noteP1OtherAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "someone-else" };
+// dayPlan.own targets: the planner's own day plan ("pm") vs. someone else's.
+const dayPlanOwnedByPm: Resource = { type: "dayPlan", userId: "pm" };
+const dayPlanOwnedByOther: Resource = { type: "dayPlan", userId: "someone-else" };
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -69,6 +84,11 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["WS admin of A", adminOfA,       "project.manage",   wsB,           false],
   ["Member of A",   memberOfAActor, "project.manage",   wsA,           false],
   ["Project member", projectMemberOfP1, "project.manage", wsA,         false],
+  ["Super Admin",   superAdmin,     "tag.manage",   wsA,           true],
+  ["WS admin of A", adminOfA,       "tag.manage",   wsA,           true],
+  ["WS admin of A", adminOfA,       "tag.manage",   wsB,           false],
+  ["Member of A",   memberOfAActor, "tag.manage",   wsA,           false],
+  ["Project lead",  projectLeadOfP1, "tag.manage",  wsA,           false],
   ["Super Admin",   superAdmin,     "project.view",     projectInB,    true],
   ["WS admin of A", adminOfA,       "project.view",     projectInA,    true],
   ["WS admin of A", adminOfA,       "project.view",     projectInB,    false],
@@ -77,6 +97,45 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project member", projectMemberOfP1, "project.view", projectInB,    false],
   ["Member of A",   memberOfAActor, "project.view",     projectInA,    false],
   ["Project member", projectMemberOfP1, "project.view", wsA,           false],
+  ["Super Admin",   superAdmin,     "workItem.create",  projectInA,    true],
+  ["WS admin of A", adminOfA,       "workItem.create",  projectInA,    true],
+  ["Project lead",  projectLeadOfP1, "workItem.create", projectInA,    true],
+  ["Project member", projectMemberOfP1, "workItem.create", projectInA, true],
+  ["Member of other project in A", projectMemberOfP3, "workItem.create", projectInA, false],
+  ["WS admin of B", adminOfB,       "workItem.create",  projectInA,    false],
+  ["Super Admin",   superAdmin,     "workItem.changeStatus", projectInA, true],
+  ["WS admin of A", adminOfA,       "workItem.changeStatus", projectInA, true],
+  ["Project lead",  projectLeadOfP1, "workItem.changeStatus", projectInA, true],
+  ["Project member", projectMemberOfP1, "workItem.changeStatus", projectInA, true],
+  ["Super Admin",   superAdmin,     "workItem.assign",  projectInA,    true],
+  ["WS admin of A", adminOfA,       "workItem.assign",  projectInA,    true],
+  ["Project lead",  projectLeadOfP1, "workItem.assign", projectInA,    true],
+  ["Project member", projectMemberOfP1, "workItem.assign", projectInA, true],
+  ["Super Admin",   superAdmin,     "workItem.tag",  projectInA,    true],
+  ["WS admin of A", adminOfA,       "workItem.tag",  projectInA,    true],
+  ["Project lead",  projectLeadOfP1, "workItem.tag", projectInA,    true],
+  ["Project member", projectMemberOfP1, "workItem.tag", projectInA, true],
+  ["Member of other project in A", projectMemberOfP3, "workItem.tag", projectInA, false],
+  ["WS admin of B", adminOfB,       "workItem.tag",  projectInA,    false],
+  ["Super Admin",   superAdmin,     "workItem.edit",    workItemP1OtherReporter, true],
+  ["WS admin of A", adminOfA,       "workItem.edit",    workItemP1OtherReporter, true],
+  ["Project lead (not reporter)", projectLeadOfP1, "workItem.edit", workItemP1OtherReporter, true],
+  ["Member who is the reporter", projectMemberOfP1, "workItem.edit", workItemP1SelfReporter, true],
+  ["Member who is not the reporter", projectMemberOfP1, "workItem.edit", workItemP1OtherReporter, false],
+  ["Super Admin", superAdmin, "workItem.reEstimate", workItemP1OtherReporter, true],
+  ["WS admin of A", adminOfA, "workItem.reEstimate", workItemP1OtherReporter, true],
+  ["Project lead", projectLeadOfP1, "workItem.reEstimate", workItemP1OtherReporter, true],
+  ["Member who is the reporter", projectMemberOfP1, "workItem.reEstimate", workItemP1SelfReporter, true],
+  ["Member who is the assignee (not reporter)", projectMemberOfP1, "workItem.reEstimate", workItemP1SelfAssignee, true],
+  ["Member who is neither", projectMemberOfP1, "workItem.reEstimate", workItemP1OtherReporter, false],
+  ["Super Admin", superAdmin, "workItemNote.delete", noteP1OtherAuthor, true],
+  ["WS admin of A", adminOfA, "workItemNote.delete", noteP1OtherAuthor, true],
+  ["Project lead", projectLeadOfP1, "workItemNote.delete", noteP1OtherAuthor, true],
+  ["Note's author as a plain member", projectMemberOfP1, "workItemNote.delete", noteP1SelfAuthor, true],
+  ["A different member", projectMemberOfP1, "workItemNote.delete", noteP1OtherAuthor, false],
+  ["Super Admin", superAdmin, "dayPlan.own", dayPlanOwnedByOther, true],
+  ["Planner on their own plan", projectMemberOfP1, "dayPlan.own", dayPlanOwnedByPm, true],
+  ["Planner on someone else's plan", projectMemberOfP1, "dayPlan.own", dayPlanOwnedByOther, false],
 ];
 
 describe("can", () => {

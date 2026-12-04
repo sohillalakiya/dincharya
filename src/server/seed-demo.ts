@@ -1,20 +1,32 @@
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { addProjectMember, addWorkspaceMember } from "./services/memberships";
 import { createProject, archiveProject } from "./services/projects";
+import { createWorkItem, changeStatus } from "./services/work-items";
+import { setItemTags } from "./services/tags";
 import { createWsAdmin } from "./services/users";
 import { createWorkspace } from "./services/workspaces";
 import { getWorkspaceBySlug } from "./queries/workspaces";
 import { auth } from "./auth";
 import type { createDb } from "./db";
-import { organizations, projects, user } from "./db/schema";
+import { dayPlans, organizations, planEntries, projects, user, workItems } from "./db/schema";
 import { AppError } from "./result";
 import { loadActor, type Actor } from "./session";
 import { seed } from "./seed";
+import { localDate, previousWorkingDay } from "./time";
 
 type Db = ReturnType<typeof createDb>;
 
 const DEMO_PASSWORD = "Demo-pass-123";
 const ORG_NAME = "Demo Co";
+
+// Same defaults `resolveSchedule` in services/workspaces.ts falls back to; the demo Web Team
+// workspace is created with no schedule overrides, so this is its actual schedule.
+const WEB_TEAM_SCHEDULE = {
+  timezone: "Asia/Kolkata",
+  workingDays: [1, 2, 3, 4, 5],
+  planDueTime: "10:30",
+  eodDueTime: "19:00",
+};
 
 const SUPER_ADMIN_EMAIL = "admin@demo.test";
 const WENDY_EMAIL = "wsadmin@demo.test";
@@ -160,6 +172,160 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
     .update(user)
     .set({ mustChangePassword: false })
     .where(and(eq(user.orgId, demoOrg.id), ne(user.email, NINA_EMAIL)));
+
+  // Idempotency guard (matches seedDemo's own documented guarantee): skip the whole block on a
+  // second run rather than duplicating items.
+  const [existingItem] = await db
+    .select({ id: workItems.id })
+    .from(workItems)
+    .where(eq(workItems.projectId, webProject.project.id))
+    .limit(1);
+
+  if (!existingItem) {
+    const leoActor = await loadActor(db, leo.userId);
+    const ashaActor = await loadActor(db, asha.userId);
+    if (!leoActor || !ashaActor) throw new Error("Could not load Leo's or Asha's actor");
+
+    const filler1 = await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "task",
+      title: "Set up CI pipeline for web project",
+      description: "Configure GitHub Actions to run lint, test and build on every push.",
+      priority: "medium",
+      estimateDays: 2,
+      assigneeId: ravi.userId,
+    });
+    const filler2 = await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "feature",
+      title: "Add dark mode toggle",
+      description: "Let users switch the app to a dark color scheme.",
+      priority: "low",
+      estimateDays: 3,
+      assigneeId: nina.userId,
+    });
+    // #3: over-estimate item (WEB-3) — reported by and assigned to Asha.
+    const web3 = await createWorkItem(db, ashaActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "bug",
+      title: "Checkout button unresponsive on Safari",
+      description: "Clicking checkout does nothing on Safari/iOS; no console errors.",
+      priority: "high",
+      estimateDays: 1,
+      assigneeId: asha.userId,
+    });
+    await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "task",
+      title: "Write onboarding docs for new hires",
+      description: "Document local setup, seed data and the demo roster.",
+      priority: "low",
+      estimateDays: 1.5,
+      assigneeId: leo.userId,
+    });
+    const filler5 = await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "feature",
+      title: "Add CSV export to reports page",
+      description: "Let project leads export the reports table as CSV.",
+      priority: "medium",
+      estimateDays: 4,
+      assigneeId: asha.userId,
+    });
+    const filler6 = await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "improvement",
+      title: "Speed up project dashboard load time",
+      description: "Dashboard queries are slow with more than a few projects.",
+      priority: "high",
+      estimateDays: 2.5,
+      assigneeId: ravi.userId,
+    });
+    await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "research",
+      title: "Evaluate websocket libraries for live updates",
+      description: "Compare options for pushing live plan updates to the board.",
+      priority: "low",
+      estimateDays: 3,
+    });
+    await createWorkItem(db, leoActor, {
+      projectId: webProject.project.id,
+      source: "list",
+      type: "support",
+      title: "Investigate recurring login timeout reports",
+      description: "A few users report their session expiring mid-task.",
+      priority: "medium",
+      estimateDays: 1,
+      assigneeId: nina.userId,
+    });
+
+    await setItemTags(db, leoActor, { workItemId: filler1.id, names: ["frontend"] });
+    await setItemTags(db, ashaActor, { workItemId: web3.id, names: ["frontend"] });
+    await setItemTags(db, leoActor, { workItemId: filler5.id, names: ["api"] });
+    await setItemTags(db, leoActor, { workItemId: filler6.id, names: ["client-x"] });
+
+    // One done item, deliberately not WEB-3 so it doesn't interfere with the over-estimate scenario.
+    await changeStatus(db, leoActor, { id: filler2.id, to: "done" });
+
+    // Over-estimate setup for WEB-3: two submitted day plans on the two most recent working days,
+    // each with one plan entry pointing at WEB-3 — getDaysWorked returns 2, isOverEstimate(2, 1) is true.
+    //
+    // day1 (the single most recent previous working day, the one `getSuggestions` reads) also gets a
+    // WEB-5 plan entry and is EOD-submitted — Task 5.6's required end state: "Asha has a submitted
+    // plan on the previous working day with WEB-3 and WEB-5 still in progress (EOD submitted, so
+    // sprint 6's pending EOD section stays empty for her)". day2 keeps just WEB-3, unchanged, so
+    // `getDaysWorked` still returns 2 for it.
+    const holidays = new Set<string>();
+    const today = localDate(WEB_TEAM_SCHEDULE, new Date());
+    const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, today, holidays);
+    const day2 = previousWorkingDay(WEB_TEAM_SCHEDULE, day1, holidays);
+    for (const date of [day1, day2]) {
+      const [plan] = await db
+        .insert(dayPlans)
+        .values({
+          orgId: demoOrg.id,
+          userId: asha.userId,
+          projectId: webProject.project.id,
+          date,
+          noWork: false,
+          planSubmittedAt: new Date(),
+          ...(date === day1 ? { eodSubmittedAt: new Date() } : {}),
+        })
+        .returning({ id: dayPlans.id });
+      await db.insert(planEntries).values({
+        orgId: demoOrg.id,
+        dayPlanId: plan.id,
+        workItemId: web3.id,
+        position: 0,
+        status: "planned",
+      });
+      if (date === day1) {
+        await db.insert(planEntries).values({
+          orgId: demoOrg.id,
+          dayPlanId: plan.id,
+          workItemId: filler5.id,
+          position: 1,
+          status: "planned",
+        });
+      }
+    }
+
+    // Both WEB-3 and WEB-5 need to still be `in_progress` for `getSuggestions`'s "still in_progress"
+    // condition — this seed predates `addEntry`/`submitPlan`, so nothing has ever transitioned them
+    // away from the `open` status `createWorkItem` gave them above.
+    await db
+      .update(workItems)
+      .set({ status: "in_progress", updatedAt: new Date() })
+      .where(inArray(workItems.id, [web3.id, filler5.id]));
+  }
 
   return {
     orgCreated,

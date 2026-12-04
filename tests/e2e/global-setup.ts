@@ -10,7 +10,7 @@ export default async function globalSetup() {
 
   const { resetDb, testDb } = await import("../helpers/db");
   const { seed } = await import("../../src/server/seed");
-  const { setupWorkspaceAdminFixture } = await import("./fixtures");
+  const { setupWorkspaceAdminFixture, setupWorkItemsFixture, setupDailyPlanFixture } = await import("./fixtures");
 
   await resetDb();
   await seed(testDb, {
@@ -22,4 +22,8 @@ export default async function globalSetup() {
   // auth.spec.ts changes the env Super Admin's own password; this fixture never touches that flow,
   // it only uses the Super Admin's actor to set up Task 3.5's workspace/user/project fixture.
   await setupWorkspaceAdminFixture(testDb, process.env.SUPERADMIN_EMAIL!);
+  // Task 4.9's work-items.spec.ts fixture: Asha/Leo and WEB-3 (already over estimate).
+  await setupWorkItemsFixture(testDb, process.env.SUPERADMIN_EMAIL!);
+  // Task 5.6's daily-plan.spec.ts fixture: WEB-5/WEB-7, Asha's EOD-submitted day1 plan, and Ravi + Ops/OPS.
+  await setupDailyPlanFixture(testDb, process.env.SUPERADMIN_EMAIL!);
 }

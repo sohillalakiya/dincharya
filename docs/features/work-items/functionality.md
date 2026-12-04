@@ -135,16 +135,16 @@ See [notifications](../notifications/functionality.md).
 
 ## Acceptance criteria
 
-- [ ] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
-- [ ] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
-- [ ] A member can delete their own item that has no plan entries but not another member's, and a lead can delete any item that has no plan entries. Deleting an item that has plan entries fails with `CONFLICT`, and cancelling it works. Deleted items leave the list but stay in the database.
+- [x] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
+- [x] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
+- [x] A member can delete their own item that has no plan entries but not another member's, and a lead can delete any item that has no plan entries. Deleting an item that has plan entries fails with `CONFLICT`, and cancelling it works. Deleted items leave the list but stay in the database.
 - [ ] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
-- [ ] A user cannot open another project's work item by URL (`NOT_FOUND`).
-- [ ] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
-- [ ] Adding an 11th tag to one work item fails with `VALIDATION`.
-- [ ] Filtering the work item list by a tag shows only items that have that tag.
-- [ ] A tag created in project A is offered in project B of the same workspace, and is never offered in another workspace.
-- [ ] Only a WS admin or the Super Admin can rename or delete a tag (others get `NOT_FOUND`). Deleting a tag removes it from every work item.
-- [ ] Reopening a done item that has plan entries sets `in_progress` and clears `completed_at`. Un-cancelling a cancelled item with no plan entries sets `open`.
-- [ ] A re-estimate below days worked fails with `VALIDATION`.
-- [ ] Days worked count only dates whose day plan was submitted.
+- [x] A user cannot open another project's work item by URL (`NOT_FOUND`).
+- [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
+- [x] Adding an 11th tag to one work item fails with `VALIDATION`.
+- [x] Filtering the work item list by a tag shows only items that have that tag.
+- [x] A tag created in project A is offered in project B of the same workspace, and is never offered in another workspace.
+- [x] Only a WS admin or the Super Admin can rename or delete a tag (others get `NOT_FOUND`). Deleting a tag removes it from every work item.
+- [x] Reopening a done item that has plan entries sets `in_progress` and clears `completed_at`. Un-cancelling a cancelled item with no plan entries sets `open`.
+- [x] A re-estimate below days worked fails with `VALIDATION`.
+- [x] Days worked count only dates whose day plan was submitted.
