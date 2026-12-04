@@ -31,7 +31,7 @@ Counts of:
 ### Member rows
 
 One row per member shown for that date (see [functionality.md](functionality.md#data-shown)), or only the filtered member, with:
-- **Plan state:** submitted, late, no plan, no work, or on leave (full day or half day).
+- **Plan state:** submitted, late, no plan, no work, on leave (full day or half day), not yet due (before plan-due, or on a future date), or not a working day.
 - **EOD state:** submitted, late, missing EOD, or not yet due. Empty when there is no plan.
 - **Entries:** for each planned work item: number and title, tags, type, priority, today's note, today's status, EOD note, whether the item was marked complete, and an "over estimate" badge showing days worked against the estimate. On a locked day, an entry with no EOD shows as Not done ("no EOD").
 - **Open blockers** on work items assigned to that member.

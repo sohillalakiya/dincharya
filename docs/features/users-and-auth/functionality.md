@@ -79,4 +79,4 @@ While `must_change_password` is set, middleware redirects every page to `/change
 - [x] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
 - [ ] A deactivated user cannot log in, and their open sessions stop working.
 - [ ] A reactivated user can log in again with their existing password, and still has their workspace and project memberships.
-- [ ] A user removed from a workspace no longer sees it in the switcher, is left out of its checks, and opening its pages returns `NOT_FOUND`. Their past plans still show on the board for earlier dates.
+- [x] A user removed from a workspace no longer sees it in the switcher, is left out of its checks, and opening its pages returns `NOT_FOUND`. Their past plans still show on the board for earlier dates.

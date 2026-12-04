@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "docs/features/daily-plan-and-eod/functionality.md": {
-    "mtime": 1796376143.674498,
-    "seen": 1796376705.4926584,
-    "ast_hash": "218fcfae0964e7b5adc7c0f7f00f37e5",
+    "mtime": 1796404774.9778497,
+    "seen": 1796404804.26672,
+    "ast_hash": "ff5d6c30913622e9af5fb51b35b4dfad",
     "semantic_hash": ""
   },
   "docs/features/daily-plan-and-eod/screens.md": {
@@ -120,21 +120,21 @@
     "semantic_hash": ""
   },
   "docs/features/project-board/functionality.md": {
-    "mtime": 1796232665.1217833,
-    "seen": 1796234672.168055,
-    "ast_hash": "215ce72360bf4ce998f962a351e8dba8",
+    "mtime": 1796404767.6765995,
+    "seen": 1796404804.266865,
+    "ast_hash": "89ee7aa397719980987b37c7d14493b2",
     "semantic_hash": ""
   },
   "docs/features/project-board/screens.md": {
-    "mtime": 1796232665.1237833,
-    "seen": 1796234672.1680598,
-    "ast_hash": "e4bb6f19889b2f2b0023d7d7fd1d06f7",
+    "mtime": 1796404779.9958918,
+    "seen": 1796404804.266868,
+    "ast_hash": "25ece6dcb791f8af88a7a66cc8e4cbbd",
     "semantic_hash": ""
   },
   "docs/features/users-and-auth/functionality.md": {
-    "mtime": 1796303216.0556433,
-    "seen": 1796310265.392003,
-    "ast_hash": "fef5658d9fddec8a58f69ce0a712e970",
+    "mtime": 1796404775.3588529,
+    "seen": 1796404804.266871,
+    "ast_hash": "0bcf9b2a96a4d879f9d1a35ba5df8d39",
     "semantic_hash": ""
   },
   "docs/features/users-and-auth/screens.md": {
@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "docs/features/workspaces-and-projects/functionality.md": {
-    "mtime": 1796303216.0556433,
-    "seen": 1796310265.3921118,
-    "ast_hash": "01834981a0f916917ab17e7485e1679f",
+    "mtime": 1796404775.1708512,
+    "seen": 1796404804.266956,
+    "ast_hash": "6a2498467d896d0ed4898101419814b7",
     "semantic_hash": ""
   },
   "docs/features/workspaces-and-projects/screens.md": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "docs/sprints/sprint-07-project-board.md": {
-    "mtime": 1796233533.2391858,
-    "seen": 1796234672.1681306,
-    "ast_hash": "1464d6073ab624b073d6e111f52e912c",
+    "mtime": 1796404784.6089303,
+    "seen": 1796404804.2671623,
+    "ast_hash": "c9bd6821246fdb96d8c99f92f524fbfc",
     "semantic_hash": ""
   },
   "docs/sprints/sprint-08-leave-and-holidays.md": {

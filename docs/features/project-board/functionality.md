@@ -16,7 +16,7 @@ Members can read their teammates' plans (agent's call), so visibility goes both 
 ## Who did what on a date
 
 The user decided that the board answers "who did what on which date" (2026-12-02). There is no separate view.
-- The Day tab opens any past or current date with `?date=YYYY-MM-DD`, and one member with `&member=<userId>`.
+- The Day tab opens any date with `?date=YYYY-MM-DD`, and one member with `&member=<userId>` — including a future date, which shows "not yet due" states rather than an error.
 - For each member and date it shows every entry: work item, today's note, today's status, EOD note, whether the item was marked complete, and the member's open blockers.
 - Leads see this for their projects. Workspace admins see it for every project in their workspace. The Super Admin sees every project.
 - Links with these parameters can be shared and bookmarked. The bell's digest links use them.
@@ -25,7 +25,7 @@ The user decided that the board answers "who did what on which date" (2026-12-02
 ## Data shown
 
 - The board reads `day_plans`, `plan_entries`, `work_items`, `blockers` and `leaves` for one project and one date, in the workspace's timezone.
-- **Members shown for a date:** people who were members of the project on that date (see [data-model.md](../../architecture/data-model.md#calculated-values)), plus anyone who has a day plan for that date. Leads are listed like any member.
+- **Members shown for a date:** people who were members of the project on that date (see [data-model.md](../../architecture/data-model.md#calculated-values)), plus anyone who has a **submitted** day plan for that date (an unsubmitted draft doesn't count — it's private work-in-progress, not a submission). Leads are listed like any member.
 - **Plan state** comes from `plan_submitted_at`, `late_plan`, `no_work` and leave. A member with no submitted plan after plan-due is "no plan", unless on full-day leave or the day is a holiday or non-working day.
 - **EOD state** comes from `eod_submitted_at` and `late_eod`. Before EOD-due it shows "not yet due". After EOD-due, a member with a submitted plan (not "no work") and no EOD update is "missing EOD". A member with no plan has no EOD state.
 - **Locked days:** an entry still `planned` on a locked day shows as Not done, with "no EOD". See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md#yesterdays-eod-and-day-lock-agents-call).
@@ -40,7 +40,7 @@ The Summary tab shows patterns over time, not just one day.
 ### Range
 
 - The last 30 calendar days, ending today in the workspace's timezone (agent's call, fixed).
-- Today counts as an expected day, and in the plan and EOD metrics, only after its EOD-due time (agent's call). Before then, those metrics cover the 29 earlier days.
+- Today enters every metric in this table — not just expected days and the plan/EOD metrics, but entries, work items completed, overruns and blockers raised too — only after its EOD-due time (agent's call). Before then, the whole summary covers the 29 earlier days only.
 
 ### Metrics per member (this project only)
 
@@ -78,10 +78,10 @@ A user who opens a board or a summary for a project they cannot see gets `NOT_FO
 
 ## Acceptance criteria
 
-- [ ] A user cannot open another project's board by URL (`NOT_FOUND`).
-- [ ] For a member over 30 days, expected days exclude non-working days, holidays, full-day leave and days outside their membership period, and on-time % = on-time plans / expected days.
-- [ ] A member sees only their own summary row, a lead and a WS admin see every member, and another project's summary returns `NOT_FOUND`.
-- [ ] Work items completed counts items assigned to the member with `completed_at` in the range, and reopening an item clears `completed_at`.
-- [ ] A lead opens the board with a past `date` and one `member`, and sees exactly that member's entries for that date, with today's note, status, EOD note and item completion.
-- [ ] On a date after EOD-due, a member with a submitted plan and no EOD update shows as "missing EOD", and a member with no plan shows as "no plan", never as both.
-- [ ] A member removed from the project does not appear on dates after the removal, unless they have a day plan for that date.
+- [x] A user cannot open another project's board by URL (`NOT_FOUND`).
+- [x] For a member over 30 days, expected days exclude non-working days, holidays, full-day leave and days outside their membership period, and on-time % = on-time plans / expected days.
+- [x] A member sees only their own summary row, a lead and a WS admin see every member, and another project's summary returns `NOT_FOUND`.
+- [x] Work items completed counts items assigned to the member with `completed_at` in the range, and reopening an item clears `completed_at`.
+- [x] A lead opens the board with a past `date` and one `member`, and sees exactly that member's entries for that date, with today's note, status, EOD note and item completion.
+- [x] On a date after EOD-due, a member with a submitted plan and no EOD update shows as "missing EOD", and a member with no plan shows as "no plan", never as both.
+- [x] A member removed from the project does not appear on dates after the removal, unless they have a day plan for that date.
