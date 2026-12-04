@@ -204,7 +204,7 @@ describe("getWorkItemDetail", () => {
     });
 
     await expect(
-      getWorkItemDetail(db, await actorFor(db, memberA.id), "alpha", "BBB", number),
+      getWorkItemDetail(db, await actorFor(db, memberA.id), "alpha", "BBB", number, new Date()),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
@@ -218,8 +218,12 @@ describe("getWorkItemDetail", () => {
       deletedAt: new Date(),
     });
 
-    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 1)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 999)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 1, new Date())).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(getWorkItemDetail(db, actor, ws.slug, project.key, 999, new Date())).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
   });
 
   test("the daily log lists one row per entry in a submitted plan, ordered by date then member name, and skips unsubmitted plans", async () => {
@@ -274,7 +278,8 @@ describe("getWorkItemDetail", () => {
     });
     await makeEntry(db, { orgId: project.orgId, dayPlanId: day2AliceUnsubmitted.id, workItemId: item.id, position: 0 });
 
-    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, item.number);
+    // Same calendar day as the entries — keeps this ordering/shape test unaffected by the day lock.
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, item.number, new Date("2026-02-01T00:00:00Z"));
 
     expect(detail.dailyLog).toEqual([
       {
@@ -315,7 +320,7 @@ describe("getWorkItemDetail", () => {
       .returning();
     await db.insert(workItemTags).values({ orgId: project.orgId, workItemId: item.id, tagId: tag.id });
 
-    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 7);
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 7, new Date());
 
     expect(detail.number).toBe(7);
     expect(detail.assigneeName).toBe("Assignee");

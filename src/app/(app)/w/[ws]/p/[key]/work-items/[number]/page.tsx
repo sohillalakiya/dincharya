@@ -24,7 +24,7 @@ export default async function WorkItemDetailPage({
     if (!Number.isInteger(parsedNumber)) throw new AppError("NOT_FOUND", "Not found");
     const project = await getProjectByKey(db, actor, ws, key);
     [item, members] = await Promise.all([
-      getWorkItemDetail(db, actor, ws, key, parsedNumber),
+      getWorkItemDetail(db, actor, ws, key, parsedNumber, new Date()),
       listActiveProjectMembers(db, actor, project.id),
     ]);
   } catch (error) {

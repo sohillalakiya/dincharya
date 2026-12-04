@@ -1,11 +1,12 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
 import { dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { getSuggestions } from "@/server/queries/plannable";
 import { getDaysWorked } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
-import { dueAt, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { dueAt, isLocked, isWorkingDay, localDate, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -118,6 +119,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     const clock: WsClock = ws;
     const date = localDate(clock, now);
     const holidaySet = holidaysByWorkspace.get(ws.id) ?? new Set<string>();
+    // Always false for the still-current day in every real scenario — applied anyway so "entries,
+    // wherever read" is one code path rather than a documented exception (see day-lock.ts).
+    const locked = isLocked(clock, date, holidaySet, now);
 
     const dayPlanRows = await db
       .select()
@@ -170,9 +174,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
         workItemId: row.workItemId,
         title: row.title,
         position: row.position,
-        status: row.status,
+        status: effectiveEntryStatus(row.status, locked),
         todayNote: row.todayNote,
-        eodNote: row.eodNote,
+        eodNote: effectiveEodNote(row.status, row.eodNote, locked),
         itemCompleted: row.itemCompleted,
         estimateDays: row.estimateDays,
         daysWorked,

@@ -1,5 +1,6 @@
 import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
@@ -16,9 +17,11 @@ import {
   workItemStatusEnum,
   workItemTags,
   workItemTypeEnum,
+  workspaces,
 } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
+import { isLocked, type WsClock } from "@/server/time";
 import { getProjectByKey } from "./projects";
 
 type Db = ReturnType<typeof createDb>;
@@ -239,6 +242,10 @@ export type WorkItemDetail = {
  * (which throws `NOT_FOUND` for a project outside the actor's org or sight), so an item in another
  * project is `NOT_FOUND` before the item itself is even looked up. Missing or deleted is also
  * `NOT_FOUND`. No `blockers` field yet (sprint 6 adds that service).
+ *
+ * `now` drives the day lock on `dailyLog`'s rows (`effectiveEntryStatus`/`effectiveEodNote`): this
+ * is the one read that actually shows old, lockable dates, unlike `getTodayView`'s always-current
+ * day. Callers (the work item detail page) pass `new Date()`.
  */
 export async function getWorkItemDetail(
   db: Db,
@@ -246,8 +253,14 @@ export async function getWorkItemDetail(
   wsSlug: string,
   key: string,
   number: number,
+  now: Date,
 ): Promise<WorkItemDetail> {
   const project = await getProjectByKey(db, actor, wsSlug, key);
+
+  const [wsRow] = await db.select().from(workspaces).where(eq(workspaces.id, project.workspaceId));
+  if (!wsRow) throw new AppError("NOT_FOUND", "Not found");
+  const clock: WsClock = wsRow;
+  const holidaySet = await loadHolidaySet(db, project.workspaceId);
 
   const reporter = alias(user, "reporter");
   const assignee = alias(user, "assignee");
@@ -316,13 +329,22 @@ export async function getWorkItemDetail(
 
   const daysWorked = daysWorkedMap.get(item.id) ?? 0;
 
+  const dailyLog = dailyLogRows.map((row) => {
+    const locked = isLocked(clock, row.date, holidaySet, now);
+    return {
+      ...row,
+      eodStatus: effectiveEntryStatus(row.eodStatus, locked),
+      eodNote: effectiveEodNote(row.eodStatus, row.eodNote, locked),
+    };
+  });
+
   return {
     ...item,
     workspaceId: project.workspaceId,
     daysWorked,
     overEstimate: isOverEstimate(daysWorked, item.estimateDays),
     tags: tagRows,
-    dailyLog: dailyLogRows,
+    dailyLog,
     notes: noteRows,
   };
 }
