@@ -29,7 +29,9 @@ One `eod_digest` per lead per project per day, listing, each as its own section:
 - **Missing EOD:** members with a submitted plan (not "no work") but no EOD update
 - Partial and Not-done entries, with their work items and notes
 - open blockers, whatever their date
-- over-estimate work items, with original estimate, current estimate, days worked and the latest overrun reason
+- over-estimate work items that are still Open or In progress, with original estimate, current estimate, days worked and the latest overrun reason. Done and Cancelled items are left out (agent's call, 2026-12-05): they need no follow-up, and would otherwise put the same item in every digest forever.
+
+Sections with nothing in them are left out of the digest. Entry statuses are read through the day lock, like the board: a catch-up digest sent after the lock shows a still-planned entry as Not done with the note "no EOD".
 
 One digest per project, never one alert per entry.
 
@@ -50,7 +52,7 @@ A notification shows the state when it was sent. A later plan, EOD edit or leave
 ## Bell endpoint
 
 - `GET /api/notifications` returns the unread count and the latest notifications for the logged-in user, 20 by default (agent's call).
-- The bell polls it every 30 seconds (agent's call). Realtime updates are out of scope.
+- The bell polls it every 30 seconds while the browser tab is visible, and once more when the tab becomes visible again (agent's call). A hidden tab does not poll, so it does not keep the database awake. Realtime updates are out of scope.
 - Marking read sets `read_at`.
 
 ## Edge cases
@@ -65,7 +67,7 @@ A notification shows the state when it was sent. A later plan, EOD edit or leave
 
 ## Acceptance criteria
 
-- [ ] `runDueChecks` after plan-due on a working day sends one `plan_missing` per lead per project, listing exactly the eligible members without a plan, and one `plan_reminder` to each of those members.
-- [ ] `eod_digest` lists members with no plan and members missing an EOD update as separate sections, plus Partial and Not-done entries with notes, open blockers, and over-estimate work items with their latest overrun reason.
-- [ ] No `eod_digest` is sent for a project with nothing to report.
-- [ ] The bell shows the unread count, and marking notifications read clears it.
+- [x] `runDueChecks` after plan-due on a working day sends one `plan_missing` per lead per project, listing exactly the eligible members without a plan, and one `plan_reminder` to each of those members.
+- [x] `eod_digest` lists members with no plan and members missing an EOD update as separate sections, plus Partial and Not-done entries with notes, open blockers, and over-estimate work items with their latest overrun reason.
+- [x] No `eod_digest` is sent for a project with nothing to report.
+- [x] The bell shows the unread count, and marking notifications read clears it.

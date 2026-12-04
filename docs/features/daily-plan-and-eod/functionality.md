@@ -93,4 +93,4 @@ The next morning, the plan form suggests the member's work items that were plann
 - [x] Turning on "Work item complete" at EOD sets the work item to `done`, sets `item_completed` on the entry, and the item is no longer offered for planning.
 - [x] After the next working day's plan-due, an entry left `planned` shows as Not done ("no EOD") on the board and counts as not done in the 30-day summary, and the EOD form for that day is no longer offered. The `plan_entries` row is unchanged.
 - [x] Marking "No work on this project today" after plan-due does not set `late_plan`.
-- [ ] A lead in a project gets a `plan_reminder` like any member when they have not submitted a plan.
+- [x] A lead in a project gets a `plan_reminder` like any member when they have not submitted a plan.

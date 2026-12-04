@@ -83,7 +83,7 @@ The library is chosen at bootstrap (agent's call: date-fns v4 with `@date-fns/tz
 
 ## Acceptance criteria
 
-- [ ] Running `runDueChecks` twice for the same day and project sends no duplicates.
-- [ ] `POST /api/cron/tick` without the correct bearer secret returns 401.
-- [ ] A run on the next morning sends the previous working day's missing `eod_digest` once, and a later run does not send it again.
-- [ ] For a project where every eligible member submitted a plan and an EOD update with all entries done, and there are no open blockers or over-estimate items, no `plan_missing` and no `eod_digest` are sent.
+- [x] Running `runDueChecks` twice for the same day and project sends no duplicates.
+- [x] `POST /api/cron/tick` without the correct bearer secret returns 401.
+- [x] A run on the next morning sends the previous working day's missing `eod_digest` once, and a later run does not send it again.
+- [x] For a project where every eligible member submitted a plan and an EOD update with all entries done, and there are no open blockers or over-estimate items, no `plan_missing` and no `eod_digest` are sent.
