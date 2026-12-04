@@ -1,0 +1,31 @@
+import { z } from "zod";
+import { estimateDays } from "@/lib/estimate";
+
+/**
+ * Shape only — no business rules. "Note required for partial/not_done", the overrun fields'
+ * requiredness, and first-submit-vs-edit all depend on DB state (the day plan's actual entries,
+ * days worked, over-estimate) that Zod can't see, so those live in `submitEod` itself (see R5 in
+ * the sprint's common-context).
+ */
+export const eodRowSchema = z.object({
+  entryId: z.string(),
+  status: z.enum(["done", "partial", "not_done"]),
+  note: z.string().trim().max(1000, "Note is too long").nullish(),
+  itemComplete: z.boolean().optional(),
+  overrunReason: z.string().trim().max(1000, "Reason is too long").optional(),
+  newEstimateDays: estimateDays.optional(),
+});
+export type EodRowInput = z.infer<typeof eodRowSchema>;
+
+/**
+ * `now` is never client-supplied (same reasoning as `day-plans.ts`'s schemas), so it's split out
+ * here and omitted from `submitEodActionSchema`, which is what the Server Action validates; the
+ * action handler fills in `now: new Date()` itself.
+ */
+export const submitEodSchema = z.object({
+  dayPlanId: z.string(),
+  rows: z.array(eodRowSchema).min(1),
+  now: z.date(),
+});
+export type SubmitEodInput = z.infer<typeof submitEodSchema>;
+export const submitEodActionSchema = submitEodSchema.omit({ now: true });

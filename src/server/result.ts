@@ -16,11 +16,13 @@ export function fail(code: ErrorCode, message: string, fieldErrors?: Record<stri
 
 export class AppError extends Error {
   code: ErrorCode;
+  fieldErrors?: Record<string, string[]>;
 
-  constructor(code: ErrorCode, message: string) {
+  constructor(code: ErrorCode, message: string, fieldErrors?: Record<string, string[]>) {
     super(message);
     this.name = "AppError";
     this.code = code;
+    this.fieldErrors = fieldErrors;
   }
 }
 

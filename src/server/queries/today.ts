@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
 import { dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { getSuggestions } from "@/server/queries/plannable";
+import { getDaysWorked } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
 import { dueAt, isWorkingDay, localDate, type WsClock } from "@/server/time";
 
@@ -16,7 +18,12 @@ export type DayPlanSummary = {
   latePlan: boolean;
 };
 
-/** One planned work item for the day, from `plan_entries` joined to its work item for `title`. */
+/**
+ * One planned work item for the day, from `plan_entries` joined to its work item for `title` (and,
+ * since Task 6.1, `estimateDays`/`daysWorked`/`overEstimate` — the EOD form needs these to show its
+ * overrun fields only for an over-estimate item). `eodNote`/`itemCompleted` let the EOD form
+ * pre-fill an edit from the entry's current saved values.
+ */
 export type EntryView = {
   id: string;
   workItemId: string;
@@ -24,6 +31,11 @@ export type EntryView = {
   position: number;
   status: string;
   todayNote: string | null;
+  eodNote: string | null;
+  itemCompleted: boolean;
+  estimateDays: number;
+  daysWorked: number;
+  overEstimate: boolean;
 };
 
 /** A work item offered as a one-click addition to today's plan (`getSuggestions`, in `plannable.ts`). */
@@ -135,15 +147,24 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
               position: planEntries.position,
               status: planEntries.status,
               todayNote: planEntries.todayNote,
+              eodNote: planEntries.eodNote,
+              itemCompleted: planEntries.itemCompleted,
+              estimateDays: workItems.estimateDays,
             })
             .from(planEntries)
             .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
             .where(inArray(planEntries.dayPlanId, dayPlanIds))
             .orderBy(asc(planEntries.position));
 
+    const daysWorkedMap = await getDaysWorked(
+      db,
+      entryRows.map((r) => r.workItemId),
+    );
+
     const entriesByDayPlan = new Map<string, EntryView[]>();
     for (const row of entryRows) {
       const list = entriesByDayPlan.get(row.dayPlanId) ?? [];
+      const daysWorked = daysWorkedMap.get(row.workItemId) ?? 0;
       list.push({
         id: row.id,
         workItemId: row.workItemId,
@@ -151,6 +172,11 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
         position: row.position,
         status: row.status,
         todayNote: row.todayNote,
+        eodNote: row.eodNote,
+        itemCompleted: row.itemCompleted,
+        estimateDays: row.estimateDays,
+        daysWorked,
+        overEstimate: isOverEstimate(daysWorked, row.estimateDays),
       });
       entriesByDayPlan.set(row.dayPlanId, list);
     }

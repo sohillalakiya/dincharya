@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { EodForm } from "@/components/today/eod-form";
 import { errorMessage } from "@/lib/action-errors";
 import {
   addEntryAction,
@@ -391,6 +392,13 @@ export function ItemPicker({
           <EntriesList entries={entries} dayPlanId={dayPlan?.id ?? null} closed={closed} />
         )}
       </section>
+
+      {dayPlan?.planSubmittedAt && !noWork && (
+        <section className="flex flex-col gap-1.5 border-t border-border pt-3">
+          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">End of day</h3>
+          <EodForm dayPlanId={dayPlan.id} eodSubmittedAt={dayPlan.eodSubmittedAt} entries={entries} />
+        </section>
+      )}
 
       <section className="flex flex-col gap-2 border-t border-border pt-3">
         <label className="flex items-center gap-1.5 text-sm">

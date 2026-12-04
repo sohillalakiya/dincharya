@@ -1,0 +1,283 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeEach, describe, expect, test } from "vitest";
+import { db } from "@/server/db";
+import { planEntries, workItemNotes, workItems } from "@/server/db/schema";
+import { searchPlannableItems } from "@/server/queries/plannable";
+import { submitEod } from "@/server/services/eod";
+import { actorFor } from "../helpers/actors";
+import { resetDb } from "../helpers/db";
+import {
+  makeDayPlan,
+  makeEntry,
+  makeMember,
+  makeOrg,
+  makeProject,
+  makeUser,
+  makeWorkItem,
+  makeWorkspace,
+} from "../helpers/factories";
+
+beforeEach(async () => {
+  await resetDb();
+});
+
+afterAll(async () => {
+  await db.$client.end();
+});
+
+async function setup() {
+  const org = await makeOrg(db);
+  const ws = await makeWorkspace(db, {
+    orgId: org.id,
+    slug: "web-team",
+    timezone: "Asia/Kolkata",
+    planDueTime: "10:30",
+    eodDueTime: "19:00",
+  });
+  const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB" });
+  const member = await makeUser(db, { orgId: org.id, name: "Member" });
+  await makeMember(db, { orgId: org.id, projectId: project.id, userId: member.id, role: "member" });
+  return { org, ws, project, member, actor: await actorFor(db, member.id) };
+}
+
+/** A submitted `day_plans` row for `date` with one entry on `workItemId` — one qualifying day worked. */
+async function submittedEntry(
+  org: { id: string },
+  project: { id: string },
+  userId: string,
+  workItemId: string,
+  date: string,
+) {
+  const plan = await makeDayPlan(db, {
+    orgId: org.id,
+    userId,
+    projectId: project.id,
+    date,
+    planSubmittedAt: new Date(`${date}T04:00:00Z`),
+  });
+  const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId, position: 0 });
+  return { plan, entry };
+}
+
+/** A fresh over-estimate fixture (estimate 1, 2 days worked): one past submitted day plus today's (the one under test). */
+async function setupOverEstimate() {
+  const { org, project, member, actor } = await setup();
+  const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 1 });
+  await submittedEntry(org, project, member.id, item.id, "2026-12-01");
+  const { plan, entry } = await submittedEntry(org, project, member.id, item.id, "2026-12-02");
+  return { org, project, member, actor, item, plan, entry };
+}
+
+async function entryRow(id: string) {
+  const [row] = await db.select().from(planEntries).where(eq(planEntries.id, id));
+  return row;
+}
+
+async function itemRow(id: string) {
+  const [row] = await db.select().from(workItems).where(eq(workItems.id, id));
+  return row;
+}
+
+describe("submitEod", () => {
+  test("partial with an empty note gives VALIDATION with fieldErrors on that row", async () => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-02",
+      planSubmittedAt: new Date("2026-12-02T04:00:00Z"),
+    });
+    const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+
+    await expect(
+      submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "partial", note: "" }],
+        now: new Date("2026-12-02T10:00:00Z"),
+      }),
+    ).rejects.toMatchObject({
+      code: "VALIDATION",
+      message: "A note is required",
+      fieldErrors: { [entry.id]: ["A note is required"] },
+    });
+  });
+
+  test("a missing row gives VALIDATION", async () => {
+    const { org, project, member, actor } = await setup();
+    const itemA = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const itemB = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-02",
+      planSubmittedAt: new Date("2026-12-02T04:00:00Z"),
+    });
+    const entryA = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: itemA.id, position: 0 });
+    const entryB = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: itemB.id, position: 1 });
+
+    await expect(
+      submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entryA.id, status: "done" }],
+        now: new Date("2026-12-02T10:00:00Z"),
+      }),
+    ).rejects.toMatchObject({
+      code: "VALIDATION",
+      message: "Every entry needs a status",
+      fieldErrors: { [entryB.id]: ["Every entry needs a status"] },
+    });
+  });
+
+  test("itemComplete sets the item done, completed_at, and item_completed; searchPlannableItems no longer returns it", async () => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, {
+      orgId: org.id,
+      projectId: project.id,
+      reporterId: member.id,
+      title: "Fix login bug",
+      estimateDays: 5,
+    });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-02",
+      planSubmittedAt: new Date("2026-12-02T04:00:00Z"),
+    });
+    const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+
+    await submitEod(db, actor, {
+      dayPlanId: plan.id,
+      rows: [{ entryId: entry.id, status: "done", itemComplete: true }],
+      now: new Date("2026-12-02T10:00:00Z"),
+    });
+
+    const item2 = await itemRow(item.id);
+    expect(item2.status).toBe("done");
+    expect(item2.completedAt).not.toBeNull();
+    const entry2 = await entryRow(entry.id);
+    expect(entry2.itemCompleted).toBe(true);
+
+    const results = await searchPlannableItems(db, actor, { projectId: project.id, q: "Fix login", date: "2099-01-01" });
+    expect(results).toHaveLength(0);
+  });
+
+  describe("over-estimate overrun (estimate 1, 2 days worked)", () => {
+    test("no overrunReason gives VALIDATION", async () => {
+      const { actor, plan, entry } = await setupOverEstimate();
+
+      await expect(
+        submitEod(db, actor, {
+          dayPlanId: plan.id,
+          rows: [{ entryId: entry.id, status: "done" }],
+          now: new Date("2026-12-02T10:00:00Z"),
+        }),
+      ).rejects.toMatchObject({
+        code: "VALIDATION",
+        message: "An overrun reason is required",
+        fieldErrors: { [entry.id]: ["An overrun reason is required"] },
+      });
+    });
+
+    test("overrunReason with newEstimateDays equal to days worked gives VALIDATION", async () => {
+      const { actor, plan, entry } = await setupOverEstimate();
+
+      await expect(
+        submitEod(db, actor, {
+          dayPlanId: plan.id,
+          rows: [{ entryId: entry.id, status: "done", overrunReason: "Scope grew", newEstimateDays: 2 }],
+          now: new Date("2026-12-02T10:00:00Z"),
+        }),
+      ).rejects.toMatchObject({
+        code: "VALIDATION",
+        message: "Must be more than days worked (2)",
+        fieldErrors: { [entry.id]: ["Must be more than days worked (2)"] },
+      });
+    });
+
+    test("overrunReason with newEstimateDays 3 succeeds and writes an overrun note 1 -> 3", async () => {
+      const { item, actor, plan, entry } = await setupOverEstimate();
+
+      const result = await submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "done", overrunReason: "Scope grew", newEstimateDays: 3 }],
+        now: new Date("2026-12-02T10:00:00Z"),
+      });
+
+      expect(result.eodSubmittedAt).toBeTruthy();
+      const entry2 = await entryRow(entry.id);
+      expect(entry2.status).toBe("done");
+
+      const item2 = await itemRow(item.id);
+      expect(item2.estimateDays).toBe(3);
+      expect(item2.originalEstimateDays).toBe(1);
+
+      const [note] = await db.select().from(workItemNotes).where(eq(workItemNotes.workItemId, item.id));
+      expect(note).toMatchObject({ kind: "overrun", oldEstimateDays: 1, newEstimateDays: 3, body: "Scope grew" });
+    });
+
+    test("itemComplete and a reason with no new estimate succeeds, with newEstimateDays null on the note", async () => {
+      const { item, actor, plan, entry } = await setupOverEstimate();
+
+      await submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "done", itemComplete: true, overrunReason: "Wrapped it up" }],
+        now: new Date("2026-12-02T10:00:00Z"),
+      });
+
+      const item2 = await itemRow(item.id);
+      expect(item2.status).toBe("done");
+      expect(item2.completedAt).not.toBeNull();
+      expect(item2.estimateDays).toBe(1); // unchanged: nothing to update it to
+      const entry2 = await entryRow(entry.id);
+      expect(entry2.itemCompleted).toBe(true);
+
+      const [note] = await db.select().from(workItemNotes).where(eq(workItemNotes.workItemId, item.id));
+      expect(note).toMatchObject({ kind: "overrun", oldEstimateDays: 1, newEstimateDays: null });
+    });
+  });
+
+  test("late EOD on first submit; an edit before the next plan-due keeps the first values and writes no second overrun note; an edit after it is locked", async () => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-02",
+      planSubmittedAt: new Date("2026-12-02T04:00:00Z"),
+    });
+    const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+
+    const first = await submitEod(db, actor, {
+      dayPlanId: plan.id,
+      rows: [{ entryId: entry.id, status: "done" }],
+      now: new Date("2026-12-02T13:31:00Z"), // 19:01 IST, after the 19:00 eod-due
+    });
+    expect(first.lateEod).toBe(true);
+    expect(first.eodSubmittedAt).toEqual(new Date("2026-12-02T13:31:00Z"));
+
+    const edited = await submitEod(db, actor, {
+      dayPlanId: plan.id,
+      rows: [{ entryId: entry.id, status: "partial", note: "Still finishing up" }],
+      now: new Date("2026-12-03T04:00:00Z"), // before Thursday's 10:30 IST plan-due
+    });
+    expect(edited.lateEod).toBe(true); // unchanged, not recomputed
+    expect(edited.eodSubmittedAt).toEqual(new Date("2026-12-02T13:31:00Z")); // unchanged
+    const entry2 = await entryRow(entry.id);
+    expect(entry2.status).toBe("partial");
+    const notes = await db.select().from(workItemNotes).where(eq(workItemNotes.workItemId, item.id));
+    expect(notes).toHaveLength(0); // no overrun note on the edit
+
+    await expect(
+      submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "done" }],
+        now: new Date("2026-12-03T05:01:00Z"), // after Thursday's 10:30 IST plan-due
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION", message: "This day is locked" });
+  });
+});
