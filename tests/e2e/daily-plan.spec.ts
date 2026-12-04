@@ -8,12 +8,13 @@ const NEW_ITEM_TITLE = "Fix footer links";
 // Better Auth rate-limits /sign-in/email to 3 requests per 10s per IP (src/server/auth.ts's
 // `rateLimit: { enabled: true }`). Playwright runs all spec files against one shared dev
 // server/database with `workers: 1`, serialized in alphabetical file order: auth.spec.ts,
-// daily-plan.spec.ts, smoke.spec.ts, work-items.spec.ts, workspace-admin.spec.ts (confirmed with
-// `pnpm exec playwright test --list`) — so this file runs right after auth.spec.ts, not after
-// work-items.spec.ts. auth.spec.ts makes two sign-in requests (one success, one deliberate
-// failure); this spec itself logs in twice (Asha, Ravi). Without a pause, the first login here
-// could land in the same 10s window as auth.spec.ts's and get "Too many attempts" instead of
-// succeeding — same precedent as work-items.spec.ts's and workspace-admin.spec.ts's own beforeAll.
+// board.spec.ts, daily-plan.spec.ts, eod.spec.ts, schedule-settings.spec.ts, smoke.spec.ts,
+// work-items.spec.ts, workspace-admin.spec.ts (confirmed with `pnpm exec playwright test --list`)
+// — so this file runs right after board.spec.ts (Task 7.6), not after work-items.spec.ts.
+// board.spec.ts itself logs in twice (Leo, Asha) right before this file's own two logins (Asha,
+// Ravi); regardless of exactly how many sign-in requests the previous file made, this 10.5s pause
+// clears any rate-limit window older than 10s — same precedent as work-items.spec.ts's and
+// workspace-admin.spec.ts's own beforeAll.
 test.beforeAll(async () => {
   await new Promise((resolve) => setTimeout(resolve, 10_500));
 });

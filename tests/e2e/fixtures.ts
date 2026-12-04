@@ -1,13 +1,23 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { createDb } from "../../src/server/db";
-import { dayPlans, planEntries, projects, user, workItems, workspaces } from "../../src/server/db/schema";
+import {
+  dayPlans,
+  holidays as holidaysTable,
+  leaves as leavesTable,
+  planEntries,
+  projectMembers,
+  projects,
+  user,
+  workItems,
+  workspaces,
+} from "../../src/server/db/schema";
 import { addProjectMember } from "../../src/server/services/memberships";
 import { createProject } from "../../src/server/services/projects";
 import { createUser, createWsAdmin } from "../../src/server/services/users";
 import { createWorkItem } from "../../src/server/services/work-items";
 import { createWorkspace } from "../../src/server/services/workspaces";
 import { loadActor } from "../../src/server/session";
-import { localDate, previousWorkingDay } from "../../src/server/time";
+import { isWorkingDay, localDate, previousWorkingDay } from "../../src/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -21,6 +31,8 @@ export const LEO_EMAIL = "leo@e2e.test";
 export const LEO_PASSWORD = "Leo-pass-123";
 export const RAVI_EMAIL = "ravi@e2e.test";
 export const RAVI_PASSWORD = "Ravi-pass-123";
+export const NINA_EMAIL = "nina@e2e.test";
+export const NINA_PASSWORD = "Nina-pass-123";
 
 // Same defaults `resolveSchedule` in services/workspaces.ts falls back to; Web Team is created with
 // no schedule overrides in `setupWorkspaceAdminFixture`, so this is its actual schedule.
@@ -281,4 +293,185 @@ export async function setupDailyPlanFixture(db: Db, superAdminEmail: string): Pr
     await addProjectMember(tx, { projectId: webProject.id, userId: ravi.userId, role: "member" });
     await addProjectMember(tx, { projectId: opsProject.id, userId: ravi.userId, role: "lead" });
   });
+}
+
+/** `date` (a `yyyy-MM-dd` string) shifted by `days` calendar days — same UTC-based math `summary.ts`'s own private `addDays` uses. */
+function addDaysLocal(date: string, days: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day) + days * 86_400_000).toISOString().slice(0, 10);
+}
+
+/**
+ * A deterministic mix for the 30-day history loop, varied per date and per member (`salt`): mostly
+ * `"normal"` (on-time plan + EOD), with a `"late"` plan, a `"missingEod"`, or no plan at all
+ * (`"skip"`) sprinkled in — same shape `src/server/seed-demo.ts`'s own (separate) copy of this
+ * builds, matching this task's "most working days... a few late plans... some missing EODs".
+ */
+function historyVariant(date: string, salt: number): "normal" | "late" | "missingEod" | "skip" {
+  const n = (date.split("-").reduce((sum, part) => sum + Number(part), 0) + salt) % 10;
+  if (n === 0) return "skip";
+  if (n === 1 || n === 2) return "late";
+  if (n === 3) return "missingEod";
+  return "normal";
+}
+
+/**
+ * Board/Summary e2e fixture (`board.spec.ts`), on top of `setupDailyPlanFixture`'s Web
+ * Team/WEB/Asha/Leo/Ravi/WEB-3/WEB-5/WEB-7 — called last in `global-setup.ts` since it needs Ravi
+ * already a WEB member. Adds:
+ * - Nina: a new project member, `projectMembers.joinedAt` backdated to 10 days ago (`isMemberOn`,
+ *   `src/lib/membership.ts`, reads `projectMembers`, not `workspaceMembers` — confirmed by reading
+ *   `getBoardSummary`/`getBoardDay`, both of which join on `projectMembers.joinedAt`).
+ * - 30 calendar days of history (mostly on-time plans, a few late, some missing EODs) for Leo, Asha
+ *   and Ravi on WEB, via a single generic work item (not WEB-3/WEB-5/WEB-7) so their existing
+ *   over-estimate/blocker/pending-EOD state is untouched.
+ * - Collision handling: Asha already has `day_plans` rows for `previousWorkingDay(today)` and
+ *   `previousWorkingDay` of that (from `setupWorkItemsFixture`/`setupDailyPlanFixture`, with
+ *   WEB-3/WEB-5 entries `eod.spec.ts`/`work-items.spec.ts` depend on) — this fixture queries Asha's
+ *   existing `day_plans` dates first and skips generating history for her on any date that already
+ *   has a row, rather than inserting a duplicate or touching the existing one.
+ * - One holiday, two leave days for Ravi.
+ */
+export async function setupBoardFixture(db: Db, superAdminEmail: string): Promise<void> {
+  const [superAdmin] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, superAdminEmail.toLowerCase()));
+  if (!superAdmin) throw new Error("Seeded Super Admin not found");
+
+  const adminActor = await loadActor(db, superAdmin.id);
+  if (!adminActor) throw new Error("Could not load the seeded Super Admin's actor");
+
+  const [webWs] = await db
+    .select({ id: workspaces.id })
+    .from(workspaces)
+    .where(and(eq(workspaces.orgId, adminActor.orgId), eq(workspaces.slug, WEB_TEAM_SLUG)));
+  if (!webWs) throw new Error("Web Team workspace not found");
+
+  const [webProject] = await db
+    .select({ id: projects.id })
+    .from(projects)
+    .where(and(eq(projects.workspaceId, webWs.id), eq(projects.key, WEB_PROJECT_KEY)));
+  if (!webProject) throw new Error("WEB project not found");
+
+  const [leo] = await db.select({ id: user.id }).from(user).where(eq(user.email, LEO_EMAIL));
+  if (!leo) throw new Error("Leo not found — setupWorkItemsFixture must run first");
+  const [asha] = await db.select({ id: user.id }).from(user).where(eq(user.email, ASHA_EMAIL));
+  if (!asha) throw new Error("Asha not found — setupWorkItemsFixture must run first");
+  const [ravi] = await db.select({ id: user.id }).from(user).where(eq(user.email, RAVI_EMAIL));
+  if (!ravi) throw new Error("Ravi not found — setupDailyPlanFixture must run first");
+
+  const leoActor = await loadActor(db, leo.id);
+  if (!leoActor) throw new Error("Could not load Leo's actor");
+
+  // Nina: a new WEB member, joined (per the fixture, not reality) 10 days before "now".
+  const nina = await createUser(db, adminActor, { workspaceId: webWs.id, name: "Nina", email: NINA_EMAIL, tempPassword: NINA_PASSWORD });
+  await db.update(user).set({ mustChangePassword: false }).where(eq(user.email, NINA_EMAIL));
+  await db.transaction((tx) => addProjectMember(tx, { projectId: webProject.id, userId: nina.userId, role: "member" }));
+  // addProjectMember always sets `joinedAt: new Date()`, with no override parameter — backdate the
+  // same row directly rather than create a second membership (same raw-update precedent this file's
+  // other fixtures already use for anything a service can't express).
+  await db
+    .update(projectMembers)
+    .set({ joinedAt: new Date(Date.now() - 10 * 86_400_000) })
+    .where(and(eq(projectMembers.projectId, webProject.id), eq(projectMembers.userId, nina.userId)));
+
+  // Deviation from this task's brief: it only calls out backdating Nina's `joinedAt`. But every
+  // other fixture here (`addProjectMember`) also sets `joinedAt: new Date()` for Leo, Asha and Ravi
+  // — all created in this same global-setup run, so their `joinedAt`'s local date is "today".
+  // `isMemberOn` (read by `getBoardSummary`'s `computeMemberSummary`) excludes any date before that,
+  // which would make every history day below (all dated before "today") invisible on their own
+  // Summary rows. Backdating them too, well before the 30-day window, is what makes `board.spec.ts`'s
+  // own Summary assertions (and this history) actually show up.
+  await db
+    .update(projectMembers)
+    .set({ joinedAt: new Date(Date.now() - 35 * 86_400_000) })
+    .where(and(eq(projectMembers.projectId, webProject.id), inArray(projectMembers.userId, [leo.id, asha.id, ravi.id])));
+
+  const historyItem = await createWorkItem(db, leoActor, {
+    projectId: webProject.id,
+    source: "list",
+    type: "task",
+    title: "Routine day-to-day work",
+    description: "Catch-all item used to populate 30 days of board/summary history.",
+    priority: "low",
+    // High enough that `isOverEstimate` never trips for it, however many history days reuse it.
+    estimateDays: 60,
+  });
+
+  const holidays = new Set<string>();
+  const today = localDate(WEB_TEAM_SCHEDULE, new Date());
+  const rangeStart = addDaysLocal(today, -29);
+  const rangeEnd = addDaysLocal(today, -1);
+
+  let holidayDate = addDaysLocal(today, -15);
+  while (!isWorkingDay(WEB_TEAM_SCHEDULE, holidayDate, holidays)) holidayDate = addDaysLocal(holidayDate, 1);
+  holidays.add(holidayDate);
+  await db.insert(holidaysTable).values({
+    orgId: adminActor.orgId,
+    workspaceId: webWs.id,
+    date: holidayDate,
+    name: "Founders' Day",
+  });
+
+  const raviLeaveDates = new Set<string>();
+  for (const offset of [-8, -22]) {
+    let leaveDate = addDaysLocal(today, offset);
+    while (!isWorkingDay(WEB_TEAM_SCHEDULE, leaveDate, holidays) || raviLeaveDates.has(leaveDate)) {
+      leaveDate = addDaysLocal(leaveDate, 1);
+    }
+    raviLeaveDates.add(leaveDate);
+  }
+  await db
+    .insert(leavesTable)
+    .values([...raviLeaveDates].map((date) => ({ orgId: adminActor.orgId, userId: ravi.id, date, part: "full" as const })));
+
+  // Collision risk (see this function's doc comment above): query Asha's existing `day_plans` dates
+  // first and skip her on any of them, rather than assume only `previousWorkingDay(today)` and its
+  // predecessor are taken.
+  const ashaExistingDates = new Set(
+    (
+      await db
+        .select({ date: dayPlans.date })
+        .from(dayPlans)
+        .where(and(eq(dayPlans.userId, asha.id), eq(dayPlans.projectId, webProject.id)))
+    ).map((r) => r.date),
+  );
+
+  const historyMembers = [
+    { userId: leo.id, salt: 0, existingDates: new Set<string>(), leaveDates: new Set<string>() },
+    { userId: asha.id, salt: 1, existingDates: ashaExistingDates, leaveDates: new Set<string>() },
+    { userId: ravi.id, salt: 2, existingDates: new Set<string>(), leaveDates: raviLeaveDates },
+  ];
+
+  for (let d = rangeStart; d <= rangeEnd; d = addDaysLocal(d, 1)) {
+    if (!isWorkingDay(WEB_TEAM_SCHEDULE, d, holidays)) continue;
+    for (const m of historyMembers) {
+      if (m.existingDates.has(d)) continue;
+      if (m.leaveDates.has(d)) continue;
+      const variant = historyVariant(d, m.salt);
+      if (variant === "skip") continue;
+
+      const [plan] = await db
+        .insert(dayPlans)
+        .values({
+          orgId: adminActor.orgId,
+          userId: m.userId,
+          projectId: webProject.id,
+          date: d,
+          noWork: false,
+          planSubmittedAt: new Date(),
+          latePlan: variant === "late",
+          ...(variant === "missingEod" ? {} : { eodSubmittedAt: new Date() }),
+        })
+        .returning({ id: dayPlans.id });
+      await db.insert(planEntries).values({
+        orgId: adminActor.orgId,
+        dayPlanId: plan.id,
+        workItemId: historyItem.id,
+        position: 0,
+        status: "planned",
+      });
+    }
+  }
 }
