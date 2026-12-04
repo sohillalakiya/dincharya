@@ -9,7 +9,10 @@ test("seeded Super Admin logs in and is forced to change password", async ({ pag
   await page.getByLabel("Password").fill(PASSWORD);
   await page.getByRole("button", { name: "Log in" }).click();
 
-  await expect(page).toHaveURL(/\/change-password$/);
+  // The first spec to log in: on a cold `next dev` server (every CI run), the client lands on /today
+  // and its first compile must finish before the server's redirect to /change-password arrives,
+  // which can take longer than the 5s default. CI push runs failed here for several sprints.
+  await expect(page).toHaveURL(/\/change-password$/, { timeout: 30_000 });
 
   // Opening /today directly bounces back to /change-password while it's still due.
   await page.goto("/today");
