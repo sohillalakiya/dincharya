@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { createDb } from "@/server/db";
 import {
   dayPlans,
+  holidays,
   organizations,
   planEntries,
   projectMembers,
@@ -110,6 +111,17 @@ export async function makeDayPlan(
     .values({ noWork: false, ...values })
     .returning();
   return plan;
+}
+
+export async function makeHoliday(
+  db: Db,
+  values: Partial<typeof holidays.$inferInsert> & { orgId: string; workspaceId: string; date: string },
+) {
+  const [holiday] = await db
+    .insert(holidays)
+    .values({ name: "Test holiday", ...values })
+    .returning();
+  return holiday;
 }
 
 export async function makeEntry(
