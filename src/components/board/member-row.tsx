@@ -51,7 +51,7 @@ export function MemberRow({
         {(member.leavePart === "am" || member.leavePart === "pm") && (
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs">Half-day leave ({member.leavePart.toUpperCase()})</span>
         )}
-        {canManageLeave && <BoardLeaveActions userId={member.userId} defaultDate={date} leaveId={member.leaveId} />}
+        {canManageLeave && <BoardLeaveActions key={date} userId={member.userId} defaultDate={date} leaveId={member.leaveId} />}
       </div>
 
       {member.entries.length === 0 ? (
