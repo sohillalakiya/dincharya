@@ -116,6 +116,16 @@ Setup: `pnpm db:seed:demo`, `pnpm dev`. As Wendy, set Web Team's plan-due and EO
 9. Run `pnpm tick --at "<tomorrow>T01:15:00+05:30"` after deleting today's `eod_digest` row. Expected: today's digest is sent as a catch-up, once.
 10. Reset the due times to 10:30 and 19:00.
 
+## Build notes (2026-12-05)
+
+Where the build differs from the tasks above:
+- **Tick route:** no `export const dynamic = 'force-dynamic'`. With Cache Components on (`next.config.ts`), Next.js 16 rejects that segment config, and a `POST` handler is never prerendered anyway.
+- **`claimCheck`** also takes `orgId`, because `check_runs.org_id` is `NOT NULL` (same precedent as `notify`).
+- **E2E users:** `digest.spec.ts` uses its own workspace (Digest Team / `DIG`) and users (lead Lata, Arun with a plan and no EOD, Rohan with no plan) instead of Leo, Asha and Ravi, so the spec does not change what the other specs see on `/today`.
+- **Digest over-estimate section:** lists only Open and In progress items (agent's call, recorded in [notifications](../features/notifications/functionality.md#eod-digest-contents)).
+- **Demo data:** `pnpm db:seed:demo` runs the previous working day's checks (clock set just before today's plan-due), so Leo's bell has a `plan_missing` and an `eod_digest`, and today's checks are left for `pnpm tick`.
+- **Unrelated e2e fix:** `daily-plan.spec.ts` and `eod.spec.ts` failed on non-working days and on working days before plan-due, on `main` too, because the "Yesterday's EOD" section repeats some work items. Their locators are now scoped to the Suggestions and Pick work item sections.
+
 ## Done when
 
 - [ ] All ten criteria in the coverage table pass.

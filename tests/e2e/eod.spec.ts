@@ -142,7 +142,10 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
     await projectLi.getByPlaceholder("Search by number, title or tag").fill("Payment retry");
     await projectLi.getByRole("button", { name: "Search" }).click();
 
-    const resultRow = projectLi.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE });
+    // Scoped to the picker: on a non-working day, or on a working day before plan-due, the
+    // "Yesterday's EOD" section is also on the page and lists this item (it is on day1's plan).
+    const pickerSection = projectLi.locator("section").filter({ has: page.getByRole("heading", { name: "Pick work item" }) });
+    const resultRow = pickerSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE });
     await expect(resultRow).toBeVisible();
     await resultRow.getByRole("button", { name: "Add" }).click();
     await expect(entriesSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE })).toBeVisible();

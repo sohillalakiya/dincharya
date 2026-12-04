@@ -35,8 +35,11 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
   const entriesSection = projectLi.locator("section").filter({ has: ashaPage.getByRole("heading", { name: "Today's entries" }) });
 
   await test.step("Asha sees suggestions WEB-3 and WEB-5, keeps WEB-3, drops WEB-5", async () => {
-    const web3Suggestion = projectLi.locator("li").filter({ hasText: WEB3_TITLE });
-    const web5Suggestion = projectLi.locator("li").filter({ hasText: WEB5_TITLE });
+    // Scoped to the Suggestions section: on a non-working day, or on a working day before plan-due,
+    // the "Yesterday's EOD" section is also on the page and lists WEB-3 and WEB-5 again.
+    const suggestionsSection = projectLi.locator("section").filter({ has: ashaPage.getByRole("heading", { name: "Suggestions" }) });
+    const web3Suggestion = suggestionsSection.locator("li").filter({ hasText: WEB3_TITLE });
+    const web5Suggestion = suggestionsSection.locator("li").filter({ hasText: WEB5_TITLE });
     await expect(web3Suggestion).toBeVisible();
     await expect(web5Suggestion).toBeVisible();
 

@@ -29,7 +29,7 @@ How the app is configured, set up locally and deployed for the pilot. Hosting an
 | `pnpm db:seed` | Creates the organisation and the first Super Admin (see below) |
 | `pnpm db:seed:demo` | Loads a demo organisation with workspaces, projects, users and plans. Local only: it refuses a non-local `DATABASE_URL`. |
 | `pnpm tick` | Runs `runDueChecks` once; `--at <ISO time>` sets `now` |
-| `pnpm tick:loop` | Runs `runDueChecks` every 2 hours (local development) |
+| `pnpm tick:loop` | Runs `runDueChecks` now, then at minute 15 of every odd hour IST (the [schedule](scheduler.md#schedule-agents-call)), until stopped (local development, or a server without an external cron) |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` | Checks, see [testing.md](testing.md) |
 | `pnpm test:smoke` | Read-only smoke test against `BASE_URL` (the live app) |
 

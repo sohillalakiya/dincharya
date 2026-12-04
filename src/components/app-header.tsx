@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { NotificationBell } from "@/components/bell/bell";
 import { authClient } from "@/lib/auth-client";
 import type { SwitcherWorkspace } from "@/server/queries/switcher";
 
@@ -61,10 +62,7 @@ export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
       </div>
 
       <div className="flex items-center gap-2">
-        {/* Notifications bell: placeholder slot, wired up in Sprint 9. */}
-        <button type="button" aria-label="Notifications" className="rounded p-1.5 hover:bg-muted" disabled>
-          🔔
-        </button>
+        <NotificationBell />
 
         <details className="relative">
           <summary className="cursor-pointer list-none rounded px-2 py-1 text-sm hover:bg-muted">Account</summary>

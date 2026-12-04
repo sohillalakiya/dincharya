@@ -39,4 +39,10 @@ describe("logError", () => {
     const line = lastLogLine(spy);
     expect(line.error.message).toBe("plain string failure");
   });
+
+  test("adds extra context fields", () => {
+    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
+    logError("tick:ws-1", new Error("bad zone"), { workspace: "web-team" });
+    expect(lastLogLine(spy)).toMatchObject({ requestId: "tick:ws-1", workspace: "web-team", error: { message: "bad zone" } });
+  });
 });
