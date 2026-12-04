@@ -522,3 +522,78 @@ export async function setupBoardFixture(db: Db, superAdminEmail: string): Promis
     }
   }
 }
+
+export const DIGEST_TEAM_SLUG = "digest-team";
+export const DIGEST_PROJECT_KEY = "DIG";
+export const LATA_EMAIL = "lata@e2e.test";
+export const LATA_PASSWORD = "Lata-pass-123";
+export const ARUN_EMAIL = "arun@e2e.test";
+export const ARUN_PASSWORD = "Arun-pass-123";
+export const ROHAN_EMAIL = "rohan@e2e.test";
+export const ROHAN_PASSWORD = "Rohan-pass-123";
+
+/** Every day is a working day, and both due times are a minute past midnight, so both are past whenever the spec runs (except 00:00-00:02 IST). */
+export const DIGEST_TEAM_SCHEDULE = {
+  timezone: "Asia/Kolkata",
+  workingDays: [1, 2, 3, 4, 5, 6, 7],
+  planDueTime: "00:01",
+  eodDueTime: "00:02",
+};
+
+/**
+ * Digest e2e fixture (`digest.spec.ts`): workspace Digest Team / project DIG with lead Lata and
+ * members Arun and Rohan, all new users. The sprint plan names Leo, Asha and Ravi here; separate
+ * users and a separate workspace keep this spec from changing what the other specs see (Ravi's
+ * workspace groups on /today, Asha's and Leo's plans in Web Team).
+ * - Lata (lead): a "no work" plan today, so she is in neither "No plan" nor "Missing EOD".
+ * - Arun: a submitted plan today with one entry and no EOD ("Missing EOD").
+ * - Rohan: no plan ("No plan", and a `plan_reminder`).
+ */
+export async function setupDigestFixture(db: Db, superAdminEmail: string): Promise<void> {
+  const [superAdmin] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, superAdminEmail.toLowerCase()));
+  if (!superAdmin) throw new Error("Seeded Super Admin not found");
+  const adminActor = await loadActor(db, superAdmin.id);
+  if (!adminActor) throw new Error("Could not load the seeded Super Admin's actor");
+
+  const ws = await createWorkspace(db, adminActor, { name: "Digest Team", slug: DIGEST_TEAM_SLUG, ...DIGEST_TEAM_SCHEDULE });
+  const project = await createProject(db, adminActor, { workspaceId: ws.id, name: "Digest", key: DIGEST_PROJECT_KEY });
+
+  const people = [
+    { name: "Lata", email: LATA_EMAIL, password: LATA_PASSWORD, role: "lead" as const },
+    { name: "Arun", email: ARUN_EMAIL, password: ARUN_PASSWORD, role: "member" as const },
+    { name: "Rohan", email: ROHAN_EMAIL, password: ROHAN_PASSWORD, role: "member" as const },
+  ];
+  const ids: Record<string, string> = {};
+  for (const p of people) {
+    const created = await createUser(db, adminActor, { workspaceId: ws.id, name: p.name, email: p.email, tempPassword: p.password });
+    await db.update(user).set({ mustChangePassword: false }).where(eq(user.email, p.email));
+    await db.transaction((tx) => addProjectMember(tx, { projectId: project.id, userId: created.userId, role: p.role }));
+    ids[p.name] = created.userId;
+  }
+
+  const arunActor = await loadActor(db, ids.Arun);
+  if (!arunActor) throw new Error("Could not load Arun's actor");
+  const item = await createWorkItem(db, arunActor, {
+    projectId: project.id,
+    source: "list",
+    type: "task",
+    title: "Write the release notes",
+    description: "Release notes for this week's deploy.",
+    priority: "medium",
+    estimateDays: 2,
+    assigneeId: ids.Arun,
+  });
+
+  const today = localDate(DIGEST_TEAM_SCHEDULE, new Date());
+  const [arunPlan] = await db
+    .insert(dayPlans)
+    .values({ orgId: adminActor.orgId, userId: ids.Arun, projectId: project.id, date: today, planSubmittedAt: new Date() })
+    .returning({ id: dayPlans.id });
+  await db.insert(planEntries).values({ orgId: adminActor.orgId, dayPlanId: arunPlan.id, workItemId: item.id, position: 0 });
+  await db
+    .insert(dayPlans)
+    .values({ orgId: adminActor.orgId, userId: ids.Lata, projectId: project.id, date: today, noWork: true, planSubmittedAt: new Date() });
+}

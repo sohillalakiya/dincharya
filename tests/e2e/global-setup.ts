@@ -10,7 +10,8 @@ export default async function globalSetup() {
 
   const { resetDb, testDb } = await import("../helpers/db");
   const { seed } = await import("../../src/server/seed");
-  const { setupWorkspaceAdminFixture, setupWorkItemsFixture, setupDailyPlanFixture, setupBoardFixture } = await import("./fixtures");
+  const { setupWorkspaceAdminFixture, setupWorkItemsFixture, setupDailyPlanFixture, setupBoardFixture, setupDigestFixture } =
+    await import("./fixtures");
 
   await resetDb();
   await seed(testDb, {
@@ -30,4 +31,8 @@ export default async function globalSetup() {
   // Leo/Asha/Ravi, a holiday and Ravi's leave days — must run last since it depends on Ravi already
   // being a WEB member (added by setupDailyPlanFixture above).
   await setupBoardFixture(testDb, process.env.SUPERADMIN_EMAIL!);
+  // Task 9.5's digest.spec.ts fixture: its own workspace (Digest Team/DIG, every day a working day,
+  // due times just past midnight) and users (Lata, Arun, Rohan), so the tick it triggers has a
+  // known digest to show without touching the other specs' data.
+  await setupDigestFixture(testDb, process.env.SUPERADMIN_EMAIL!);
 }

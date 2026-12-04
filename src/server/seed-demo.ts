@@ -23,7 +23,8 @@ import {
 import { AppError } from "./result";
 import { loadActor, type Actor } from "./session";
 import { seed } from "./seed";
-import { isWorkingDay, localDate, previousWorkingDay } from "./time";
+import { runDueChecks } from "./scheduler/run-due-checks";
+import { dueAt, isWorkingDay, localDate, previousWorkingDay } from "./time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -531,6 +532,13 @@ export async function seedDemo(db: Db): Promise<SeedDemoResult> {
       .set({ joinedAt: new Date(Date.now() - 10 * 86_400_000) })
       .where(and(eq(projectMembers.projectId, webProject.project.id), eq(projectMembers.userId, nina.userId)));
   }
+
+  // Task 9.5: the scheduler's catch-up for the previous working day, so the bell has scheduled
+  // alerts to show (Leo gets that day's `plan_missing` and `eod_digest`). The clock is set a minute
+  // before today's plan-due, so today's checks are left for `pnpm tick` in the manual test script.
+  // Idempotent like everything else here: `check_runs` lets each check run once.
+  const demoToday = localDate(WEB_TEAM_SCHEDULE, new Date());
+  await runDueChecks(new Date(dueAt(WEB_TEAM_SCHEDULE, "plan", demoToday).getTime() - 60_000), db);
 
   return {
     orgCreated,
