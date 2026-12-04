@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
-import { dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { blockers, dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { getSuggestions } from "@/server/queries/plannable";
 import { getDaysWorked } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
@@ -50,6 +50,7 @@ export type EntryView = {
   estimateDays: number;
   daysWorked: number;
   overEstimate: boolean;
+  blocked: boolean;
 };
 
 /** A work item offered as a one-click addition to today's plan (`getSuggestions`, in `plannable.ts`). */
@@ -101,7 +102,7 @@ export type TodayView = TodayWorkspaceView[];
  * per Task 6.3's brief) so the "today" and "yesterday" entry selects build the exact same shape
  * from the day lock onward rather than keeping two copies that could quietly diverge.
  */
-function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean): EntryView {
+function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blocked: boolean): EntryView {
   return {
     id: row.id,
     workItemId: row.workItemId,
@@ -114,7 +115,22 @@ function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean): En
     estimateDays: row.estimateDays,
     daysWorked,
     overEstimate: isOverEstimate(daysWorked, row.estimateDays),
+    blocked,
   };
+}
+
+/**
+ * Work item ids with at least one open (`resolvedAt` null) blocker, from a batch of ids already
+ * collected for one entries query — one extra query per batch (shared by `getTodayView`'s
+ * per-workspace batch and `loadYesterday`'s per-project one, Task 6.4, R7), not one query per entry.
+ */
+async function loadOpenBlockerSet(db: Db, workItemIds: string[]): Promise<Set<string>> {
+  if (workItemIds.length === 0) return new Set();
+  const rows = await db
+    .select({ workItemId: blockers.workItemId })
+    .from(blockers)
+    .where(and(inArray(blockers.workItemId, workItemIds), isNull(blockers.resolvedAt)));
+  return new Set(rows.map((r) => r.workItemId));
 }
 
 /**
@@ -161,10 +177,8 @@ async function loadYesterday(
     .where(eq(planEntries.dayPlanId, dp.id))
     .orderBy(asc(planEntries.position));
 
-  const daysWorkedMap = await getDaysWorked(
-    db,
-    entryRows.map((r) => r.workItemId),
-  );
+  const workItemIds = entryRows.map((r) => r.workItemId);
+  const [daysWorkedMap, blockedSet] = await Promise.all([getDaysWorked(db, workItemIds), loadOpenBlockerSet(db, workItemIds)]);
   const locked = isLocked(clock, yDate, holidaySet, now);
 
   return {
@@ -176,7 +190,9 @@ async function loadYesterday(
       eodSubmittedAt: dp.eodSubmittedAt,
       latePlan: dp.latePlan,
     },
-    entries: entryRows.map((row) => toEntryView(row, daysWorkedMap.get(row.workItemId) ?? 0, locked)),
+    entries: entryRows.map((row) =>
+      toEntryView(row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId)),
+    ),
     eodPending: !dp.eodSubmittedAt,
   };
 }
@@ -272,16 +288,17 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
             .where(inArray(planEntries.dayPlanId, dayPlanIds))
             .orderBy(asc(planEntries.position));
 
-    const daysWorkedMap = await getDaysWorked(
-      db,
-      entryRows.map((r) => r.workItemId),
-    );
+    const workspaceWorkItemIds = entryRows.map((r) => r.workItemId);
+    const [daysWorkedMap, blockedSet] = await Promise.all([
+      getDaysWorked(db, workspaceWorkItemIds),
+      loadOpenBlockerSet(db, workspaceWorkItemIds),
+    ]);
 
     const entriesByDayPlan = new Map<string, EntryView[]>();
     for (const row of entryRows) {
       const list = entriesByDayPlan.get(row.dayPlanId) ?? [];
       const daysWorked = daysWorkedMap.get(row.workItemId) ?? 0;
-      list.push(toEntryView(row, daysWorked, locked));
+      list.push(toEntryView(row, daysWorked, locked, blockedSet.has(row.workItemId)));
       entriesByDayPlan.set(row.dayPlanId, list);
     }
 

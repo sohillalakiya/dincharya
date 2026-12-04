@@ -19,7 +19,9 @@ export type Action =
   | "workItem.reEstimate"
   | "workItemNote.delete"
   | "tag.manage"
-  | "dayPlan.own";
+  | "dayPlan.own"
+  | "blocker.raise"
+  | "blocker.resolve";
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
@@ -33,6 +35,9 @@ export type Action =
  * - `workItemNote`: one note, its project and workspace, and its author, for `workItemNote.delete`.
  * - `dayPlan`: a day plan's owning user, for `dayPlan.own` (add, remove, reorder and edit entries
  *   in that plan) — the planner only.
+ * - `blocker`: one blocker, its project and workspace, and who raised it, for `blocker.resolve`
+ *   (raiser, leads, WS admins, Super Admin). `blocker.raise` uses the `project` shape instead
+ *   (same as `workItem.create`): any project member can raise a blocker, so there's no raiser to check yet.
  * A resource of the wrong type for the action is denied.
  */
 export type Resource =
@@ -43,7 +48,8 @@ export type Resource =
   | { type: "project"; projectId: string; workspaceId: string }
   | { type: "workItem"; projectId: string; workspaceId: string; reporterId: string; assigneeId: string | null }
   | { type: "workItemNote"; projectId: string; workspaceId: string; authorId: string }
-  | { type: "dayPlan"; userId: string };
+  | { type: "dayPlan"; userId: string }
+  | { type: "blocker"; projectId: string; workspaceId: string; raisedBy: string };
 
 export function can(actor: Actor, action: Action, resource: Resource): boolean {
   // Every action so far is "yes" for the Super Admin. An action that is not (e.g. "plan a work item": own or unassigned only) must be checked above this line.
@@ -82,6 +88,7 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
     case "workItem.changeStatus":
     case "workItem.assign":
     case "workItem.tag":
+    case "blocker.raise":
       return (
         resource.type === "project" &&
         (actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId))
@@ -110,6 +117,13 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
       );
     case "dayPlan.own":
       return resource.type === "dayPlan" && resource.userId === actor.userId;
+    case "blocker.resolve":
+      return (
+        resource.type === "blocker" &&
+        (actor.workspaceRoles[resource.workspaceId] === "admin" ||
+          actor.projectRoles[resource.projectId] === "lead" ||
+          resource.raisedBy === actor.userId)
+      );
   }
 }
 

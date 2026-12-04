@@ -138,6 +138,11 @@ export type WorkItemIdInput = z.infer<typeof workItemIdSchema>;
  * soft-deleted items — enough to build both the `{type:"project",...}` and `{type:"workItem",...}`
  * authz resources (plus `wsSlug`/`projectKey`/`number` for a notification link) without a second
  * query. `NOT_FOUND` if missing, deleted, or outside the actor's org.
+ *
+ * Also carries the workspace's clock fields (`timezone`/`workingDays`/`planDueTime`/`eodDueTime`,
+ * i.e. enough to assign to a `WsClock`) since the workspace row is already joined in here — added
+ * in Task 6.4 so `raiseBlocker` can compute `localDate(ws, now)` without a second, differently-shaped
+ * "load work item" helper (agent's call, per that task's brief).
  */
 export async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: string) {
   const [row] = await db
@@ -152,6 +157,10 @@ export async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: str
       estimateDays: workItems.estimateDays,
       wsSlug: workspaces.slug,
       projectKey: projects.key,
+      timezone: workspaces.timezone,
+      workingDays: workspaces.workingDays,
+      planDueTime: workspaces.planDueTime,
+      eodDueTime: workspaces.eodDueTime,
     })
     .from(workItems)
     .innerJoin(projects, eq(workItems.projectId, projects.id))

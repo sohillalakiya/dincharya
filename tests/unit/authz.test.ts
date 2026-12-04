@@ -54,6 +54,9 @@ const noteP1OtherAuthor: Resource = { type: "workItemNote", projectId: "P1", wor
 // dayPlan.own targets: the planner's own day plan ("pm") vs. someone else's.
 const dayPlanOwnedByPm: Resource = { type: "dayPlan", userId: "pm" };
 const dayPlanOwnedByOther: Resource = { type: "dayPlan", userId: "someone-else" };
+// blocker.resolve targets: a blocker in project P1 raised by `projectMemberOfP1` ("pm") and one raised by someone else.
+const blockerP1SelfRaised: Resource = { type: "blocker", projectId: "P1", workspaceId: "A", raisedBy: "pm" };
+const blockerP1OtherRaised: Resource = { type: "blocker", projectId: "P1", workspaceId: "A", raisedBy: "someone-else" };
 
 // The permission matrix from docs/architecture/auth-permissions.md. Every later sprint adds rows here.
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
@@ -136,6 +139,17 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Super Admin", superAdmin, "dayPlan.own", dayPlanOwnedByOther, true],
   ["Planner on their own plan", projectMemberOfP1, "dayPlan.own", dayPlanOwnedByPm, true],
   ["Planner on someone else's plan", projectMemberOfP1, "dayPlan.own", dayPlanOwnedByOther, false],
+  ["Super Admin", superAdmin, "blocker.raise", projectInA, true],
+  ["WS admin of A", adminOfA, "blocker.raise", projectInA, true],
+  ["Project lead", projectLeadOfP1, "blocker.raise", projectInA, true],
+  ["Project member", projectMemberOfP1, "blocker.raise", projectInA, true],
+  ["Member of other project in A", projectMemberOfP3, "blocker.raise", projectInA, false],
+  ["WS admin of B", adminOfB, "blocker.raise", projectInA, false],
+  ["Super Admin", superAdmin, "blocker.resolve", blockerP1OtherRaised, true],
+  ["WS admin of A", adminOfA, "blocker.resolve", blockerP1OtherRaised, true],
+  ["Project lead", projectLeadOfP1, "blocker.resolve", blockerP1OtherRaised, true],
+  ["The raiser as a plain member", projectMemberOfP1, "blocker.resolve", blockerP1SelfRaised, true],
+  ["A different member who didn't raise it", projectMemberOfP1, "blocker.resolve", blockerP1OtherRaised, false],
 ];
 
 describe("can", () => {

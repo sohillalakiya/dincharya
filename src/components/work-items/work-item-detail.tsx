@@ -4,6 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { TagInput } from "@/components/tag-input";
+import { BlockerList } from "@/components/blockers/blocker-list";
+import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { errorMessage } from "@/lib/action-errors";
 import {
   addNoteAction,
@@ -561,7 +563,8 @@ export function WorkItemNotes({ notes }: { notes: WorkItemDetail["notes"] }) {
 /**
  * The full detail page layout (R10: Task 4.4 built the read-only shell; this task (4.5) adds the
  * quick status/assignee change and cancel/un-cancel controls below the header; 4.6-4.8 extend this
- * same file further with edit, delete, re-estimate, the add-note box and the tag input).
+ * same file further with edit, delete, re-estimate, the add-note box and the tag input; Task 6.4
+ * adds the "Blockers" section below).
  */
 export function WorkItemDetailView({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
   return (
@@ -579,6 +582,12 @@ export function WorkItemDetailView({ item, members }: { item: WorkItemDetail; me
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Tags</h2>
         <WorkItemTags item={item} />
+      </section>
+
+      <section className="flex flex-col gap-2">
+        <h2 className="text-lg font-semibold">Blockers</h2>
+        <RaiseBlockerDialog workItemId={item.id} />
+        <BlockerList blockers={item.blockers} />
       </section>
 
       <section className="flex flex-col gap-2">

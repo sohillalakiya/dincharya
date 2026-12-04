@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { createDb } from "@/server/db";
 import {
+  blockers,
   dayPlans,
   holidays,
   organizations,
@@ -122,6 +123,24 @@ export async function makeHoliday(
     .values({ name: "Test holiday", ...values })
     .returning();
   return holiday;
+}
+
+// `description` is added to the required intersection beyond the brief's literal snippet: it's
+// `NOT NULL` with no DB default, so a `Partial<>` caller omitting it would fail the insert's own
+// typing (caught by `pnpm typecheck`).
+export async function makeBlocker(
+  db: Db,
+  values: Partial<typeof blockers.$inferInsert> & {
+    orgId: string;
+    workItemId: string;
+    description: string;
+    raisedBy: string;
+    raisedAt: Date;
+    raisedOn: string;
+  },
+) {
+  const [b] = await db.insert(blockers).values(values).returning();
+  return b;
 }
 
 export async function makeEntry(
