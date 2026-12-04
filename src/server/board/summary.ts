@@ -114,6 +114,12 @@ export type SummaryRow = {
   workItemsCompleted: number;
   overruns: number;
   blockersRaised: number;
+  /**
+   * The most recent date in range with a `day_plans` row for this member (submitted or not), or
+   * `null` if none — Task 7.5 links the member's name on the Summary tab to the Day tab at this
+   * date.
+   */
+  lastPlanDate: string | null;
 };
 
 /**
@@ -176,6 +182,11 @@ export function computeMemberSummary(input: SummaryInput): SummaryRow {
   const overruns = overrunNoteCreatedAt.filter((ts) => dateSet.has(localDate(ws, ts))).length;
   const blockersRaised = blockersRaisedOn.filter((d) => dateSet.has(d)).length;
 
+  let lastPlanDate: string | null = null;
+  for (const d of plansByDate.keys()) {
+    if (lastPlanDate === null || d > lastPlanDate) lastPlanDate = d;
+  }
+
   return {
     userId,
     name,
@@ -192,6 +203,7 @@ export function computeMemberSummary(input: SummaryInput): SummaryRow {
     workItemsCompleted,
     overruns,
     blockersRaised,
+    lastPlanDate,
   };
 }
 
