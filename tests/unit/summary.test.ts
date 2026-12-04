@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { computeMemberSummary, type SummaryDateInfo, type SummaryInput } from "@/server/board/summary";
-import { isLocked, isPastDue, isWorkingDay, type WsClock } from "@/server/time";
+import { computeMemberSummary, summaryDates, type SummaryDateInfo, type SummaryInput } from "@/server/board/summary";
+import type { WsClock } from "@/server/time";
 
 const ws: WsClock = {
   timezone: "Asia/Kolkata",
@@ -10,26 +10,6 @@ const ws: WsClock = {
 };
 
 const HOLIDAYS = new Set(["2026-11-27"]);
-
-function addDays(date: string, days: number): string {
-  const [year, month, day] = date.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day) + days * 86_400_000).toISOString().slice(0, 10);
-}
-
-/** Builds the real per-date facts for `rangeStart..rangeEnd`, the same way `getBoardSummary` does. */
-function buildDates(now: Date, rangeStart: string, rangeEnd: string): SummaryDateInfo[] {
-  const dates: SummaryDateInfo[] = [];
-  for (let d = rangeStart; d <= rangeEnd; d = addDays(d, 1)) {
-    dates.push({
-      date: d,
-      isWorkingDay: isWorkingDay(ws, d, HOLIDAYS),
-      pastPlanDue: isPastDue(ws, "plan", now, d),
-      pastEodDue: isPastDue(ws, "eod", now, d),
-      locked: isLocked(ws, d, HOLIDAYS, now),
-    });
-  }
-  return dates;
-}
 
 const JOINED_NOV_9 = new Date("2026-11-09T04:00:00Z"); // 09:30 IST, local date 2026-11-09
 
@@ -50,13 +30,13 @@ function baseInput(overrides: Partial<SummaryInput>): SummaryInput {
   };
 }
 
-function submittedPlan(at: string, opts: { noWork?: boolean; late?: boolean } = {}) {
+function submittedPlan(at: string, opts: { noWork?: boolean; late?: boolean; eodSubmittedAt?: string; lateEod?: boolean } = {}) {
   return {
     noWork: opts.noWork ?? false,
     planSubmittedAt: new Date(at),
-    eodSubmittedAt: null,
+    eodSubmittedAt: opts.eodSubmittedAt ? new Date(opts.eodSubmittedAt) : null,
     latePlan: opts.late ?? false,
-    lateEod: false,
+    lateEod: opts.lateEod ?? false,
   };
 }
 
@@ -72,8 +52,10 @@ describe("computeMemberSummary — the brief's 30-day scenario", () => {
 
   // 16 expected days: Nov 9,10,11,12,13,16,17,19,20,23,24,25,26,30,Dec1,Dec2.
   // 12 on-time (10 normal submissions + 2 no_work), 2 late, 2 missing (no plan at all).
+  // EODs: of the 12 non-no_work submitted plans, every `eodSubmittedAt` is null (missing) except
+  // Nov 9, which is given a late EOD below — so 1 late, 11 missing (the 2 no_work days need no EOD).
   const plansByDate = new Map<string, ReturnType<typeof submittedPlan>>([
-    ["2026-11-09", submittedPlan("2026-11-09T04:00:00Z")],
+    ["2026-11-09", submittedPlan("2026-11-09T04:00:00Z", { eodSubmittedAt: "2026-11-09T14:00:00Z", lateEod: true })],
     ["2026-11-10", submittedPlan("2026-11-10T04:00:00Z")],
     ["2026-11-11", submittedPlan("2026-11-11T04:00:00Z")],
     ["2026-11-12", submittedPlan("2026-11-12T04:00:00Z")],
@@ -92,7 +74,10 @@ describe("computeMemberSummary — the brief's 30-day scenario", () => {
 
   test("now after EOD-due (2026-12-02T13:31:00Z): 16 expected days, 12 on time (75%), 2 late, 2 missing", () => {
     const now = new Date("2026-12-02T13:31:00Z");
-    const dates = buildDates(now, "2026-11-03", "2026-12-02");
+    const dates = summaryDates(ws, HOLIDAYS, now);
+
+    // Pins the 22-working-day base count (before the Nov 27 holiday flips one `isWorkingDay` false).
+    expect(dates.filter((d) => d.isWorkingDay).length + 1).toBe(22);
 
     const row = computeMemberSummary(baseInput({ dates, leaveByDate, plansByDate }));
 
@@ -101,11 +86,13 @@ describe("computeMemberSummary — the brief's 30-day scenario", () => {
     expect(row.onTimePercent).toBe(75);
     expect(row.latePlans).toBe(2);
     expect(row.missingPlans).toBe(2);
+    expect(row.lateEods).toBe(1);
+    expect(row.missingEods).toBe(11);
   });
 
   test("now before EOD-due (2026-12-02T12:00:00Z): today drops out, 15 expected days", () => {
     const now = new Date("2026-12-02T12:00:00Z");
-    const dates = buildDates(now, "2026-11-03", "2026-12-01"); // today excluded from the effective range
+    const dates = summaryDates(ws, HOLIDAYS, now); // today excluded from the effective range
 
     const row = computeMemberSummary(baseInput({ dates, leaveByDate, plansByDate }));
 

@@ -52,6 +52,22 @@ function buildDateRange(ws: WsClock, holidays: Set<string>, now: Date, rangeStar
   return dates;
 }
 
+/**
+ * The 30-day window's dates, as `SummaryDateInfo`: the 30 calendar dates ending today
+ * (`localDate(ws, now)`), inclusive — except today itself only enters the window once
+ * `isPastDue(ws, "eod", now, today)` is true; before that the window is the 29 earlier dates only
+ * (see `computeMemberSummary`'s doc for why every date here already has `pastPlanDue`/`pastEodDue`
+ * true). Exported so the unit test exercises the same range rule `getBoardSummary` uses, instead of
+ * a second, private copy of it.
+ */
+export function summaryDates(ws: WsClock, holidays: Set<string>, now: Date): SummaryDateInfo[] {
+  const todayStr = localDate(ws, now);
+  const includeToday = isPastDue(ws, "eod", now, todayStr);
+  const rangeEnd = includeToday ? todayStr : addDays(todayStr, -1);
+  const rangeStart = addDays(todayStr, -29);
+  return buildDateRange(ws, holidays, now, rangeStart, rangeEnd);
+}
+
 /** One `plan_entries` row the member owns in the range: its effective-status-relevant fields. */
 export type SummaryEntryInput = { status: string; date: string };
 
@@ -207,12 +223,9 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
   const clock: WsClock = wsRow;
   const holidaySet = await loadHolidaySet(db, workspaceId);
 
-  const todayStr = localDate(clock, input.now);
-  const includeToday = isPastDue(clock, "eod", input.now, todayStr);
-  const rangeEnd = includeToday ? todayStr : addDays(todayStr, -1);
-  const rangeStart = addDays(todayStr, -29);
-
-  const dates = buildDateRange(clock, holidaySet, input.now, rangeStart, rangeEnd);
+  const dates = summaryDates(clock, holidaySet, input.now);
+  const rangeStart = dates[0].date;
+  const rangeEnd = dates[dates.length - 1].date;
 
   const memberRows = await db
     .select({ userId: user.id, name: user.name, joinedAt: projectMembers.joinedAt, removedAt: projectMembers.removedAt })
