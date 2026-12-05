@@ -147,7 +147,9 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
                     key={key}
                     aria-sort={isSorted ? (direction === "asc" ? "ascending" : "descending") : undefined}
                     className={cn(
-                      "sticky top-0 z-10 h-auto bg-background px-1.5 py-2 align-bottom last:pr-0 whitespace-normal shadow-[inset_0_-1px_0_var(--border)]",
+                      "sticky top-0 z-10 h-auto bg-background px-1.5 py-2 align-bottom last:pr-0 whitespace-normal",
+                      // The sorted column's head stands on a 2px indigo rule; the rest on the hairline.
+                      isSorted ? "shadow-[inset_0_-2px_0_var(--indigo-ink)]" : "shadow-[inset_0_-1px_0_var(--border)]",
                       index === 0 ? "left-0 z-20 min-w-24 pl-0" : "text-right",
                     )}
                   >
@@ -157,7 +159,7 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
                       className={cn(
                         "rounded-sm text-[0.6875rem] leading-snug font-bold tracking-[0.12em] uppercase transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
                         index === 0 ? "text-left" : "text-right",
-                        isSorted ? "text-foreground" : "text-muted-foreground",
+                        isSorted ? "text-indigo-ink" : "text-muted-foreground",
                       )}
                     >
                       {label.split("|").map((line, i, lines) => (
@@ -180,7 +182,7 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
           <TableBody className="[&_tr:last-child]:border-b">
             {sorted.map((row) => (
               <TableRow key={row.userId} className="group hover:bg-muted">
-                <TableCell className="sticky left-0 bg-background py-2.5 pr-1.5 pl-0 font-medium group-hover:bg-muted">
+                <TableCell className={cn("sticky left-0 bg-background py-2.5 pr-1.5 pl-0 font-medium group-hover:bg-muted", sortKey === "name" && "font-bold")}>
                   {row.lastPlanDate ? (
                     <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId)} className="hover:underline">
                       {row.name}
@@ -189,19 +191,11 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
                     row.name
                   )}
                 </TableCell>
-                <TableCell className={NUM}>{row.expectedDays}</TableCell>
-                <TableCell className={NUM}>{row.plansOnTime}</TableCell>
-                <TableCell className={NUM}>{row.onTimePercent === null ? "-" : `${row.onTimePercent}%`}</TableCell>
-                <TableCell className={NUM}>{row.latePlans}</TableCell>
-                <TableCell className={NUM}>{row.missingPlans}</TableCell>
-                <TableCell className={NUM}>{row.lateEods}</TableCell>
-                <TableCell className={NUM}>{row.missingEods}</TableCell>
-                <TableCell className={NUM}>{row.entriesDone}</TableCell>
-                <TableCell className={NUM}>{row.entriesPartial}</TableCell>
-                <TableCell className={NUM}>{row.entriesNotDone}</TableCell>
-                <TableCell className={NUM}>{row.workItemsCompleted}</TableCell>
-                <TableCell className={NUM}>{row.overruns}</TableCell>
-                <TableCell className={NUM}>{row.blockersRaised}</TableCell>
+                {COLUMNS.slice(1).map(({ key }) => (
+                  <TableCell key={key} className={cn(NUM, sortKey === key && "font-bold text-foreground")}>
+                    {key === "onTimePercent" ? (row.onTimePercent === null ? "-" : `${row.onTimePercent}%`) : row[key]}
+                  </TableCell>
+                ))}
               </TableRow>
             ))}
           </TableBody>

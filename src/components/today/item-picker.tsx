@@ -4,7 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon } from "lucide-
 import { useId, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { EodForm } from "@/components/today/eod-form";
-import { InkTag } from "@/components/today/ink-tag";
+import { InkTag } from "@/components/ink-tag";
 import { NewItemDialog } from "@/components/today/new-item-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

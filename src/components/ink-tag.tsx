@@ -5,6 +5,7 @@ const TONES = {
   red: "border-destructive text-destructive font-semibold",
   success: "border-success/50 text-success",
   indigo: "border-indigo-ink/40 text-indigo-ink",
+  saffron: "border-saffron/70 text-saffron-ink",
 } as const;
 
 /**

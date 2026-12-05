@@ -1,96 +1,62 @@
-import { OctagonAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { BoardBlockerList } from "@/components/board/board-blocker-list";
 import { BoardLeaveActions } from "@/components/board/leave-actions";
-import { Badge } from "@/components/ui/badge";
+import { ENTRY_STATUSES, EOD_STATES, memberAnchor, PLAN_STATES, StateTag } from "@/components/board/member-states";
+import { InkTag } from "@/components/ink-tag";
 import { TagBadge } from "@/components/work-items/work-item-badges";
 import { workItemLink } from "@/lib/links";
-import { cn } from "@/lib/utils";
 import type { BoardEntry, BoardMemberRow } from "@/server/board/day";
-
-type Tone = "good" | "warn" | "bad" | "neutral";
-
-const TONE_CLASS: Record<Tone, string> = {
-  good: "bg-success/10 text-success",
-  warn: "bg-saffron-wash text-saffron-ink",
-  bad: "border-destructive bg-transparent text-destructive",
-  neutral: "bg-secondary text-secondary-foreground",
-};
-
-// Each badge names what it is about ("Plan ...", "EOD ..."), since both can read "submitted" or "late".
-const PLAN_STATES: Record<BoardMemberRow["planState"], { label: string; tone: Tone }> = {
-  submitted: { label: "Plan submitted", tone: "good" },
-  late: { label: "Plan late", tone: "bad" },
-  no_plan: { label: "No plan", tone: "bad" },
-  no_work: { label: "No work today", tone: "neutral" },
-  on_leave_full: { label: "On leave", tone: "neutral" },
-  on_leave_half: { label: "On leave", tone: "neutral" },
-  not_yet_due: { label: "Plan not yet due", tone: "neutral" },
-  not_working_day: { label: "Not a working day", tone: "neutral" },
-};
-
-const EOD_STATES: Record<Exclude<BoardMemberRow["eodState"], null>, { label: string; tone: Tone }> = {
-  submitted: { label: "EOD submitted", tone: "good" },
-  late: { label: "EOD late", tone: "bad" },
-  missing_eod: { label: "Missing EOD", tone: "bad" },
-  not_yet_due: { label: "EOD not yet due", tone: "neutral" },
-};
-
-const ENTRY_STATUSES: Record<string, { label: string; tone: Tone }> = {
-  planned: { label: "Planned", tone: "neutral" },
-  done: { label: "Done", tone: "good" },
-  partial: { label: "Partial", tone: "warn" },
-  not_done: { label: "Not done", tone: "bad" },
-};
-
-function StateBadge({ label, tone }: { label: string; tone: Tone }) {
-  return <Badge className={TONE_CLASS[tone]}>{label}</Badge>;
-}
 
 function capitalize(value: string): string {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
+/** One entry as a ruled line: code, then the work with its note and EOD note, then how it went. */
 function EntryItem({ entry, wsSlug, projectKey }: { entry: BoardEntry; wsSlug: string; projectKey: string }) {
-  const status = ENTRY_STATUSES[entry.status] ?? { label: entry.status, tone: "neutral" as const };
+  const status = ENTRY_STATUSES[entry.status] ?? { label: entry.status, tone: "plain" as const };
   const href = workItemLink(wsSlug, projectKey, entry.number);
   return (
-    <li className="flex flex-col gap-2 border-b py-3 text-sm">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <Link href={href} className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline">
-          {projectKey}-{entry.number}
-        </Link>
-        <Link href={href} className="font-medium hover:underline">
-          {entry.title}
-        </Link>
-        <Badge variant="outline">{capitalize(entry.type)}</Badge>
-        <Badge variant="outline" className={cn(entry.priority === "high" && "border-destructive/30 text-destructive")}>
-          {capitalize(entry.priority)}
-        </Badge>
-        {entry.tags.map((t) => (
-          <TagBadge key={t.id} name={t.name} color={t.color} />
-        ))}
-        {entry.overEstimate && (
-          <Badge variant="outline" className="border-destructive text-destructive">
-            Over estimate ({entry.daysWorked}/{entry.estimateDays}d)
-          </Badge>
+    <li className="grid gap-x-4 gap-y-1.5 border-b py-3 text-sm sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
+      <Link href={href} className="w-fit pt-px font-semibold text-indigo-ink tabular-nums underline-offset-4 hover:underline">
+        {projectKey}-{entry.number}
+      </Link>
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Link href={href} className="font-semibold underline-offset-4 hover:underline">
+            {entry.title}
+          </Link>
+          <InkTag>{capitalize(entry.type)}</InkTag>
+          <InkTag tone={entry.priority === "high" ? "red" : "plain"}>{capitalize(entry.priority)}</InkTag>
+          {entry.tags.map((t) => (
+            <TagBadge key={t.id} name={t.name} color={t.color} />
+          ))}
+          {entry.overEstimate && (
+            <InkTag tone="red">
+              Over estimate ({entry.daysWorked}/{entry.estimateDays}d)
+            </InkTag>
+          )}
+        </div>
+        {entry.todayNote && <p className="whitespace-pre-wrap text-muted-foreground">{entry.todayNote}</p>}
+        {entry.eodNote && (
+          <p className="whitespace-pre-wrap">
+            <span className="font-semibold text-indigo-ink">EOD: </span>
+            {entry.eodNote}
+          </p>
         )}
       </div>
-      {entry.todayNote && <p className="whitespace-pre-wrap text-foreground/90">{entry.todayNote}</p>}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <StateBadge {...status} />
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:flex-col sm:items-end">
+        <StateTag {...status} />
         <span>{entry.itemCompleted ? "Marked complete" : "Not completed"}</span>
       </div>
-      {entry.eodNote && (
-        <p className="rounded-md bg-muted/60 px-2.5 py-1.5 whitespace-pre-wrap">
-          <span className="font-medium text-muted-foreground">EOD: </span>
-          {entry.eodNote}
-        </p>
-      )}
     </li>
   );
 }
 
+/**
+ * One member's sheet on the Day tab, below the roster: their name and stamps over a 2px ink rule,
+ * Record leave for those who manage it, then their entries as ruled lines and any open blockers.
+ * The roster's line for this member links here by `memberAnchor`.
+ */
 export function MemberRow({
   member,
   wsSlug,
@@ -109,25 +75,26 @@ export function MemberRow({
   /** Blockers whose Resolve shows for this actor. */
   resolvableIds: string[];
 }) {
+  const nameId = `${memberAnchor(member.userId)}-name`;
   return (
-    <div data-testid="member-row" className="flex flex-col">
+    <article id={memberAnchor(member.userId)} aria-labelledby={nameId} data-testid="member-row" className="flex scroll-mt-28 flex-col">
       <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-rule-strong pb-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-base leading-tight font-bold">{member.name}</span>
-          <Badge variant="outline" className="text-muted-foreground">
-            {member.role === "lead" ? "Lead" : "Member"}
-          </Badge>
-          <StateBadge {...PLAN_STATES[member.planState]} />
-          {member.eodState && <StateBadge {...EOD_STATES[member.eodState]} />}
+          <h3 id={nameId} className="text-lg leading-tight font-bold">
+            {member.name}
+          </h3>
+          <span className="text-xs text-muted-foreground">{member.role === "lead" ? "Lead" : "Member"}</span>
+          <StateTag {...PLAN_STATES[member.planState]} />
+          {member.eodState && <StateTag {...EOD_STATES[member.eodState]} />}
           {(member.leavePart === "am" || member.leavePart === "pm") && (
-            <StateBadge label={`Half-day leave (${member.leavePart.toUpperCase()})`} tone="neutral" />
+            <InkTag>Half-day leave ({member.leavePart.toUpperCase()})</InkTag>
           )}
         </div>
         {canManageLeave && <BoardLeaveActions key={date} userId={member.userId} defaultDate={date} leaveId={member.leaveId} />}
       </div>
 
       {member.entries.length === 0 ? (
-        <p className="mt-3 border-y border-dashed py-4 text-center text-sm text-muted-foreground">No entries.</p>
+        <p className="border-b border-dashed py-4 text-sm text-muted-foreground">No entries.</p>
       ) : (
         <ul className="flex flex-col">
           {member.entries.map((entry) => (
@@ -138,14 +105,13 @@ export function MemberRow({
 
       {member.openBlockers.length > 0 && (
         <div className="flex flex-col gap-2 pt-4">
-          <h3 className="flex items-center gap-1.5 text-sm font-medium">
-            <OctagonAlertIcon aria-hidden="true" className="size-4 text-destructive" />
+          <h4 className="flex items-center gap-1.5 text-sm font-semibold">
             Open blockers
-            <Badge variant="outline" className="border-destructive text-destructive">{member.openBlockers.length}</Badge>
-          </h3>
+            <InkTag tone="red">{member.openBlockers.length}</InkTag>
+          </h4>
           <BoardBlockerList blockers={member.openBlockers} wsSlug={wsSlug} projectKey={projectKey} timezone={timezone} resolvableIds={resolvableIds} />
         </div>
       )}
-    </div>
+    </article>
   );
 }

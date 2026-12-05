@@ -1,6 +1,6 @@
 import { CircleCheckIcon } from "lucide-react";
 import { BoardBlockerList } from "@/components/board/board-blocker-list";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import type { BoardBlocker } from "@/server/board/day";
 
@@ -26,7 +26,7 @@ export function OpenBlockersPanel({
             Open blockers
           </h2>
           {blockers.length > 0 && (
-            <Badge variant="outline" className="border-destructive text-destructive tabular-nums">{blockers.length}</Badge>
+            <InkTag tone="red">{blockers.length}</InkTag>
           )}
         </div>
         <p className="text-sm text-muted-foreground">Every unresolved blocker in the project, whatever the date.</p>

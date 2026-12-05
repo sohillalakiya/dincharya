@@ -2,7 +2,7 @@ import { CheckIcon, Clock3Icon, MoonIcon } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { SunriseMark } from "@/components/logo";
 import { LeafNow, LeafStamp } from "@/components/today/leaf-live";
-import { formatTime } from "@/lib/format";
+import { formatTime, hindiWeekday } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TodayProjectView, TodayView, TodayWorkspaceView } from "@/server/queries/today";
 
@@ -17,10 +17,6 @@ const TONE_CLASS: Record<Tone, string> = {
 
 const WEEK_HEADS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const LEAVE_TEXT = { full: "full day", am: "morning", pm: "afternoon" } as const;
-
-function hindiWeekday(date: string): string {
-  return new Intl.DateTimeFormat("hi-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
-}
 
 /** One project's plan state for the leaf, in the same words the project section uses. */
 function planLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string; tone: Tone; done?: boolean } {

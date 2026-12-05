@@ -1,7 +1,7 @@
 "use client";
 
 import { EodForm } from "@/components/today/eod-form";
-import { InkTag } from "@/components/today/ink-tag";
+import { InkTag } from "@/components/ink-tag";
 import { formatDay } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { YesterdayView } from "@/server/queries/today";

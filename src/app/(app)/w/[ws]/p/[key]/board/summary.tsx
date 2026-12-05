@@ -1,6 +1,5 @@
-import { CalendarRangeIcon } from "lucide-react";
+import { format, parseISO } from "date-fns";
 import { SummaryTable } from "@/components/board/summary-table";
-import { formatDay } from "@/lib/format";
 import { summaryRange, type SummaryRow } from "@/server/board/summary";
 import type { WsClock } from "@/server/time";
 
@@ -25,13 +24,15 @@ export function BoardSummary({
   const { rangeStart, rangeEnd, includesToday } = summaryRange(ws, now);
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-        <span className="flex items-center gap-1.5 font-medium tabular-nums">
-          <CalendarRangeIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-          {formatDay(rangeStart)} – {formatDay(rangeEnd)}
-        </span>
-        {!includesToday && <span className="text-muted-foreground">Today is counted after {ws.eodDueTime}.</span>}
+    <section className="flex flex-col gap-4">
+      {/* The range printed like a register's cover: both ends in the condensed numerals of the day sheet. */}
+      <div className="flex flex-wrap items-end gap-x-5 gap-y-1">
+        <p className="font-condensed text-[2.5rem] leading-none font-extrabold tabular-nums">
+          <time dateTime={rangeStart}>{format(parseISO(rangeStart), "d MMM")}</time>
+          <span className="px-2 text-muted-foreground">–</span>
+          <time dateTime={rangeEnd}>{format(parseISO(rangeEnd), "d MMM yyyy")}</time>
+        </p>
+        {!includesToday && <p className="pb-1 text-sm text-muted-foreground">Today is counted after {ws.eodDueTime}.</p>}
       </div>
       <SummaryTable rows={rows} wsSlug={wsSlug} projectKey={projectKey} />
     </section>

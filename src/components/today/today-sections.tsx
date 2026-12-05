@@ -1,6 +1,6 @@
 import { CheckIcon, FolderKanbanIcon } from "lucide-react";
 import Link from "next/link";
-import { InkTag } from "@/components/today/ink-tag";
+import { InkTag } from "@/components/ink-tag";
 import { ItemPicker } from "@/components/today/item-picker";
 import { YesterdayEod } from "@/components/today/yesterday-eod";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";

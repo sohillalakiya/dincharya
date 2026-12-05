@@ -8,6 +8,7 @@ import type { createDb } from "@/server/db";
 import {
   blockers,
   dayPlans,
+  holidays,
   leaves,
   planEntries,
   projectMembers,
@@ -24,7 +25,7 @@ import { getDaysWorked } from "@/server/queries/work-items";
 import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { isLocked, isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { dueAt, isLocked, isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -113,9 +114,27 @@ export type BoardCounts = {
   overEstimate: number;
 };
 
+/**
+ * The date's calendar facts for the board's day-sheet header: display only, nothing here gates
+ * an action. `planDue`/`eodDue` are instants (print them in `timezone`); `pastPlanDue`/`pastEodDue`
+ * are the same comparisons `planState`/`eodState` used.
+ */
+export type BoardCalendar = {
+  /** Whether `date` is the workspace's own today, so "next due" means something. */
+  isToday: boolean;
+  isWorkingDay: boolean;
+  holidayName: string | null;
+  timezone: string;
+  planDue: Date;
+  eodDue: Date;
+  pastPlanDue: boolean;
+  pastEodDue: boolean;
+};
+
 export type BoardDay = {
   /** The date actually used (after the invalid/missing-date fallback), `yyyy-MM-dd`. */
   date: string;
+  calendar: BoardCalendar;
   counts: BoardCounts;
   members: BoardMemberRow[];
   /** Every work item in the project currently over estimate, regardless of date. */
@@ -161,6 +180,24 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
   const pastPlanDue = isPastDue(clock, "plan", input.now, date);
   const pastEodDue = isPastDue(clock, "eod", input.now, date);
   const locked = isLocked(clock, date, holidaySet, input.now);
+  const holidayName = holidaySet.has(date)
+    ? ((
+        await db
+          .select({ name: holidays.name })
+          .from(holidays)
+          .where(and(eq(holidays.workspaceId, project.workspaceId), eq(holidays.date, date)))
+      )[0]?.name ?? null)
+    : null;
+  const calendar: BoardCalendar = {
+    isToday: date === localDate(clock, input.now),
+    isWorkingDay: workingDay,
+    holidayName,
+    timezone: clock.timezone,
+    planDue: dueAt(clock, "plan", date),
+    eodDue: dueAt(clock, "eod", date),
+    pastPlanDue,
+    pastEodDue,
+  };
 
   const assignee = alias(user, "assignee");
   const raiser = alias(user, "raiser");
@@ -428,5 +465,5 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
 
   const members = input.memberId ? allMembers.filter((m) => m.userId === input.memberId) : allMembers;
 
-  return { date, counts, members, overEstimate, openBlockers };
+  return { date, calendar, counts, members, overEstimate, openBlockers };
 }

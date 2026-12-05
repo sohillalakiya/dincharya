@@ -2,11 +2,13 @@ import { eq } from "drizzle-orm";
 import { UsersIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoardHeader } from "@/components/board/board-header";
-import { BoardSummaryCounts } from "@/components/board/board-summary-counts";
+import { BoardDateline } from "@/components/board/board-dateline";
 import { DayFilters } from "@/components/board/day-filters";
 import { MemberRow } from "@/components/board/member-row";
+import { attentionFirst } from "@/components/board/member-states";
 import { OpenBlockersPanel } from "@/components/board/open-blockers-panel";
 import { OverEstimatePanel } from "@/components/board/over-estimate-panel";
+import { TeamRoster } from "@/components/board/team-roster";
 import { PageContainer } from "@/components/page-header";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { formatDay } from "@/lib/format";
@@ -99,6 +101,9 @@ export default async function BoardPage({
     ? resolvableBlockerIds(actor, project, [...board.openBlockers, ...board.members.flatMap((m) => m.openBlockers)])
     : [];
 
+  // Members needing a lead's attention lead both the roster and the sheets below it.
+  const ordered = board ? attentionFirst(board.members) : [];
+
   const description =
     tab === "summary" ? "How each member kept up over the last 30 days." : board ? `Plans, EODs and blockers for ${formatDay(board.date)}` : undefined;
 
@@ -113,16 +118,17 @@ export default async function BoardPage({
       ) : (
         <>
           <DayFilters date={board.date} members={members} tags={tags} />
-          <BoardSummaryCounts counts={board.counts} />
+          <BoardDateline date={board.date} calendar={board.calendar} counts={board.counts} />
 
-          {/* The Day tab reads as one ruled page: sections separated by space, not boxes. */}
-          <div className="flex flex-col gap-10 pt-4">
-            <section aria-labelledby="board-members" className="flex flex-col gap-3">
-              <h2 id="board-members" className="text-lg leading-tight font-bold">
+          {/* The day sheet: the roster to read at a glance, then each member's full sheet, then the
+              project-wide panels. Sections are separated by space and rules, not boxes. */}
+          <div className="flex flex-col gap-12 pt-2">
+            <section aria-labelledby="board-members" className="flex flex-col">
+              <h2 id="board-members" className="border-b-2 border-rule-strong pb-2.5 text-lg leading-tight font-bold">
                 Team
               </h2>
               {board.members.length === 0 ? (
-                <Empty className="rounded-none border-y">
+                <Empty className="rounded-none border-b">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
                       <UsersIcon />
@@ -131,20 +137,23 @@ export default async function BoardPage({
                   </EmptyHeader>
                 </Empty>
               ) : (
-                <div className="flex flex-col gap-8">
-                  {board.members.map((member) => (
-                    <MemberRow
-                      key={member.userId}
-                      member={member}
-                      wsSlug={ws}
-                      projectKey={key}
-                      date={board.date}
-                      canManageLeave={canManageLeave}
-                      timezone={project.workspaceTimezone}
-                      resolvableIds={resolvableIds}
-                    />
-                  ))}
-                </div>
+                <>
+                  <TeamRoster members={ordered} wsSlug={ws} projectKey={key} />
+                  <div className="flex flex-col gap-10 pt-8">
+                    {ordered.map((member) => (
+                      <MemberRow
+                        key={member.userId}
+                        member={member}
+                        wsSlug={ws}
+                        projectKey={key}
+                        date={board.date}
+                        canManageLeave={canManageLeave}
+                        timezone={project.workspaceTimezone}
+                        resolvableIds={resolvableIds}
+                      />
+                    ))}
+                  </div>
+                </>
               )}
             </section>
 

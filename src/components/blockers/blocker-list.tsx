@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2Icon } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
@@ -29,7 +29,7 @@ function BlockerRowView({
     <li className="flex flex-col gap-2 border-b py-3 text-sm last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {resolved ? <Badge variant="secondary">Resolved</Badge> : <Badge variant="outline" className="border-destructive text-destructive">Open</Badge>}
+          {resolved ? <InkTag>Resolved</InkTag> : <InkTag tone="red">Open</InkTag>}
           <span className="text-xs text-muted-foreground">
             Raised by {blocker.raisedByName} &middot; {formatDateTime(blocker.raisedAt, timezone)}
           </span>

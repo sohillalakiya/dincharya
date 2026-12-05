@@ -53,7 +53,7 @@ export function BoardBlockerList({
             href={workItemLink(wsSlug, projectKey, blocker.workItemNumber)}
             className="w-fit text-sm font-medium hover:underline"
           >
-            <span className="font-mono text-xs text-muted-foreground">
+            <span className="font-semibold text-indigo-ink tabular-nums">
               {projectKey}-{blocker.workItemNumber}
             </span>{" "}
             {blocker.workItemTitle}

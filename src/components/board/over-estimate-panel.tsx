@@ -1,6 +1,6 @@
 import { TimerIcon } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { workItemLink } from "@/lib/links";
 import type { OverEstimateItem } from "@/server/board/day";
@@ -23,7 +23,7 @@ export function OverEstimatePanel({
             Over estimate
           </h2>
           {items.length > 0 && (
-            <Badge variant="outline" className="border-destructive text-destructive tabular-nums">{items.length}</Badge>
+            <InkTag tone="red">{items.length}</InkTag>
           )}
         </div>
         <p className="text-sm text-muted-foreground">Work items that took more days than estimated, whatever the date.</p>
@@ -42,7 +42,7 @@ export function OverEstimatePanel({
           {items.map((item) => (
             <li key={item.workItemId} className="flex flex-col gap-1.5 border-b py-3 text-sm">
               <Link href={workItemLink(wsSlug, projectKey, item.number)} className="w-fit font-medium hover:underline">
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-semibold text-indigo-ink tabular-nums">
                   {projectKey}-{item.number}
                 </span>{" "}
                 {item.title}
@@ -54,7 +54,7 @@ export function OverEstimatePanel({
                 <span>Assignee: {item.assigneeName ?? "Unassigned"}</span>
               </div>
               {item.latestOverrunReason && (
-                <p className="rounded-md bg-muted/60 px-2.5 py-1.5 whitespace-pre-wrap">{item.latestOverrunReason}</p>
+                <p className="rounded-md bg-saffron-wash px-2.5 py-1.5 whitespace-pre-wrap text-saffron-ink">{item.latestOverrunReason}</p>
               )}
             </li>
           ))}
