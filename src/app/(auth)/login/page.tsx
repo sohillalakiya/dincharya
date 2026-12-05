@@ -17,12 +17,13 @@ export default function LoginPage() {
 
   // With cacheComponents, Next keeps a page you leave alive in the background and shows it again as
   // it was. Without this, the next visit to /login would find the form still "submitting" (a spinner
-  // on a disabled button) and the last password still typed in. This cleanup runs when the page is
-  // set aside, so it comes back clean.
+  // on a disabled button). This cleanup runs when the page is set aside. It must never clear the
+  // fields: React's development Strict Mode also runs it once right after the page becomes
+  // interactive, and would wipe whatever was typed in that moment. The password is cleared on a
+  // successful sign-in instead (below).
   useEffect(
     () => () => {
       setSubmitting(false);
-      setPassword("");
       setError(null);
     },
     [],
@@ -45,6 +46,8 @@ export default function LoginPage() {
       return;
     }
 
+    // Signed in: the password is no longer needed, and the page may be kept in the background.
+    setPassword("");
     // Stays "submitting" (spinner on) until the next page replaces this one.
     router.push("/today");
     router.refresh();
