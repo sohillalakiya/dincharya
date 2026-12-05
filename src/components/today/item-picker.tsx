@@ -204,7 +204,7 @@ function SearchBox({
 
   async function search() {
     const q = query.trim();
-    const result = await run(() => searchPlannableItemsAction({ projectId, q: query, date }), { refresh: false });
+    const result = await run(() => searchPlannableItemsAction({ projectId, q: query, date }), { refresh: false, read: true });
     if (result.ok) {
       setResults(result.data);
       setSearchedFor(q);
@@ -280,8 +280,12 @@ function EntryRow({
   // Separate runners, so saving a note doesn't spin the Remove button (and vice versa).
   const edit = useAction();
   const remove = useAction();
+  const toggle = useAction();
   const [note, setNote] = useState(entry.todayNote ?? "");
-  const done = entry.status === "done";
+  // The tick shows the moment it is clicked: `doneWanted` stands in for the saved value while
+  // `toggle` runs (which lasts until the refreshed entry arrives), and falls away on failure.
+  const [doneWanted, setDoneWanted] = useState<boolean | null>(null);
+  const done = toggle.submitting && doneWanted !== null ? doneWanted : entry.status === "done";
 
   function saveNote() {
     const next = note.trim().length > 0 ? note : null;
@@ -346,12 +350,16 @@ function EntryRow({
             className="size-4 shrink-0"
             aria-label={`Done: ${entry.title}`}
             checked={done}
-            disabled={closed || edit.submitting}
-            onChange={(e) =>
-              edit.run(() => setEntryDoneAction({ entryId: entry.id, done: e.target.checked }), {
-                success: e.target.checked ? "Marked done" : "No longer marked done",
-              })
-            }
+            disabled={closed}
+            aria-busy={toggle.submitting}
+            onChange={(e) => {
+              if (toggle.submitting) return;
+              const next = e.target.checked;
+              setDoneWanted(next);
+              toggle.run(() => setEntryDoneAction({ entryId: entry.id, done: next }), {
+                success: next ? "Marked done" : "No longer marked done",
+              });
+            }}
           />
           Goal done
         </label>
@@ -495,7 +503,10 @@ export function ItemPicker({
   const submitAction = useAction();
   const [droppedIds, setDroppedIds] = useState<Set<string>>(new Set());
 
-  const noWork = dayPlan?.noWork ?? false;
+  // The checkbox and the sections it hides switch the moment it is clicked: `noWorkWanted` stands in
+  // for the saved value while the save runs (until the refreshed plan arrives), and falls away if it fails.
+  const [noWorkWanted, setNoWorkWanted] = useState<boolean | null>(null);
+  const noWork = noWorkAction.submitting && noWorkWanted !== null ? noWorkWanted : (dayPlan?.noWork ?? false);
   const planSubmitted = !!dayPlan?.planSubmittedAt;
   // A day closed by a real EOD submission blocks further plan edits (functionality.md "Edit
   // windows"). "No work" also sets `eod_submitted_at`, but that's not this kind of close — the
@@ -516,9 +527,12 @@ export function ItemPicker({
               type="checkbox"
               className="size-4"
               checked={noWork}
-              disabled={noWorkAction.submitting || noWorkBlocked}
+              disabled={noWorkBlocked}
+              aria-busy={noWorkAction.submitting}
               onChange={(e) => {
+                if (noWorkAction.submitting) return;
                 const checked = e.target.checked;
+                setNoWorkWanted(checked);
                 noWorkAction.run(
                   () => (checked ? markNoWorkAction({ projectId }) : undoNoWorkAction({ projectId })),
                   { success: checked ? "Marked as no work today" : "No work today undone" },

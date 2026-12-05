@@ -71,7 +71,11 @@ export async function createWsAdmin(
   return { userId };
 }
 
-/** Changes a user's role within a workspace (e.g. demotes a WS admin). Super-Admin-only (`wsAdmin.manage`). */
+/**
+ * Changes a user's role within a workspace. Making a plain member an admin is `workspaceMember.promote`
+ * (Super Admin, or that workspace's admin); making an admin a member is Super-Admin-only
+ * (`wsAdmin.manage`). Nobody changes their own role. Setting the role a member already has is a no-op.
+ */
 export async function setWorkspaceRole(
   db: Db,
   actor: Actor,
@@ -79,13 +83,13 @@ export async function setWorkspaceRole(
 ): Promise<void> {
   if (actor.userId === userId) throw new AppError("VALIDATION", "You cannot change your own access");
 
-  assertCan(actor, "wsAdmin.manage", { type: "org" });
-
   const [existing] = await db
-    .select({ id: workspaceMembers.id })
+    .select({ id: workspaceMembers.id, role: workspaceMembers.role, isSuperAdmin: user.isSuperAdmin })
     .from(workspaceMembers)
+    .innerJoin(user, eq(workspaceMembers.userId, user.id))
     .where(
       and(
+        eq(workspaceMembers.orgId, actor.orgId),
         eq(workspaceMembers.workspaceId, workspaceId),
         eq(workspaceMembers.userId, userId),
         isNull(workspaceMembers.removedAt),
@@ -93,7 +97,27 @@ export async function setWorkspaceRole(
     );
   if (!existing) throw new AppError("NOT_FOUND", "Not found");
 
+  if (role === "admin") {
+    assertCan(actor, "workspaceMember.promote", { type: "workspaceMember", workspaceId, ...existing });
+  } else {
+    assertCan(actor, "wsAdmin.manage", { type: "org" });
+  }
+  if (existing.role === role) return;
+
   await db.update(workspaceMembers).set({ role }).where(eq(workspaceMembers.id, existing.id));
+}
+
+/**
+ * Makes an active plain member an admin, when asked for while adding them (create user, add existing
+ * user). Never demotes: asking for "member" leaves an active admin an admin (R2).
+ */
+async function applyRequestedRole(
+  db: Db,
+  actor: Actor,
+  { workspaceId, userId, role }: { workspaceId: string; userId: string; role: "admin" | "member" },
+): Promise<void> {
+  if (role !== "admin") return;
+  await setWorkspaceRole(db, actor, { workspaceId, userId, role: "admin" });
 }
 
 // `resetPassword`, `deactivateUser` and `reactivateUser` write through Better Auth's internal context
@@ -207,11 +231,19 @@ export async function reactivateUser(db: Db, actor: Actor, { userId }: { userId:
  * email that already has an account in the org is linked instead (R2: password and other roles
  * untouched, an active membership here left as it is) and gives `created: false`. An email used
  * in another org is `NOT_FOUND`. Like `createWsAdmin`, the new user never gets Better Auth's `role`.
+ * `role` (default member) is their role in this workspace; "admin" for a linked account promotes an
+ * active plain member, and never demotes an admin.
  */
 export async function createUser(
   db: Db,
   actor: Actor,
-  { workspaceId, name, email, tempPassword }: { workspaceId: string; name: string; email: string; tempPassword: string },
+  {
+    workspaceId,
+    name,
+    email,
+    tempPassword,
+    role = "member",
+  }: { workspaceId: string; name: string; email: string; tempPassword: string; role?: "admin" | "member" },
 ): Promise<{ userId: string; created: boolean }> {
   assertCan(actor, "user.create", { type: "workspace", workspaceId });
   await assertWorkspaceInOrg(db, actor, workspaceId);
@@ -225,6 +257,7 @@ export async function createUser(
   if (existing) {
     if (existing.orgId !== actor.orgId) throw new AppError("NOT_FOUND", "Not found");
     await db.transaction((tx) => ensureWorkspaceMember(tx, { workspaceId, userId: existing.id }));
+    await applyRequestedRole(db, actor, { workspaceId, userId: existing.id, role });
     return { userId: existing.id, created: false };
   }
 
@@ -238,19 +271,21 @@ export async function createUser(
     },
   });
   const userId = created.user.id;
-  await db.transaction((tx) => addWorkspaceMember(tx, { workspaceId, userId, role: "member" }));
+  // A brand-new account: `user.create` above is all it takes to make them an admin here too.
+  await db.transaction((tx) => addWorkspaceMember(tx, { workspaceId, userId, role }));
 
   return { userId, created: true };
 }
 
 /**
  * Links an existing account in the org to a workspace by email, or restores a removed membership
- * (R2: never changes the password or an active role). Same `user.create` rule as `createUser`.
+ * (R2: never changes the password, never demotes an active admin). Same `user.create` rule as
+ * `createUser`. `role: "admin"` (default member) makes them an admin of this workspace.
  */
 export async function addExistingUser(
   db: Db,
   actor: Actor,
-  { workspaceId, email }: { workspaceId: string; email: string },
+  { workspaceId, email, role = "member" }: { workspaceId: string; email: string; role?: "admin" | "member" },
 ): Promise<{ userId: string }> {
   assertCan(actor, "user.create", { type: "workspace", workspaceId });
   await assertWorkspaceInOrg(db, actor, workspaceId);
@@ -262,6 +297,7 @@ export async function addExistingUser(
   if (!existing) throw new AppError("NOT_FOUND", "No account with this email");
 
   await db.transaction((tx) => ensureWorkspaceMember(tx, { workspaceId, userId: existing.id }));
+  await applyRequestedRole(db, actor, { workspaceId, userId: existing.id, role });
   return { userId: existing.id };
 }
 

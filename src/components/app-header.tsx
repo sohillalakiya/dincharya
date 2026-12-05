@@ -13,12 +13,16 @@ import {
   SunIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useState } from "react";
+import { toast } from "sonner";
+import { useVisitCounter } from "@/components/back-button";
 import { NotificationBell } from "@/components/bell/bell";
 import { Logo } from "@/components/logo";
+import { SaveProgress } from "@/components/save-progress";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,19 +50,34 @@ function initials(name: string): string {
  * on Escape and after a choice, and they are keyboard navigable.
  */
 export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; user: HeaderUser }) {
-  const router = useRouter();
   const pathname = usePathname();
   const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogOut() {
     setLoggingOut(true);
-    await authClient.signOut();
-    router.push("/login");
-    router.refresh();
+    try {
+      const { error } = await authClient.signOut();
+      if (error) throw error;
+    } catch {
+      setLoggingOut(false);
+      toast.error("Could not log out. Try again.");
+      return;
+    }
+    // A full page load rather than a client navigation: one request instead of push plus refresh,
+    // and it drops every page this person had cached in the browser. `replace`, so Back doesn't
+    // return to a signed-in page.
+    window.location.replace("/login");
   }
 
+  useVisitCounter();
   const { theme, setTheme } = useTheme();
   const current = switcher.find(({ workspace }) => pathname.startsWith(`/w/${workspace.slug}/`) || pathname === `/w/${workspace.slug}`);
+  // The Settings link on the bar: the workspace you are in, if you manage it; elsewhere (Today, My
+  // leave), the one workspace you manage, if there is exactly one. A Super Admin of many uses Admin.
+  const managed = switcher.filter((entry) => entry.canManage);
+  const settingsFor = current ? (current.canManage ? current : null) : managed.length === 1 ? managed[0] : null;
+  const settingsBase = settingsFor ? `/w/${settingsFor.workspace.slug}/settings` : null;
+  const inSettings = settingsBase !== null && pathname.startsWith(settingsBase);
   // Full-height items on the indigo bar; the current page carries a saffron underline.
   const navLink = (active: boolean) =>
     cn(
@@ -115,7 +134,7 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
                   {projects.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">No projects.</p>}
                   {canManage && (
                     <DropdownMenuItem
-                      render={<Link href={`/w/${workspace.slug}/settings`} aria-label={`${workspace.name} settings`} />}
+                      render={<Link href={`/w/${workspace.slug}/settings/users`} aria-label={`${workspace.name} settings`} />}
                     >
                       <SettingsIcon />
                       Settings
@@ -125,6 +144,18 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+
+          {settingsBase && settingsFor && (
+            <Link
+              href={`${settingsBase}/users`}
+              className={cn(navLink(inSettings), "gap-1.5 px-2 sm:px-3")}
+              aria-current={inSettings ? "page" : undefined}
+              aria-label={`${settingsFor.workspace.name} settings`}
+            >
+              <SettingsIcon className="size-4" aria-hidden="true" />
+              <span className="hidden md:inline">Settings</span>
+            </Link>
+          )}
         </div>
 
         <div className="flex h-full shrink-0 items-center gap-1">
@@ -188,14 +219,16 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
                 </DropdownMenuRadioGroup>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" disabled={loggingOut} onClick={handleLogOut}>
-                <LogOutIcon />
-                Log out
+              {/* Stays open while it works, so the click shows at once. */}
+              <DropdownMenuItem variant="destructive" disabled={loggingOut} closeOnClick={false} onClick={handleLogOut}>
+                {loggingOut ? <Spinner /> : <LogOutIcon />}
+                {loggingOut ? "Logging out…" : "Log out"}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
+      <SaveProgress />
     </header>
   );
 }

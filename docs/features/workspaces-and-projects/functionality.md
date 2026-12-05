@@ -20,6 +20,7 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 - The Super Admin assigns a workspace admin by picking an existing user or creating an account. See [users-and-auth](../users-and-auth/screens.md).
 - The Super Admin can **demote** an admin to a plain member of the workspace, or **remove** them from the workspace (soft remove, as for any member).
 - A workspace admin cannot remove or demote another admin (agent's call).
+- A workspace admin can make a plain member of their workspace an admin, from the member's row menu (Make admin) or by choosing Role: Admin when creating or adding the user. The role defaults to Member. Only the Super Admin can make an admin a member again.
 - A workspace can be left without an admin. The Super Admin then manages it.
 
 ## Memberships

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,18 +14,37 @@ export function ChangePasswordForm() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Next keeps a page you leave alive in the background (cacheComponents) and shows it again as it
+  // was: without this, opening Change password a second time finds the form still "submitting" (a
+  // spinner on a disabled button) with the old passwords typed in. The cleanup runs when the page is
+  // set aside, so it comes back empty.
+  useEffect(
+    () => () => {
+      setSubmitting(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirm("");
+      setError(null);
+    },
+    [],
+  );
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
 
-    // On success the action redirects to /today, so the spinner stays on until the page changes.
     const result = await changePassword({ currentPassword, newPassword, confirm });
 
     if (!result.ok) {
       setSubmitting(false);
       setError(errorMessage(result));
+      return;
     }
+    // A full page load, not a client navigation: someone on a temporary password was sent here from
+    // /today, and the browser remembers that answer, so a client navigation would land back here.
+    // The spinner stays on until Today replaces this page; `replace`, so Back doesn't return here.
+    window.location.replace("/today");
   }
 
   return (

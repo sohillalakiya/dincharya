@@ -23,7 +23,9 @@ test("seeded Super Admin logs in and is forced to change password", async ({ pag
   await page.getByLabel("Confirm new password").fill("a-new-password-123");
   await page.getByRole("button", { name: "Change password" }).click();
 
-  await expect(page).toHaveURL(/\/today$/);
+  // Success loads /today afresh (a full page load), after two password hashes: on CI's `next dev`
+  // that can take longer than the 5s default, as the first login above can.
+  await expect(page).toHaveURL(/\/today$/, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
 
   // Header navigation: the Super Admin reaches /admin from the header, and the app name goes home.

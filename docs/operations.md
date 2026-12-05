@@ -3,7 +3,7 @@
 How to run Dinacharya on the pilot: Vercel Hobby, Neon Free and the GitHub Actions tick. Set-up steps are in [configuration.md](architecture/configuration.md#pilot-deploy).
 
 The pilot:
-- **App:** https://my-dincharya.vercel.app, on Vercel Hobby with functions in `sin1` (Singapore). `main` deploys to production.
+- **App:** https://my-dincharya.vercel.app, on Vercel Hobby with functions in `sin1` (Singapore), next to the database. `vercel.json` pins the region: without it Vercel runs functions in its default, Washington (`iad1`), and every query crosses the world (it did until 2026-12-05). The `x-vercel-id` response header shows the region serving a request, for example `bom1::sin1::…`. `main` deploys to production.
 - **Database:** Neon Free, Singapore, Postgres 17.
 - **Tick:** the **tick** workflow in GitHub Actions, at minute 45 UTC of every odd hour. Its secrets are `CRON_SECRET` and `TICK_URL`.
 

@@ -55,7 +55,7 @@ describe("changePassword", () => {
     expect(result).toMatchObject({ ok: false, code: "VALIDATION" });
   });
 
-  test("success clears mustChangePassword and redirects to /today", async () => {
+  test("success clears mustChangePassword and reports ok (the form then loads /today)", async () => {
     const { changePassword } = await import("@/server/actions/auth");
     const org = await makeOrg(db);
     const email = `${randomUUID()}@example.com`;
@@ -69,13 +69,12 @@ describe("changePassword", () => {
     });
     await signInAs(email, "current-password");
 
-    await expect(
-      changePassword({
-        currentPassword: "current-password",
-        newPassword: "a-new-password",
-        confirm: "a-new-password",
-      }),
-    ).rejects.toMatchObject({ digest: expect.stringContaining("/today") });
+    const result = await changePassword({
+      currentPassword: "current-password",
+      newPassword: "a-new-password",
+      confirm: "a-new-password",
+    });
+    expect(result).toMatchObject({ ok: true });
 
     const [row] = await db.select().from(user).where(eq(user.email, email));
     expect(row.mustChangePassword).toBe(false);

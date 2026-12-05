@@ -14,6 +14,7 @@ import {
   resetPassword,
   setWorkspaceRole,
 } from "../services/users";
+import { searchUsersToAdd } from "../queries/workspace-members";
 
 const createWsAdminSchema = z.object({
   workspaceId: z.string(),
@@ -60,6 +61,9 @@ export const reactivateUserAction = defineAction(userIdSchema, async (actor, inp
   return ok(null);
 });
 
+/** The new person's role in the workspace; member unless the form asks for admin. */
+const roleSchema = z.enum(["admin", "member"]).default("member");
+
 const createUserSchema = z.object({
   workspaceId: z.string(),
   name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
@@ -68,6 +72,7 @@ const createUserSchema = z.object({
     .string()
     .min(10, "Password must be at least 10 characters")
     .max(128, "Password must be at most 128 characters"),
+  role: roleSchema,
 });
 
 export const createUserAction = defineAction(createUserSchema, async (actor, input) => {
@@ -78,11 +83,20 @@ export const createUserAction = defineAction(createUserSchema, async (actor, inp
 const addExistingUserSchema = z.object({
   workspaceId: z.string(),
   email: z.string().trim().toLowerCase().email(),
+  role: roleSchema,
 });
 
 export const addExistingUserAction = defineAction(addExistingUserSchema, async (actor, input) => {
   const result = await addExistingUser(db, actor, input);
   return ok(result);
+});
+
+const searchUsersToAddSchema = z.object({ workspaceId: z.string(), q: z.string().max(200) });
+
+/** Suggestions while typing in "Add existing user" (a read, so the page isn't refreshed after it). */
+export const searchUsersToAddAction = defineAction(searchUsersToAddSchema, async (actor, input) => {
+  const users = await searchUsersToAdd(db, actor, input);
+  return ok(users);
 });
 
 const removeFromWorkspaceSchema = z.object({ workspaceId: z.string(), userId: z.string() });

@@ -1,8 +1,9 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { CopyIcon, KeyRoundIcon, UserCheckIcon, UserMinusIcon, UserXIcon } from "lucide-react";
-import { useId, useState } from "react";
+import { CopyIcon, KeyRoundIcon, ShieldCheckIcon, ShieldOffIcon, UserCheckIcon, UserMinusIcon, UserXIcon } from "lucide-react";
+import { Autocomplete } from "@base-ui/react/autocomplete";
+import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { InkTag } from "@/components/ink-tag";
 import { PasswordInput } from "@/components/password-input";
@@ -18,6 +19,7 @@ import {
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { generateTempPassword } from "@/lib/password";
 import { useAction } from "@/lib/use-action";
@@ -28,14 +30,41 @@ import {
   reactivateUserAction,
   removeFromWorkspaceAction,
   resetPasswordAction,
+  searchUsersToAddAction,
+  setWorkspaceRoleAction,
 } from "@/server/actions/users";
-import type { WorkspaceMemberRow } from "@/server/queries/workspace-members";
+import type { UserSuggestion, WorkspaceMemberRow } from "@/server/queries/workspace-members";
 import { FormError } from "@/components/register/form-error";
 import { RULED_HEAD, RULED_TABLE } from "@/components/register/ruled";
 import { FormClose } from "@/components/register/ruled-section";
 import { RowMenu } from "@/components/register/row-menu";
 import { ConfirmAction } from "@/components/confirm-action";
 
+const NO_SUGGESTIONS: UserSuggestion[] = [];
+
+type WorkspaceRole = "admin" | "member";
+
+/** The workspace role picker both add forms share: Member unless the admin picks Admin. */
+function RoleField({ id, value, onChange }: { id: string; value: WorkspaceRole; onChange: (role: WorkspaceRole) => void }) {
+  return (
+    <div className="grid content-start gap-2">
+      <Label htmlFor={id}>Role</Label>
+      <NativeSelect
+        id={id}
+        className="w-full"
+        aria-describedby={`${id}-hint`}
+        value={value}
+        onChange={(e) => onChange(e.target.value as WorkspaceRole)}
+      >
+        <NativeSelectOption value="member">Member</NativeSelectOption>
+        <NativeSelectOption value="admin">Admin</NativeSelectOption>
+      </NativeSelect>
+      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+        {value === "admin" ? "Manages this workspace's users, projects and schedule." : "Plans and reports in the projects they join."}
+      </p>
+    </div>
+  );
+}
 const LINKED_MESSAGE = "Existing account linked; password unchanged.";
 
 /** A password shown once, with a copy button: the MVP sends no email, so the admin passes it on. */
@@ -73,12 +102,13 @@ export function CreateUserForm({ workspaceId }: { workspaceId: string }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [tempPassword, setTempPassword] = useState("");
+  const [role, setRole] = useState<WorkspaceRole>("member");
   const [outcome, setOutcome] = useState<{ password: string } | { linked: true } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setOutcome(null);
-    const result = await run(() => createUserAction({ workspaceId, name, email, tempPassword }));
+    const result = await run(() => createUserAction({ workspaceId, name, email, tempPassword, role }));
     if (!result.ok) return;
     // The toast depends on what happened, so it is shown here rather than through `run`'s `success`.
     toast.success(result.data.created ? "User created" : "Existing account linked");
@@ -86,11 +116,12 @@ export function CreateUserForm({ workspaceId }: { workspaceId: string }) {
     setName("");
     setEmail("");
     setTempPassword("");
+    setRole("member");
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col pt-5">
-      <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)]">
+      <div className="grid gap-x-6 gap-y-5 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_10rem]">
         <div className="grid content-start gap-2">
           <Label htmlFor={`${id}-name`}>Name</Label>
           <Input
@@ -136,6 +167,7 @@ export function CreateUserForm({ workspaceId }: { workspaceId: string }) {
             Temporary: the user must change it when they first log in.
           </p>
         </div>
+        <RoleField id={`${id}-role`} value={role} onChange={setRole} />
       </div>
       <FormClose>
         <div className="mr-auto flex max-w-md min-w-0 flex-1 flex-col gap-2 empty:hidden">
@@ -167,31 +199,88 @@ export function CreateUserForm({ workspaceId }: { workspaceId: string }) {
 export function AddExistingUserForm({ workspaceId }: { workspaceId: string }) {
   const id = useId();
   const { run, submitting, error } = useAction();
+  const search = useAction();
   const [email, setEmail] = useState("");
   const [linked, setLinked] = useState(false);
+  const [role, setRole] = useState<WorkspaceRole>("member");
+  const [suggestions, setSuggestions] = useState<UserSuggestion[]>([]);
+  // Only the newest search's answer is shown, whatever order the answers arrive in.
+  const latest = useRef(0);
+
+  // Suggestions follow the typing, 200ms after the last key, from the second character on.
+  useEffect(() => {
+    const q = email.trim();
+    const seq = ++latest.current;
+    if (q.length < 2) return;
+    const timer = setTimeout(async () => {
+      const result = await search.run(() => searchUsersToAddAction({ workspaceId, q }), { refresh: false, read: true });
+      if (seq === latest.current) setSuggestions(result.ok ? result.data : []);
+    }, 200);
+    return () => clearTimeout(timer);
+    // `search` is a new object each render; the query and workspace are what matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, workspaceId]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLinked(false);
-    const result = await run(() => addExistingUserAction({ workspaceId, email }), { success: "User added" });
+    const result = await run(() => addExistingUserAction({ workspaceId, email, role }), { success: "User added" });
     if (!result.ok) return;
     setLinked(true);
     setEmail("");
+    setRole("member");
   }
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col pt-5">
-      <div className="grid gap-2 sm:max-w-xl">
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,1fr)_10rem] lg:max-w-3xl">
+      <div className="grid content-start gap-2">
         <Label htmlFor={`${id}-email`}>Email</Label>
-        <Input
-          id={`${id}-email`}
-          required
-          type="email"
-          autoComplete="off"
-          placeholder="name@company.com"
+        {/* Type part of a name or email; matching accounts in the organization that aren't in this
+            workspace yet are listed below the field, and picking one fills in the email. */}
+        <Autocomplete.Root
+          items={email.trim().length < 2 ? NO_SUGGESTIONS : suggestions}
+          filter={null}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
+          onValueChange={(value) => setEmail(value)}
+          itemToStringValue={(item: UserSuggestion) => item.email}
+        >
+          <Autocomplete.Input
+            id={`${id}-email`}
+            required
+            type="email"
+            autoComplete="off"
+            placeholder="Name or email"
+            aria-describedby={`${id}-email-hint`}
+            render={<Input />}
+          />
+          <Autocomplete.Portal>
+            <Autocomplete.Positioner className="isolate z-50 outline-none" sideOffset={4}>
+              <Autocomplete.Popup className="max-h-[min(20rem,var(--available-height))] w-(--anchor-width) overflow-y-auto rounded-lg bg-popover p-1 text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-none data-[empty]:hidden">
+                <Autocomplete.List>
+                  {(item: UserSuggestion) => (
+                    <Autocomplete.Item
+                      key={item.email}
+                      value={item}
+                      className="flex cursor-default flex-col gap-0.5 rounded-md px-2 py-1.5 text-sm outline-none select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground"
+                    >
+                      <span className="flex items-center gap-2 font-semibold">
+                        {item.name}
+                        {item.deactivated && <InkTag tone="red">Deactivated</InkTag>}
+                      </span>
+                      <span className="text-[0.8125rem] text-muted-foreground">{item.email}</span>
+                    </Autocomplete.Item>
+                  )}
+                </Autocomplete.List>
+              </Autocomplete.Popup>
+            </Autocomplete.Positioner>
+          </Autocomplete.Portal>
+        </Autocomplete.Root>
+        <p id={`${id}-email-hint`} className="text-xs text-muted-foreground">
+          Type a name or email to see matching accounts.
+        </p>
+      </div>
+      <RoleField id={`${id}-role`} value={role} onChange={setRole} />
       </div>
       <FormClose>
         <div className="mr-auto flex min-w-0 flex-col gap-2 empty:hidden">
@@ -278,9 +367,10 @@ function StatusText({ member }: { member: WorkspaceMemberRow }) {
 
 function MemberRow({ workspaceId, member }: { workspaceId: string; member: WorkspaceMemberRow }) {
   const { run, submitting, error } = useAction();
-  const [dialog, setDialog] = useState<"reset" | "deactivate" | "remove" | null>(null);
+  const [dialog, setDialog] = useState<"reset" | "deactivate" | "remove" | "promote" | "demote" | null>(null);
   const deactivated = member.status === "deactivated";
-  const hasActions = member.canManage || member.canRemove;
+  const canChangeRole = member.canPromote || member.canDemote;
+  const hasActions = member.canManage || member.canRemove || canChangeRole;
 
   return (
     <TableRow className="align-top">
@@ -312,6 +402,19 @@ function MemberRow({ workspaceId, member }: { workspaceId: string; member: Works
       <TableCell className="py-2.5 text-right">
         {hasActions && (
           <RowMenu label={`Actions for ${member.name}`} busy={submitting}>
+            {member.canPromote && (
+              <DropdownMenuItem onClick={() => setDialog("promote")}>
+                <ShieldCheckIcon aria-hidden="true" />
+                Make admin
+              </DropdownMenuItem>
+            )}
+            {member.canDemote && (
+              <DropdownMenuItem onClick={() => setDialog("demote")}>
+                <ShieldOffIcon aria-hidden="true" />
+                Make member
+              </DropdownMenuItem>
+            )}
+            {canChangeRole && (member.canManage || member.canRemove) && <DropdownMenuSeparator />}
             {member.canManage && (
               <>
                 <DropdownMenuItem onClick={() => setDialog("reset")}>
@@ -354,6 +457,38 @@ function MemberRow({ workspaceId, member }: { workspaceId: string; member: Works
               onConfirm={() => run(() => deactivateUserAction({ userId: member.userId }), { success: `${member.name} deactivated` })}
             />
           </>
+        )}
+        {member.canPromote && (
+          <ConfirmAction
+            open={dialog === "promote"}
+            onOpenChange={(open) => setDialog(open ? "promote" : null)}
+            title={`Make ${member.name} an admin?`}
+            description={
+              member.canDemote
+                ? "They will manage this workspace's users, projects, schedule, tags and holidays."
+                : "They will manage this workspace's users, projects, schedule, tags and holidays. Only the Super Admin can make them a member again."
+            }
+            confirmLabel="Make admin"
+            onConfirm={() =>
+              run(() => setWorkspaceRoleAction({ workspaceId, userId: member.userId, role: "admin" }), {
+                success: `${member.name} is now an admin`,
+              })
+            }
+          />
+        )}
+        {member.canDemote && (
+          <ConfirmAction
+            open={dialog === "demote"}
+            onOpenChange={(open) => setDialog(open ? "demote" : null)}
+            title={`Make ${member.name} a member?`}
+            description="They lose access to this workspace's settings. Their projects stay as they are."
+            confirmLabel="Make member"
+            onConfirm={() =>
+              run(() => setWorkspaceRoleAction({ workspaceId, userId: member.userId, role: "member" }), {
+                success: `${member.name} is now a member`,
+              })
+            }
+          />
         )}
         {member.canRemove && (
           <ConfirmAction

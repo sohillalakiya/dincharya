@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { projectMembers, user, workspaceMembers } from "@/server/db/schema";
-import { listWorkspaceMembers } from "@/server/queries/workspace-members";
+import { listWorkspaceMembers, searchUsersToAdd } from "@/server/queries/workspace-members";
 import { listSwitcher } from "@/server/queries/switcher";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
 import {
@@ -198,6 +198,92 @@ describe("ws-users", () => {
       await expect(addExistingUser(db, actor, { workspaceId: wsA.id, email: "nobody@demo.test" })).rejects.toMatchObject(
         { code: "NOT_FOUND", message: "No account with this email" },
       );
+    });
+  });
+
+  describe("role on create and add", () => {
+    test("createUser with role admin makes the new user an admin of the workspace; default is member", async () => {
+      const { wsA, actor } = await setup();
+
+      const asAdmin = await createUser(db, actor, {
+        workspaceId: wsA.id,
+        name: "Ada",
+        email: "ada@demo.test",
+        tempPassword: "a-temp-password",
+        role: "admin",
+      });
+      const asDefault = await createUser(db, actor, {
+        workspaceId: wsA.id,
+        name: "Max",
+        email: "max@demo.test",
+        tempPassword: "a-temp-password",
+      });
+
+      expect((await membershipsOf(asAdmin.userId))[0].role).toBe("admin");
+      expect((await membershipsOf(asDefault.userId))[0].role).toBe("member");
+    });
+
+    test("addExistingUser with role admin promotes; with member it never demotes an active admin", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      const bea = await makeUser(db, { orgId: org.id, email: "bea@demo.test" });
+      await makeMember(db, { orgId: org.id, userId: bea.id, workspaceId: wsB.id, role: "member" });
+      const already = await makeUser(db, { orgId: org.id, email: "already@demo.test" });
+      await makeMember(db, { orgId: org.id, userId: already.id, workspaceId: wsA.id, role: "admin" });
+
+      await addExistingUser(db, actor, { workspaceId: wsA.id, email: "bea@demo.test", role: "admin" });
+      await addExistingUser(db, actor, { workspaceId: wsA.id, email: "already@demo.test", role: "member" });
+
+      const beaInA = (await membershipsOf(bea.id)).find((m) => m.workspaceId === wsA.id);
+      expect(beaInA?.role).toBe("admin");
+      // Her other workspace is untouched.
+      expect((await membershipsOf(bea.id)).find((m) => m.workspaceId === wsB.id)?.role).toBe("member");
+      expect((await membershipsOf(already.id))[0].role).toBe("admin");
+    });
+  });
+
+  describe("searchUsersToAdd", () => {
+    test("suggests org accounts by name or email, leaving out people already active in the workspace", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      const bea = await makeUser(db, { orgId: org.id, name: "Bea Bose", email: "bea@demo.test" });
+      await makeMember(db, { orgId: org.id, userId: bea.id, workspaceId: wsB.id });
+      const already = await makeUser(db, { orgId: org.id, name: "Bea Member", email: "member@demo.test" });
+      await makeMember(db, { orgId: org.id, userId: already.id, workspaceId: wsA.id });
+      const removed = await makeUser(db, { orgId: org.id, name: "Bea Gone", email: "gone@demo.test" });
+      await makeMember(db, { orgId: org.id, userId: removed.id, workspaceId: wsA.id, removedAt: new Date() });
+      const otherOrg = await makeOrg(db);
+      await makeUser(db, { orgId: otherOrg.id, name: "Bea Outside", email: "outside@demo.test" });
+
+      const byName = await searchUsersToAdd(db, actor, { workspaceId: wsA.id, q: "bea" });
+      // Bea from B, and Bea Gone (adding her back restores the membership); not the active member,
+      // not the other org's account.
+      expect(byName.map((u) => u.email)).toEqual(["bea@demo.test", "gone@demo.test"]);
+
+      const byEmail = await searchUsersToAdd(db, actor, { workspaceId: wsA.id, q: "GONE@" });
+      expect(byEmail).toEqual([{ name: "Bea Gone", email: "gone@demo.test", deactivated: false }]);
+    });
+
+    test("LIKE wildcards typed into the box match only themselves; a blank query suggests nobody", async () => {
+      const { org, wsA, actor } = await setup();
+      await makeUser(db, { orgId: org.id, name: "Cara", email: "cara@demo.test" });
+
+      expect(await searchUsersToAdd(db, actor, { workspaceId: wsA.id, q: "%" })).toEqual([]);
+      expect(await searchUsersToAdd(db, actor, { workspaceId: wsA.id, q: "c_ra" })).toEqual([]);
+      expect(await searchUsersToAdd(db, actor, { workspaceId: wsA.id, q: "   " })).toEqual([]);
+    });
+
+    test("only someone who may add users to the workspace can search it", async () => {
+      const { org, wsA, wsB, actor } = await setup();
+      await makeUser(db, { orgId: org.id, name: "Dev", email: "dev@demo.test" });
+      const plain = await makeUser(db, { orgId: org.id, name: "Plain" });
+      await makeMember(db, { orgId: org.id, userId: plain.id, workspaceId: wsA.id });
+
+      await expect(
+        searchUsersToAdd(db, await actorFor(db, plain.id), { workspaceId: wsA.id, q: "dev" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      // A WS admin of A is not one of B.
+      await expect(searchUsersToAdd(db, actor, { workspaceId: wsB.id, q: "dev" })).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
     });
   });
 

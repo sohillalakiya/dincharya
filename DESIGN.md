@@ -271,7 +271,7 @@ Each working day is a leaf of the office wall calendar. The day is printed, not 
 
 The palette is pure white paper, near-black ink and three inks that each have a job. Saffron is the morning: the plan, its due time and the sunrise mark. Indigo is the evening: the EOD, primary actions and the app bar. Calendar red is the calendar's red: off-days, leave, late, blocked, over estimate. It is always ink (text and hairline outlines), never a filled tile. Dark mode is the same leaf at night: a night-ink ground, paper-coloured ink, the three inks lifted for contrast.
 
-Density is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motion is a status line on the leaf settling like an ink stamp when a plan or EOD lands. Nothing is playful or gamified.
+Density is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motions are a status line on the leaf settling like an ink stamp when a plan or EOD lands, and the app bar's progress line while something saves or loads. Nothing is playful or gamified.
 
 **Key Characteristics:**
 - Pure white paper (no cream) in light; night-ink ground in dark.
@@ -280,7 +280,7 @@ Density is that of a working tool used twice a day at a desk. Posting is never s
 - Hairline and 2px ink rules; tables, not cards; small radii (4 to 6px).
 - Status as outlined InkTags in five tones; counts as condensed numerals inline with their labels, never tiles.
 - Flat paper: no shadows on content, no gradients.
-- One motion: the leaf-stamp settle, guarded by reduced motion.
+- Two motions: the leaf-stamp settle, and the app bar's progress line (which only reports work in flight), both guarded by reduced motion.
 
 ## Colors
 
@@ -396,7 +396,7 @@ Quiet and printed; one indigo action per project section.
 - **Ghost:** no stroke (Drop, Move up/down); Remove is a ghost in calendar red with a 10% red hover tint.
 - **Destructive:** the button that confirms a delete or take-away in its dialog (Deactivate, Remove, Delete, Cancel work item) is outlined in red at 60% with red text on a transparent ground; only hover adds a faint red wash. Never a red-filled block. In a register the row's destructive actions live in its Row Menu as red-ink items, not as outlined row buttons; a row whose only job is removal (Holidays, My leave) keeps it inline as a red text action (no outline) that asks first.
 - **Focus:** border shifts to the indigo ring with a 3px ring at 50%.
-- **Loading:** a spinner precedes the label and the button disables, keeping its accessible name.
+- **Loading:** a spinner precedes the label and the button disables, keeping its accessible name. It stays on until the page shows the change, not just until the server replies.
 
 ### InkTags
 A small printed label with a hairline outline, never a filled chip.
@@ -414,18 +414,28 @@ A small printed label with a hairline outline, never a filled chip.
 - **Today's note:** an inline textarea with a dashed hairline that turns solid on hover and focus, and loses its border when the day is closed.
 - **Error:** red border and red 20% ring; error text in red below.
 - **Error message (form or row alert):** red text beside a 2px red margin rule on the left, no box and no fill, like a correction in the margin. Every form uses the same one.
-- Checkboxes use indigo accent; the EOD status is a native select.
+- Checkboxes use indigo accent; the EOD status is a native select. A checkbox that saves on its own (No work today, Goal done) shows its new state the moment it is clicked and goes back if the save fails; the app bar's progress line shows it is saving.
+- **Suggestions (Add existing user):** under the field, the popover's paper with a hairline ring, 8px corners and a soft shadow, as the menus use; each option the person's name in 600 weight over their email in Pencil Grey (0.8125rem), a red Deactivated InkTag where it applies; the highlighted option takes the accent wash. Keyboard: arrows move, Enter picks.
+- **Role field:** a native select (Member, Admin; Member by default) with a one-line hint under it in Pencil Grey saying what the chosen role does.
 - **Filter toolbar:** labelled selects on paper, then checkboxes printed as hairline chips (32px, tinted indigo at 5% with a 40% indigo stroke while checked; a tag chip leads with its colour dot), no box around the row. Shared in spirit by the Board's and Work items' filters.
 - **Due-time fields:** the label is led by the leaf's mark, the sunrise for Plan due and the moon (indigo) for EOD due.
 
 ### Navigation (app bar)
-- **Style:** a 56px indigo bar, sticky, holding the mark and name, full-height nav items, a workspace switcher (ghost button with a 35% white stroke), the bell and the account menu.
+- **Style:** a 56px indigo bar, sticky, holding the mark and name, full-height nav items, a workspace switcher (ghost button with a 35% white stroke), a Settings item (gear and label, a full-height nav item like Today) for a workspace you manage, the bell and the account menu.
+- **Progress line:** a 3px saffron run, a quarter of the bar wide, slides along the bar's bottom edge (1.1s ease-in-out, looping) while a change saves or the next page loads after a click. It is the only progress indicator besides a button's own spinner. Under reduced motion it holds still as a full-width line at 70%.
 - **States:** inactive items in Shell Muted; hover in Shell Hover; the current page in white with a 3px saffron underline; focus a 2px saffron outline inset.
 - **Account menu:** a real menu with My leave, Change password, a Theme radio group (Light, Dark, System) and Log out. Theme follows the system until chosen; switching disables transitions.
-- **Mobile:** the name collapses to the mark, nav items hide, the user's name hides below `md`.
+- **Mobile:** the name collapses to the mark, nav items hide, the user's name hides below `md`. Settings keeps only its gear below `md`.
+- **Log out:** the menu stays open on the item, which turns to a spinner and "Logging out…" until the login page loads.
 
 ### Project Sub-nav
-A paper strip under the bar on every project page, closed by a hairline: the workspace in Pencil Grey, a slash, the project's name with its key in the condensed cut (0.875rem, Pencil Grey), a plain "archived" InkTag when archived; at right the Board and Work items links with their icons, the current one in ink on a 2px indigo underline.
+A paper strip under the bar on every project page, closed by a hairline: Back, a 16px hairline divider, the workspace in Pencil Grey, a slash, the project's name with its key in the condensed cut (0.875rem, Pencil Grey), a plain "archived" InkTag when archived; at right the Board and Work items links with their icons, the current one in ink on a 2px indigo underline.
+
+### Back
+A quiet text button: a left arrow (16px) and "Back" in 0.875rem 500 Pencil Grey, hover to ink on a Paper Wash, no outline. It leads the project sub-nav, and stands above the heading on Settings, Admin and My leave. Today, the home page, has none. It returns to the previous in-app page, or up one level when the page was opened directly (`components/back-button`).
+
+### Loading shapes
+A page that is loading prints the lines it will have, never boxes or cards: a title (and a condensed code where the page has one) with its note, then a section title on the 2px ink rule over hairline-ruled rows of muted bars (`components/page-skeleton`). The header and the project sub-nav stay put above it. The Board and an item's file keep their own fuller shapes.
 
 ### Printed Tabs (Board Day / Summary, settings)
 - **Style:** plain text links, 0.875rem 600, no box and no pill; each tab keeps its own URL. The Board's are 36px tall and 24px apart and carry the other filters over; the settings tabs (Users, Projects, Schedule, Tags, Holidays) are 40px tall, 16px apart (24px from `sm`), standing on a full-width hairline and scrolling sideways on a phone.
@@ -440,7 +450,7 @@ The day printed as a wall-calendar leaf: tear-off edge; month and year in tracke
 `LeafHead` (`components/leaf-head`) is the one source of the leaf's head (month and year, numeral, bilingual weekday over the ink rule, with its phone fold beside the weekday), and `LeafEdge` the one source of its tear-off edge; Today and the sign-in leaf both print from them, so the two never drift.
 
 ### Sign-in Leaf (signature)
-Login and Change password open on today's leaf: Today's leaf head with no schedule claims (no due times, no week strip, no off-day red, since logged out nothing is known of the reader's schedule), dated in the default workspace zone (`DEFAULT_TIMEZONE`, Asia/Kolkata) rather than the server's clock. At the leaf's foot the firm's name is printed as on an office calendar: the sunrise mark in its indigo tile, Dinacharya, and दिनचर्या in Hind, the only place the full bilingual name appears. Beside it the ruled form: the Headline (Log in, Change password) on a 2px ink rule, a one-line instruction in Pencil Grey, the fields, and one full-width indigo primary. Below `lg` the leaf folds into a band above the form, its foot set off by a hairline.
+Login and Change password open on today's leaf: Today's leaf head with no schedule claims (no due times, no week strip, no off-day red, since logged out nothing is known of the reader's schedule), dated in the default workspace zone (`DEFAULT_TIMEZONE`, Asia/Kolkata) rather than the server's clock. At the leaf's foot the firm's name is printed as on an office calendar: the sunrise mark in its indigo tile, Dinacharya, and दिनचर्या in Hind, the only place the full bilingual name appears. Beside it the ruled form: the Headline (Log in, Change password) on a 2px ink rule, a one-line instruction in Pencil Grey, the fields, and one full-width indigo primary. The leaf's top is level with the Headline; where the form is the taller (Change password), the leaf runs its full height with the firm's name at its foot, level with the button. Below `lg` the leaf folds into a band above the form, its foot set off by a hairline.
 
 ### Project Section
 Key in the Project Key cut, name in Title, and the project's status (Plan submitted with time, InkTags for On time / Late / overdue) at right, all over the 2px ink rule. Below: Yesterday's EOD box (hairline-outlined in red at 60% while pending, dashed when sent) first, then Suggestions (Keep / Drop), Pick work item (search and + New work item), Today's entries table, the No-work checkbox with the primary action, and the End of day table.
@@ -512,7 +522,7 @@ Create, edit and confirm dialogs sit on the floating layer. Their footer is flat
 - **Do** build any new screen from this world, as every screen now is (Today, the Board, Work items, Settings, Admin, My leave, Login): indigo bar, ruled tables, InkTags, condensed numerals.
 - **Do** print a screen's counts as one tally line, each condensed numeral leading its label, problem counts in red only once above zero.
 - **Do** list what needs attention first, as the Board's roster does, and mark it in red ink only.
-- **Do** use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus, `RuledSection` and `FormClose`, `RowMenu`, `FormError`, `LeafHead` and `LeafEdge`).
+- **Do** use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus, `RuledSection` and `FormClose`, `RowMenu`, `FormError`, `LeafHead` and `LeafEdge`, `BackButton`, `PageHeadingSkeleton` and `RegisterSkeleton`).
 - **Do** fold a register row's occasional actions into its Row Menu, destructive ones in red ink; keep inline only a row's single job.
 - **Do** print a create form as a ruled section under its register: heading on a 2px ink rule, fields on paper, the one indigo primary closing it at right.
 - **Do** print a leaf's edge from `LeafEdge` (every leaf) and an upright leaf's head from `LeafHead` (Today, sign-in), and let a screen carry at most one leaf, its only box.
@@ -526,7 +536,7 @@ Create, edit and confirm dialogs sit on the floating layer. Their footer is flat
 - **Don't** put an eyebrow (a small tracked uppercase label) above a heading; the tracked capitals are the heading.
 - **Don't** add playful or gamified touches: streaks, confetti, badges for posting, mascots.
 - **Don't** draw rays on the sunrise mark; it must never read as a sunburst emblem.
-- **Don't** animate anything except the leaf-stamp settle, and never without the reduced-motion guard.
+- **Don't** animate anything except the leaf-stamp settle and the app bar's progress line, and never without the reduced-motion guard.
 - **Don't** shadow content on the page; shadows belong to floating menus and popovers only.
 - **Don't** set body text or buttons in the condensed cut.
 - **Don't** use the roster's red alert mark anywhere but the roster's leading column; it is the Board's signature.

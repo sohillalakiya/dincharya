@@ -66,7 +66,7 @@ GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 | `/today` | every member | [daily-plan-and-eod](../features/daily-plan-and-eod/screens.md), [blockers](../features/blockers/screens.md) |
 | `/w/[ws]/p/[key]/board?date=YYYY-MM-DD&member=<userId>`, `?tab=summary` | project members, WS admins | [project-board](../features/project-board/screens.md) |
 | `/w/[ws]/p/[key]/work-items`, `/w/[ws]/p/[key]/work-items/[number]` | project members, WS admins | [work-items](../features/work-items/screens.md) |
-| `/w/[ws]/settings` | WS admins, Super Admin | tabs split across [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md), [work-items](../features/work-items/screens.md) (Tags), [leave-and-holidays](../features/leave-and-holidays/screens.md) |
+| `/w/[ws]/settings/{users,projects,schedule,tags,holidays}` (bare `/w/[ws]/settings` redirects to `users`) | WS admins, Super Admin | tabs split across [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md), [work-items](../features/work-items/screens.md) (Tags), [leave-and-holidays](../features/leave-and-holidays/screens.md) |
 | `/leave` | every member | [leave-and-holidays](../features/leave-and-holidays/screens.md) |
 | header bell | every member | [notifications](../features/notifications/screens.md) |
 | `GET /api/notifications` | logged-in users | [notifications](../features/notifications/functionality.md) |

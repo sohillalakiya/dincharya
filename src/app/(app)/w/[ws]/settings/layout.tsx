@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { BackButton } from "@/components/back-button";
 import { PageContainer } from "@/components/page-header";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
@@ -37,6 +38,7 @@ export default async function WorkspaceSettingsLayout({
   return (
     <PageContainer className="space-y-8">
       <header className="flex flex-col gap-5">
+        <BackButton fallback="/today" className="-mb-2" />
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h1 className="text-3xl font-extrabold tracking-[-0.015em]">{workspace.name}</h1>
           <p className="text-[0.9375rem] text-muted-foreground">

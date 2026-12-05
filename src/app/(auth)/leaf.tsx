@@ -28,14 +28,16 @@ export function SignInLeaf({ date }: { date?: string }) {
   return (
     <section
       aria-label={date ? `Today, ${format(day, "EEEE, d MMMM yyyy")}` : "Today"}
-      className="rounded-[0.25rem] border bg-card text-card-foreground lg:self-start"
+      className="rounded-[0.25rem] border bg-card text-card-foreground lg:flex lg:flex-col"
     >
       <LeafEdge />
 
-      <div className="flex flex-col gap-4 px-5 pt-4 pb-5">
+      {/* Beside the form (lg) the leaf runs the form's full height: its top level with the heading,
+          its foot (the name) level with the button. */}
+      <div className="flex flex-col gap-4 px-5 pt-4 pb-5 lg:flex-1">
         <LeafHead aria-hidden="true" date={date ?? PLACEHOLDER} className={cn(!date && "invisible")} />
 
-        <div className="flex items-center justify-between gap-3 border-t pt-4 lg:border-t-0 lg:pt-1">
+        <div className="flex items-center justify-between gap-3 border-t pt-4 lg:mt-auto lg:border-t-0 lg:pt-1">
           <Logo className="text-xl" />
           <span lang="hi" className="font-devanagari translate-y-0.5 text-xl font-medium text-muted-foreground">
             दिनचर्या

@@ -56,7 +56,7 @@ Package manager: pnpm (agent's call).
 Pilot hosting is Vercel Hobby with Neon Free, chosen by the user. See [decisions.md](decisions.md#decided-by-the-user).
 
 1. Create a **private** GitHub repository. GitHub disables scheduled workflows in public repositories after 60 days without activity, so the repository stays private.
-2. Create a Neon Free project, in the region closest to the team. Pick the nearest Vercel function region to match. Verify the available regions at deploy time.
+2. Create a Neon Free project, in the region closest to the team. Pick the nearest Vercel function region to match, and set it in `vercel.json` (`"regions": ["sin1"]` for Singapore); a region chosen only in the dashboard is easy to lose, and the default is Washington (`iad1`). Verify the available regions at deploy time.
 3. Import the repository into Vercel Hobby and set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `CRON_SECRET` for Production.
 4. From a local shell with `DATABASE_URL` pointing at Neon, run `pnpm db:migrate`, then `pnpm db:seed` with the seed-only variables.
 5. In GitHub, add the Actions secrets `CRON_SECRET` and `TICK_URL` (`https://<app>/api/cron/tick`).

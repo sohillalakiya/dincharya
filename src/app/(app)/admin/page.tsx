@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RULED_EMPTY, RULED_HEAD, RULED_TABLE } from "@/components/register/ruled";
 import { RuledSection } from "@/components/register/ruled-section";
+import { BackButton } from "@/components/back-button";
 import { PageContainer } from "@/components/page-header";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -35,6 +36,7 @@ export default async function AdminPage() {
   // page by that heading, which is why the register's caption is a paragraph.
   return (
     <PageContainer className="space-y-6">
+      <BackButton fallback="/today" className="-mb-3" />
       <header className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <h1 className="text-3xl font-extrabold tracking-[-0.015em]">Workspaces</h1>
         <p className="text-[0.9375rem] text-muted-foreground">Create workspaces and choose who runs them.</p>
@@ -72,7 +74,7 @@ export default async function AdminPage() {
                 {workspaces.map((ws) => (
                   <TableRow key={ws.id}>
                     <TableCell className="py-3 font-semibold">
-                      <Link href={`/w/${ws.slug}/settings`} className="underline-offset-4 hover:underline">
+                      <Link href={`/w/${ws.slug}/settings/users`} className="underline-offset-4 hover:underline">
                         {ws.name}
                       </Link>
                     </TableCell>

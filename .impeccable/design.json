@@ -356,7 +356,12 @@
       {
         "name": "leaf-stamp",
         "value": "320ms cubic-bezier(0.16, 1, 0.3, 1) both; from opacity 0, scale(1.18), blur(1.5px) to rest",
-        "purpose": "A leaf status line settling like an ink stamp when a plan or EOD lands. Never on first render; defined only under prefers-reduced-motion: no-preference. The only authored animation."
+        "purpose": "A leaf status line settling like an ink stamp when a plan or EOD lands. Never on first render; defined only under prefers-reduced-motion: no-preference. One of two authored animations (with save-progress)."
+      },
+      {
+        "name": "save-progress",
+        "value": "1.1s ease-in-out infinite; a 25%-wide saffron run translating from -100% to 400% along the app bar's bottom 3px",
+        "purpose": "The app bar's progress line while a change saves or the next page loads after a click. Under prefers-reduced-motion it holds still as a full-width line at 70%."
       },
       {
         "name": "theme-switch",
@@ -449,7 +454,7 @@
       "name": "App Bar",
       "kind": "nav",
       "refersTo": "app-bar",
-      "description": "Indigo bar with the sunrise mark, full-height nav items and a saffron underline on the current page.",
+      "description": "Indigo bar with the sunrise mark, full-height nav items (Today, and Settings for a workspace you manage) and a saffron underline on the current page; a 3px saffron progress line runs along its bottom edge while something saves or loads.",
       "html": "<header class=\"ds-bar\"><a class=\"ds-bar-logo\" href=\"#\"><span class=\"ds-bar-tile\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\"><path d=\"M5.5 15.5a6.5 6.5 0 0 1 13 0Z\" fill=\"oklch(0.758 0.159 67.6)\"/><path d=\"M3 15.5h18\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M7.5 19h9\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\"0.45\"/></svg></span>Dinacharya</a><nav class=\"ds-bar-nav\"><a class=\"ds-bar-link ds-bar-link-active\" href=\"#\" aria-current=\"page\">Today</a><a class=\"ds-bar-link\" href=\"#\">Board</a></nav></header>",
       "css": ".ds-bar { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; background: var(--shell, oklch(0.351 0.125 276.1)); color: var(--shell-foreground, oklch(1 0 0)); font-family: Archivo, sans-serif; } .ds-bar-logo { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; } .ds-bar-tile { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 4.8px; background: #fff; color: var(--shell, oklch(0.351 0.125 276.1)); } .ds-bar-nav { display: flex; align-self: stretch; } .ds-bar-link { display: flex; align-items: center; padding: 0 12px; font-size: 0.875rem; font-weight: 600; color: var(--shell-muted, oklch(0.84 0.04 276)); text-decoration: none; transition: background-color 0.15s, color 0.15s; } .ds-bar-link:hover { background: var(--shell-hover, oklch(1 0 0 / 12%)); color: var(--shell-foreground, oklch(1 0 0)); } .ds-bar-link:focus-visible { outline: 2px solid var(--saffron, oklch(0.758 0.159 67.6)); outline-offset: -2px; } .ds-bar-link-active { color: var(--shell-foreground, oklch(1 0 0)); box-shadow: inset 0 -3px 0 var(--saffron, oklch(0.758 0.159 67.6)); }"
     },
@@ -520,7 +525,7 @@
   ],
   "narrative": {
     "northStar": "The Calendar Leaf",
-    "overview": "Each working day is a leaf of the office wall calendar. The day is printed, not displayed: a huge heavy condensed numeral, the weekday in English and Hindi, the times the plan and EOD are due, the week with its off-days in red. Below and beside it the work is done on ruled paper: project keys set in the same heavy condensed cut over a 2px ink rule, then hairline-ruled tables of entries. The project Board is the same paper read by a lead: the team's day sheet, a printed dateline and one tally line over a roster read top to bottom like a register, problems first. Work items are the project's register, each item a file opened from its line; settings are the workspace's registers, each with the form that adds to it printed on the same paper; the sign-in screen is the morning's first leaf. The system refuses the grey dashboard of stacked white cards and stat tiles.\n\nThe palette is pure white paper, near-black ink and three inks that each have a job. Saffron is the morning: the plan, its due time and the sunrise mark. Indigo is the evening: the EOD, primary actions and the app bar. Calendar red is the calendar's red: off-days, leave, late, blocked, over estimate. It is always ink (text and hairline outlines), never a filled tile. Dark mode is the same leaf at night: a night-ink ground, paper-coloured ink, the three inks lifted for contrast.\n\nDensity is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motion is a status line on the leaf settling like an ink stamp when a plan or EOD lands. Nothing is playful or gamified.",
+    "overview": "Each working day is a leaf of the office wall calendar. The day is printed, not displayed: a huge heavy condensed numeral, the weekday in English and Hindi, the times the plan and EOD are due, the week with its off-days in red. Below and beside it the work is done on ruled paper: project keys set in the same heavy condensed cut over a 2px ink rule, then hairline-ruled tables of entries. The project Board is the same paper read by a lead: the team's day sheet, a printed dateline and one tally line over a roster read top to bottom like a register, problems first. Work items are the project's register, each item a file opened from its line; settings are the workspace's registers, each with the form that adds to it printed on the same paper; the sign-in screen is the morning's first leaf. The system refuses the grey dashboard of stacked white cards and stat tiles.\n\nThe palette is pure white paper, near-black ink and three inks that each have a job. Saffron is the morning: the plan, its due time and the sunrise mark. Indigo is the evening: the EOD, primary actions and the app bar. Calendar red is the calendar's red: off-days, leave, late, blocked, over estimate. It is always ink (text and hairline outlines), never a filled tile. Dark mode is the same leaf at night: a night-ink ground, paper-coloured ink, the three inks lifted for contrast.\n\nDensity is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motions are a status line on the leaf settling like an ink stamp when a plan or EOD lands, and the app bar's progress line while something saves or loads. Nothing is playful or gamified.",
     "keyCharacteristics": [
       "Pure white paper (no cream) in light; night-ink ground in dark.",
       "Three job-bound inks: saffron (morning, plan), indigo (evening, EOD, primary, app bar), red (off-days and trouble, ink only).",
@@ -528,7 +533,7 @@
       "Hairline and 2px ink rules; tables, not cards; small radii (4 to 6px).",
       "Status as outlined InkTags in five tones; counts as condensed numerals inline with their labels, never tiles.",
       "Flat paper: no shadows on content, no gradients.",
-      "One motion: the leaf-stamp settle, guarded by reduced motion."
+      "Two motions: the leaf-stamp settle and the app bar's progress line, guarded by reduced motion."
     ],
     "rules": [
       {
@@ -602,11 +607,12 @@
       "Do build any new screen from this world, as every screen now is (Today, the Board, Work items, Settings, Admin, My leave, Login): indigo bar, ruled tables, InkTags, condensed numerals.",
       "Do print a screen's counts as one tally line, each condensed numeral leading its label, problem counts in red only once above zero.",
       "Do list what needs attention first, as the Board's roster does, and mark it in red ink only.",
-      "Do use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus, `RuledSection` and `FormClose`, `RowMenu`, `FormError`, `LeafHead` and `LeafEdge`).",
+      "Do use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus, `RuledSection` and `FormClose`, `RowMenu`, `FormError`, `LeafHead` and `LeafEdge`, `BackButton`, `PageHeadingSkeleton` and `RegisterSkeleton`).",
       "Do fold a register row's occasional actions into its Row Menu, destructive ones in red ink; keep inline only a row's single job.",
       "Do print a create form as a ruled section under its register: heading on a 2px ink rule, fields on paper, the one indigo primary closing it at right.",
       "Do print a leaf's edge from `LeafEdge` (every leaf) and an upright leaf's head from `LeafHead` (Today, sign-in), and let a screen carry at most one leaf, its only box.",
-      "Do print days against the estimate as numerals (\"1 of 2 days\", the worked figure red once over)."
+      "Do print days against the estimate as numerals (\"1 of 2 days\", the worked figure red once over).",
+      "Do show a page that is loading as the lines it will print (`PageHeadingSkeleton`, `RegisterSkeleton`), never boxes, and lead every page but Today with Back."
     ],
     "donts": [
       "Don't fill a status tile, badge or block with red (or any status colour) on paper; red is ink and hairline only.",
@@ -616,7 +622,7 @@
       "Don't put an eyebrow (a small tracked uppercase label) above a heading; the tracked capitals are the heading.",
       "Don't add playful or gamified touches: streaks, confetti, badges for posting, mascots.",
       "Don't draw rays on the sunrise mark; it must never read as a sunburst emblem.",
-      "Don't animate anything except the leaf-stamp settle, and never without the reduced-motion guard.",
+      "Don't animate anything except the leaf-stamp settle and the app bar's progress line, and never without the reduced-motion guard.",
       "Don't shadow content on the page; shadows belong to floating menus and popovers only.",
       "Don't set body text or buttons in the condensed cut.",
       "Don't use the roster's red alert mark anywhere but the roster's leading column; it is the Board's signature.",

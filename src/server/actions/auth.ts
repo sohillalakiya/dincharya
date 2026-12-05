@@ -1,7 +1,6 @@
 "use server";
 
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
 import { APIError } from "better-auth";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -9,7 +8,7 @@ import { auth } from "../auth";
 import { defineAction } from "../action";
 import { db } from "../db";
 import { user } from "../db/schema";
-import { fail } from "../result";
+import { fail, ok } from "../result";
 
 const changePasswordSchema = z
   .object({
@@ -48,7 +47,8 @@ export const changePassword = defineAction(
     // changePassword only rotates the account's password hash; it does not touch mustChangePassword.
     await db.update(user).set({ mustChangePassword: false }).where(eq(user.id, actor.userId));
 
-    redirect("/today");
+    // The form goes on to /today itself, with a full page load (see change-password/form.tsx).
+    return ok(null);
   },
   { allowMustChangePassword: true },
 );
