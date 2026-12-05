@@ -162,9 +162,9 @@
     "semantic_hash": ""
   },
   "docs/features/workspaces-and-projects/screens.md": {
-    "mtime": 1796232579.336926,
-    "seen": 1796234672.1680946,
-    "ast_hash": "3addb554823fb38b8b779abbd4ca03a8",
+    "mtime": 1796455262.4023118,
+    "seen": 1796455264.3646371,
+    "ast_hash": "082b5a1684fbd11c302560afe21033e6",
     "semantic_hash": ""
   },
   "docs/sprints/README.md": {
@@ -288,9 +288,9 @@
     "semantic_hash": ""
   },
   "playwright.config.ts": {
-    "mtime": 1796450418.660098,
-    "seen": 1796450791.0467324,
-    "ast_hash": "bbbdea98fa839f009a0a3c4bbe5985d0",
+    "mtime": 1796453358.4591935,
+    "seen": 1796455264.3571541,
+    "ast_hash": "c0c472d4c06ecf56ddf9718a0a78d988",
     "semantic_hash": ""
   },
   "pnpm-workspace.yaml": {
@@ -642,9 +642,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/layout.tsx": {
-    "mtime": 1796292415.896121,
-    "seen": 1796295536.8329818,
-    "ast_hash": "27574225a009c6bcb0939bedd45cb617",
+    "mtime": 1796455127.1816957,
+    "seen": 1796455264.3574338,
+    "ast_hash": "5cc465a4b77e2319e5205cae0a90bd73",
     "semantic_hash": ""
   },
   "src/app/(app)/today/page.tsx": {
@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/auth.spec.ts": {
-    "mtime": 1796414056.9291916,
-    "seen": 1796450791.0507634,
-    "ast_hash": "02c2d88d444ef055095d8c1a6ebe11a8",
+    "mtime": 1796455059.458236,
+    "seen": 1796455264.3619573,
+    "ast_hash": "34065402a268182e247c95aa77879a9a",
     "semantic_hash": ""
   },
   "tests/integration/change-password.test.ts": {
@@ -690,9 +690,9 @@
     "semantic_hash": ""
   },
   "src/components/app-header.tsx": {
-    "mtime": 1796414056.9284596,
-    "seen": 1796450791.048093,
-    "ast_hash": "c6410d523b55222fe379c57d8d0aa449",
+    "mtime": 1796455127.1812243,
+    "seen": 1796455264.3588452,
+    "ast_hash": "d51ae5f4b525f0a7821b3cffc35b851c",
     "semantic_hash": ""
   },
   "src/server/queries/switcher.ts": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/workspace-admin.spec.ts": {
-    "mtime": 1796357702.0077038,
-    "seen": 1796359089.561894,
-    "ast_hash": "58c8e6c1008c8fd89a069f12f7081c93",
+    "mtime": 1796455120.2532792,
+    "seen": 1796455264.3622131,
+    "ast_hash": "c5ac952c54f40f75e1dd753a4eeebdb2",
     "semantic_hash": ""
   },
   "src/lib/estimate.ts": {
@@ -1752,9 +1752,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/smoke-prod.spec.ts": {
-    "mtime": 1796450418.576073,
-    "seen": 1796450791.050856,
-    "ast_hash": "25afe2e5ff03bc82ba5e0344a4d2f346",
+    "mtime": 1796454292.9056473,
+    "seen": 1796455264.36216,
+    "ast_hash": "36b7a2c0dd4a8fb2e107482344f8b74f",
     "semantic_hash": ""
   },
   "tests/unit/seed-guard.test.ts": {
