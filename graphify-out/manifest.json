@@ -678,9 +678,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/auth.spec.ts": {
-    "mtime": 1796460845.8853528,
-    "seen": 1796461288.1904552,
-    "ast_hash": "34065402a268182e247c95aa77879a9a",
+    "mtime": 1796480512.9580445,
+    "seen": 1796480564.414476,
+    "ast_hash": "9a922052d0410fbee9df98d90128821a",
     "semantic_hash": ""
   },
   "tests/integration/change-password.test.ts": {
@@ -1002,9 +1002,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/workspace-admin.spec.ts": {
-    "mtime": 1796476089.2117941,
-    "seen": 1796476912.5984418,
-    "ast_hash": "eeb6ae7c037efb6a3645083de62e9739",
+    "mtime": 1796480512.9582827,
+    "seen": 1796480564.414805,
+    "ast_hash": "cf4470362ec7eb43d504c3d73cf27600",
     "semantic_hash": ""
   },
   "src/lib/estimate.ts": {

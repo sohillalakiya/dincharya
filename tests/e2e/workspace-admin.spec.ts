@@ -97,7 +97,8 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
     await miraPage.getByLabel("Confirm new password").fill(MIRA_NEW_PASSWORD);
     await miraPage.getByRole("button", { name: "Change password" }).click();
 
-    await expect(miraPage).toHaveURL(/\/today$/);
+    // A full page load of /today after two password hashes: same allowance as auth.spec.ts.
+    await expect(miraPage).toHaveURL(/\/today$/, { timeout: 30_000 });
     // exact: true — the Today page's own h3 "Today's entries" (added by the daily-plan picker)
     // otherwise substring-matches this locator too (strict-mode violation).
     await expect(miraPage.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
