@@ -12,12 +12,29 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 
 - There is no self sign-up.
 - The Super Admin creates workspace admin accounts. Workspace admins create user accounts in their own workspace.
+- Creating or adding a user picks their role in the workspace: Member (the default) or Admin. A workspace admin may choose Admin in their own workspace. See [Workspace roles](#workspace-roles).
 - A new account gets a temporary password and `must_change_password`.
 - Adding an email that already has an account links that account to the workspace. It never creates a second account. If the person was removed from the workspace before, the membership is restored.
 
 ## Forced password change
 
-While `must_change_password` is set, middleware redirects every page to `/change-password`. Changing the password clears the flag.
+While `must_change_password` is set, every app page redirects to `/change-password`, and every server action except the password change refuses with the same redirect. Changing the password clears the flag, and the browser then loads `/today` afresh.
+
+## Workspace roles
+
+- A workspace membership is Admin or Member.
+- **Make admin:** the Super Admin, or an admin of that workspace, can make a plain member an admin. It also happens when an admin creates or adds someone with Role: Admin.
+- **Make member:** only the Super Admin can make an admin a member again, as only the Super Admin can remove an admin. Workspace admins cannot demote each other (agent's call).
+- Nobody changes their own role.
+- Asking for Member when adding someone who is already an active admin changes nothing: adding never demotes.
+
+## Suggestions when adding an existing user
+
+- Typing two or more characters in Add existing user lists up to 8 accounts whose name or email contains them, ordered by name.
+- Only accounts in the same organisation are listed. People already active in this workspace are left out. People removed from it are listed, since adding them restores the membership. Deactivated accounts are listed with a Deactivated tag.
+- Only someone who can add users to the workspace (its admins and the Super Admin) can search it.
+- So a workspace admin sees the names and emails of everyone in the organisation who is not in their workspace (agent's call: the add form already accepts any email in the organisation).
+- `%`, `_` and `\` match themselves, not any text.
 
 ## Reset password
 
@@ -66,6 +83,9 @@ While `must_change_password` is set, middleware redirects every page to `/change
 | Admin adds an email that already exists | Existing account is linked; no duplicate |
 | Admin adds an email that was removed from the workspace | The membership is restored as `member` with a new `joined_at` |
 | Admin adds an email whose membership in this workspace is still active | No change; an active admin stays admin, never demoted to member |
+| Admin adds an existing or new user with Role: Admin | They become an admin of this workspace; their other workspaces are untouched |
+| WS admin tries Make member on an admin, or Make admin in another workspace or on the Super Admin | `NOT_FOUND` |
+| Anyone tries to change their own role | `VALIDATION`, "You cannot change your own access" |
 | WS admin tries to reset, deactivate, reactivate or remove another WS admin or the Super Admin | `NOT_FOUND` |
 | WS admin tries to reset a user who is also in another workspace | `NOT_FOUND` |
 | WS admin tries to remove themselves from the workspace | `VALIDATION`, "You cannot remove yourself. Ask the Super Admin." |
@@ -76,6 +96,10 @@ While `must_change_password` is set, middleware redirects every page to `/change
 - [x] Running `pnpm db:seed` twice with `ORG_NAME`, `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` set leaves exactly one organisation and one Super Admin, flagged to change the password.
 - [x] A user created by an admin must change the temporary password before any other page loads.
 - [x] A WS admin can create a user, who then appears as a member of that workspace. Adding an existing email links the existing account instead of creating a second one.
+- [x] Create user and Add existing user default the role to Member; choosing Admin makes the person an admin of the workspace.
+- [x] A WS admin can make a plain member of their workspace an admin; only the Super Admin can make an admin a member.
+- [x] Add existing user suggests org accounts by name or email, leaving out people already active in the workspace.
+- [x] After changing a temporary password, the user lands on Today.
 - [x] A WS admin cannot reset the password of, or deactivate, a WS admin, the Super Admin, or a user who also belongs to a workspace they do not administer (`NOT_FOUND`).
 - [x] A deactivated user cannot log in, and their open sessions stop working.
 - [x] A reactivated user can log in again with their existing password, and still has their workspace and project memberships.

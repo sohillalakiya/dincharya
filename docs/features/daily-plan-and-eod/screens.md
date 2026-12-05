@@ -18,13 +18,13 @@ The page is grouped by workspace. Each workspace group uses that workspace's loc
 - **Pick work item:** a search box over the project's work items that are assigned to me or unassigned, and are open or in progress. It searches by number, title or tag. Each result shows number, title, tags, type, priority, days worked and estimate, and an "over estimate" badge if it applies.
 - **+ New work item:** opens the work item create form as a pop-up, with the same required fields (type, title, description, estimate). The new item is assigned to me and added to today's plan. See [work-items](../work-items/screens.md).
 - **For each picked item:** an optional "what I'll do today" note, and drag to reorder.
-- **"No work on this project today"** checkbox. Checking it counts as both plan and EOD submitted for this project today, and is never marked late.
+- **"No work on this project today"** checkbox. Checking it counts as both plan and EOD submitted for this project today, and is never marked late. The tick, and the sections it hides, change the moment it is clicked; if the save fails, it goes back and an error shows.
 - **Submit plan** button. After submitting, the section shows today's entries. If the plan was submitted after plan-due, the section shows a "late" tag.
 
 ### Today's entries (during the day)
 
 - Each entry shows the work item number and title, tags, type, priority, today's note and status. Over-estimate items show the badge.
-- A status toggle marks today's goal done during the day.
+- A status toggle marks today's goal done during the day. Like the No-work checkbox, it changes the moment it is clicked and goes back if the save fails.
 - Entries can be added, removed and reordered until the EOD update is submitted.
 - Each entry has a "Raise blocker" action, which raises a blocker on the work item. See [blockers](../blockers/screens.md).
 

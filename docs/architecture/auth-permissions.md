@@ -4,7 +4,7 @@
 
 - **Library:** Better Auth 1.6.x, with email and password and sessions stored in Postgres. Its admin plugin is used to create users, set passwords, and ban and unban users. Verify the plugin API at bootstrap.
 - **No self sign-up.** Admins create every account. See [users-and-auth](../features/users-and-auth/functionality.md).
-- **Temporary passwords:** a new or reset account has `must_change_password` set. Middleware sends the user to `/change-password` and blocks every other page until the password is changed.
+- **Temporary passwords:** a new or reset account has `must_change_password` set. Every app page sends the user to `/change-password` until the password is changed, and server actions refuse with the same redirect.
 - **Password rule:** minimum length 10 (agent's call).
 - **Rate limit:** Better Auth's built-in login rate limiter (verify at bootstrap).
 - **Deactivation:** uses Better Auth ban. The user cannot log in, and their open sessions are revoked. Reactivation lifts the ban.
@@ -32,10 +32,11 @@
 
 | Action | Super Admin | WS admin | Lead | Member |
 |---|---|---|---|---|
-| Create workspace; create WS admin accounts; demote or remove a WS admin | yes | no | no | no |
+| Create workspace; create WS admin accounts for any workspace (`/admin`); demote or remove a WS admin | yes | no | no | no |
 | Create user accounts; add existing user by email; assign users and leads to projects | yes | own WS | no | no |
 | Reset password, deactivate or reactivate a user | yes | only plain users whose every membership is in workspaces they administer | no | no |
 | Remove a user from a workspace | yes | own WS, plain users only | no | no |
+| Make a plain member a workspace admin (row menu, or Role: Admin when creating or adding a user) | yes | own WS, plain users only | no | no |
 | WS schedule; create, rename, archive and un-archive projects; project members and leads; holidays | yes | own WS | no | no |
 | View project board, for any date and member | yes | own WS | own project | own project (read-only) |
 | View 30-day member summary | all rows | all rows, own WS | all rows, own project | own row only |

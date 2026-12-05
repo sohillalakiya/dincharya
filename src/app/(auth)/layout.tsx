@@ -12,7 +12,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={<SignInLeaf />}>
           <TodayLeaf />
         </Suspense>
-        <div className="lg:self-start lg:pt-[30px]">{children}</div>
+        <div className="lg:self-start">{children}</div>
         <p className="border-t pt-3 text-xs text-muted-foreground lg:col-span-2">
           Daily plans, end-of-day updates and project boards.
         </p>

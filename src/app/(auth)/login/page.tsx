@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  // With cacheComponents, Next keeps a page you leave alive in the background and shows it again as
+  // it was. Without this, the next visit to /login would find the form still "submitting" (a spinner
+  // on a disabled button) and the last password still typed in. This cleanup runs when the page is
+  // set aside, so it comes back clean.
+  useEffect(
+    () => () => {
+      setSubmitting(false);
+      setPassword("");
+      setError(null);
+    },
+    [],
+  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

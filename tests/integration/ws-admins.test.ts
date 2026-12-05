@@ -148,6 +148,48 @@ describe("ws-admins", () => {
     });
   });
 
+  describe("setWorkspaceRole: a WS admin promotes", () => {
+    async function wsAdminSetup() {
+      const org = await makeOrg(db);
+      const ws = await makeWorkspace(db, { orgId: org.id });
+      const other = await makeWorkspace(db, { orgId: org.id });
+      const wsAdminUser = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: wsAdminUser.id, workspaceId: ws.id, role: "admin" });
+      return { org, ws, other, actor: await actorFor(db, wsAdminUser.id) };
+    }
+
+    test("a WS admin makes a plain member of their workspace an admin", async () => {
+      const { org, ws, actor } = await wsAdminSetup();
+      const target = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: target.id, workspaceId: ws.id, role: "member" });
+
+      await setWorkspaceRole(db, actor, { workspaceId: ws.id, userId: target.id, role: "admin" });
+
+      expect((await actorFor(db, target.id)).workspaceRoles[ws.id]).toBe("admin");
+    });
+
+    test("a WS admin cannot promote in another workspace, promote the Super Admin, or demote anyone", async () => {
+      const { org, ws, other, actor } = await wsAdminSetup();
+      const elsewhere = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: elsewhere.id, workspaceId: other.id, role: "member" });
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      await makeMember(db, { orgId: org.id, userId: superAdmin.id, workspaceId: ws.id, role: "member" });
+      const plain = await makeUser(db, { orgId: org.id });
+      await makeMember(db, { orgId: org.id, userId: plain.id, workspaceId: ws.id, role: "member" });
+
+      await expect(
+        setWorkspaceRole(db, actor, { workspaceId: other.id, userId: elsewhere.id, role: "admin" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        setWorkspaceRole(db, actor, { workspaceId: ws.id, userId: superAdmin.id, role: "admin" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      // Even "member" for a member is the Super Admin's call: a WS admin never sets that direction.
+      await expect(
+        setWorkspaceRole(db, actor, { workspaceId: ws.id, userId: plain.id, role: "member" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+  });
+
   describe("removeWorkspaceMember / addWorkspaceMember", () => {
     test("removing then adding again keeps one row with removed_at null and a newer joined_at", async () => {
       const org = await makeOrg(db);

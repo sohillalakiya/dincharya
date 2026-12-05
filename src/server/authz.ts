@@ -9,6 +9,7 @@ export type Action =
   | "user.manage"
   | "user.create"
   | "user.removeFromWorkspace"
+  | "workspaceMember.promote"
   | "project.manage"
   | "project.view"
   | "workItem.create"
@@ -31,7 +32,8 @@ export type Action =
  * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`).
  * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`, `tag.manage`.
  * - `user`: the target user's active memberships, for `user.manage`.
- * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`.
+ * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`
+ *   and `workspaceMember.promote` (make a plain member an admin of that workspace).
  * - `project`: one project and its workspace, for `project.view`.
  * - `workItem`: one work item, its project and workspace, its reporter and current assignee, for
  *   `workItem.edit` (cancel, un-cancel, edit fields, delete) and `workItem.reEstimate` (reporter or assignee).
@@ -84,7 +86,11 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
       );
     }
     case "user.removeFromWorkspace":
-      // Only affects this one workspace, so (unlike `user.manage`) the target's other workspaces don't matter.
+    // Only affects this one workspace, so (unlike `user.manage`) the target's other workspaces don't matter.
+    // Promote: a WS admin may make a plain member of their own workspace an admin too. Turning an admin
+    // back into a member stays the Super Admin's (`wsAdmin.manage`), as removing one does, so
+    // workspace admins can't demote each other.
+    case "workspaceMember.promote":
       return (
         resource.type === "workspaceMember" &&
         !resource.isSuperAdmin &&

@@ -114,6 +114,15 @@ Added with the readiness review on 2026-12-02 (agent's calls):
 - **Leave removal:** users remove their own future leave. Leads and admins can remove any leave they can record, including past leave, to fix mistakes.
 - **Workspace admins** cannot be removed from a workspace by a WS admin. The Super Admin demotes or removes them.
 
+Added after the pilot went live, on 2026-12-05 (asked for by the user; the details are agent's calls):
+- **Workspace admins can promote.** A WS admin can make a plain member of their own workspace an admin, from the row menu or with Role: Admin when creating or adding a user. Making an admin a member stays Super Admin only, as removing one does, so workspace admins cannot demote each other. A WS admin therefore cannot undo a promotion; the confirmation says so.
+- **Add existing user suggests accounts.** Typing two or more characters lists org accounts not already active in the workspace. A WS admin so sees the names and emails of everyone in the organisation outside their workspace; accepted, since the form already accepts any email in the organisation.
+- **Full page loads where client navigation went stale.** Log out and a successful password change load the next page afresh instead of navigating in the browser. Next.js keeps visited pages and redirects in the browser (Cache Components), which kept a stale "submitting" form and, after a forced password change, replayed the old redirect back to `/change-password`. Forms that stay mounted (login, change password) also reset when the page is set aside.
+- **Function region pinned in `vercel.json`** to `sin1`, next to the Neon database. The pilot had been running in Vercel's default `iad1`, so every query crossed the world.
+- **One progress line for saves and page loads** along the bottom of the app bar, instead of a spinner on every control. Buttons also keep their spinner until the refreshed page shows the change. Searches (`useAction` with `read: true`) do not count as saves.
+- **Back button with a fallback.** Back returns to the previous in-app page, or goes up a level when the page was opened directly, so it never leaves the app.
+- **A visible Settings link** in the app bar for workspaces you manage, besides the switcher's Settings item.
+
 ## Considered, not taken (2026-12-02 review)
 
 The user did not take these. The reasons are kept for a later look.

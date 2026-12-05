@@ -1,5 +1,6 @@
 import { AddLeaveForm, MyLeaveList } from "@/app/(app)/leave/leave-client";
 import { RuledSection } from "@/components/register/ruled-section";
+import { BackButton } from "@/components/back-button";
 import { PageContainer } from "@/components/page-header";
 import { db } from "@/server/db";
 import { requireActor } from "@/server/session";
@@ -17,6 +18,7 @@ export default async function LeavePage() {
   return (
     <PageContainer className="max-w-3xl space-y-8">
       <header className="flex flex-col gap-1.5">
+        <BackButton fallback="/today" className="mb-1.5" />
         <h1 className="text-3xl font-extrabold tracking-[-0.015em]">My leave</h1>
         <p className="text-sm text-muted-foreground">
           Full-day leave excuses you from that day&apos;s plan and EOD checks; half-day leave still counts as a working day.

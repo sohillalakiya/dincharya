@@ -3,6 +3,7 @@
 import { KanbanSquareIcon, ListTodoIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BackButton } from "@/components/back-button";
 import { InkTag } from "@/components/ink-tag";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +26,11 @@ export function ProjectNav({
 }) {
   const pathname = usePathname();
   const base = `/w/${wsSlug}/p/${projectKey}`;
+  // Without in-app history, Back goes up one level: an item to its list, a section to the project,
+  // the project to Today.
+  const workItems = `${base}/work-items`;
+  const fallback =
+    pathname.startsWith(`${workItems}/`) ? workItems : pathname === base ? "/today" : base;
   const links = [
     { href: `${base}/board`, label: "Board", icon: KanbanSquareIcon },
     { href: `${base}/work-items`, label: "Work items", icon: ListTodoIcon },
@@ -34,6 +40,8 @@ export function ProjectNav({
     <div className="border-b bg-background">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 sm:px-6">
         <div className="flex min-w-0 items-center gap-2 py-2 text-sm">
+          <BackButton fallback={fallback} />
+          <span aria-hidden="true" className="h-4 w-px bg-border" />
           <span className="truncate text-muted-foreground">{workspaceName}</span>
           <span aria-hidden="true" className="text-muted-foreground/60">
             /

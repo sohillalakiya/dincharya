@@ -1,17 +1,13 @@
 import { PageContainer } from "@/components/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeadingSkeleton, RegisterSkeleton } from "@/components/page-skeleton";
 
-/** Shown while any app page loads: a page-shaped skeleton, so navigation never looks frozen. */
+/** Shown while any app page loads that has no loading shape of its own: a title, then a ruled register. */
 export default function Loading() {
   return (
     <PageContainer>
-      <div role="status" aria-label="Loading" className="space-y-6">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-72" />
-        </div>
-        <Skeleton className="h-40 w-full rounded-xl" />
-        <Skeleton className="h-28 w-full rounded-xl" />
+      <div role="status" aria-label="Loading" className="flex flex-col gap-8">
+        <PageHeadingSkeleton />
+        <RegisterSkeleton />
       </div>
     </PageContainer>
   );
