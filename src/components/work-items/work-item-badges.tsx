@@ -38,14 +38,14 @@ export function humanize(value: string): string {
 
 const STATUS_CLASS: Record<WorkItemStatus, string> = {
   open: "border-border bg-background text-foreground",
-  in_progress: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  done: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+  in_progress: "bg-primary/10 text-indigo-ink",
+  done: "bg-success/10 text-success",
   cancelled: "bg-muted text-muted-foreground line-through",
 };
 
 const PRIORITY_CLASS: Record<WorkItemPriority, string> = {
   high: "bg-destructive/10 text-destructive",
-  medium: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  medium: "bg-saffron-wash text-saffron-ink",
   low: "bg-muted text-muted-foreground",
 };
 

@@ -29,7 +29,7 @@ function BlockerRowView({
     <li className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          {resolved ? <Badge variant="secondary">Resolved</Badge> : <Badge variant="destructive">Open</Badge>}
+          {resolved ? <Badge variant="secondary">Resolved</Badge> : <Badge variant="outline" className="border-destructive text-destructive">Open</Badge>}
           <span className="text-xs text-muted-foreground">
             Raised by {blocker.raisedByName} &middot; {formatDateTime(blocker.raisedAt, timezone)}
           </span>
@@ -49,7 +49,7 @@ function BlockerRowView({
       <p className={resolved ? "whitespace-pre-wrap text-muted-foreground" : "whitespace-pre-wrap"}>{blocker.description}</p>
       {blocker.resolvedAt && (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <CheckCircle2Icon aria-hidden="true" className="size-3.5 text-emerald-600" />
+          <CheckCircle2Icon aria-hidden="true" className="size-3.5 text-success" />
           Resolved by {blocker.resolvedByName} &middot; {formatDateTime(blocker.resolvedAt, timezone)}
         </p>
       )}

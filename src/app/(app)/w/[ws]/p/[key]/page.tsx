@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { db } from "@/server/db";
 import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
@@ -65,7 +66,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ ws: st
               <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href={href} className={buttonVariants({ variant: "outline" })}>
+              <Link href={href} className={cn(buttonVariants({ variant: "outline" }))}>
                 {link}
                 <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
               </Link>

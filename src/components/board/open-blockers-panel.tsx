@@ -28,7 +28,7 @@ export function OpenBlockersPanel({
         <CardDescription>Every unresolved blocker in the project, whatever the date.</CardDescription>
         {blockers.length > 0 && (
           <CardAction>
-            <Badge variant="destructive">{blockers.length}</Badge>
+            <Badge variant="outline" className="border-destructive text-destructive">{blockers.length}</Badge>
           </CardAction>
         )}
       </CardHeader>

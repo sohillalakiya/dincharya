@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BoardBlockerList } from "@/components/board/board-blocker-list";
 import { BoardLeaveActions } from "@/components/board/leave-actions";
 import { Badge } from "@/components/ui/badge";
+import { TagBadge } from "@/components/work-items/work-item-badges";
 import { workItemLink } from "@/lib/links";
 import { cn } from "@/lib/utils";
 import type { BoardEntry, BoardMemberRow } from "@/server/board/day";
@@ -10,9 +11,9 @@ import type { BoardEntry, BoardMemberRow } from "@/server/board/day";
 type Tone = "good" | "warn" | "bad" | "neutral";
 
 const TONE_CLASS: Record<Tone, string> = {
-  good: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400",
-  warn: "bg-amber-500/10 text-amber-700 dark:text-amber-400",
-  bad: "bg-destructive/10 text-destructive",
+  good: "bg-success/10 text-success",
+  warn: "bg-saffron-wash text-saffron-ink",
+  bad: "border-destructive bg-transparent text-destructive",
   neutral: "bg-secondary text-secondary-foreground",
 };
 
@@ -67,12 +68,10 @@ function EntryItem({ entry, wsSlug, projectKey }: { entry: BoardEntry; wsSlug: s
           {capitalize(entry.priority)}
         </Badge>
         {entry.tags.map((t) => (
-          <Badge key={t.id} style={{ backgroundColor: t.color }} className="text-white">
-            {t.name}
-          </Badge>
+          <TagBadge key={t.id} name={t.name} color={t.color} />
         ))}
         {entry.overEstimate && (
-          <Badge variant="destructive">
+          <Badge variant="outline" className="border-destructive text-destructive">
             Over estimate ({entry.daysWorked}/{entry.estimateDays}d)
           </Badge>
         )}
@@ -150,7 +149,7 @@ export function MemberRow({
           <h3 className="flex items-center gap-1.5 text-sm font-medium">
             <OctagonAlertIcon aria-hidden="true" className="size-4 text-destructive" />
             Open blockers
-            <Badge variant="destructive">{member.openBlockers.length}</Badge>
+            <Badge variant="outline" className="border-destructive text-destructive">{member.openBlockers.length}</Badge>
           </h3>
           <BoardBlockerList blockers={member.openBlockers} wsSlug={wsSlug} projectKey={projectKey} timezone={timezone} resolvableIds={resolvableIds} />
         </div>

@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 import type { BoardCounts } from "@/server/board/day";
 
-// `alert` counts need a lead's attention when they are above zero, so they are tinted then.
+// `alert` counts need a lead's attention when they are above zero, so they are outlined in red ink then.
 const COUNT_LABELS: Array<{ key: keyof BoardCounts; label: string; alert?: boolean }> = [
   { key: "plansSubmitted", label: "Plans submitted" },
   { key: "noPlan", label: "No plan", alert: true },
@@ -23,7 +23,7 @@ export function BoardSummaryCounts({ counts }: { counts: BoardCounts }) {
             key={key}
             className={cn(
               "flex flex-col gap-1 rounded-xl bg-card px-3 py-2.5 ring-1 ring-foreground/10",
-              flagged && "bg-destructive/5 ring-destructive/20",
+              flagged && "ring-destructive/50",
             )}
           >
             <dt className="text-xs font-medium text-muted-foreground">{label}</dt>

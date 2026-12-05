@@ -25,7 +25,7 @@ export function OverEstimatePanel({
         <CardDescription>Work items that took more days than estimated, whatever the date.</CardDescription>
         {items.length > 0 && (
           <CardAction>
-            <Badge variant="destructive">{items.length}</Badge>
+            <Badge variant="outline" className="border-destructive text-destructive">{items.length}</Badge>
           </CardAction>
         )}
       </CardHeader>
