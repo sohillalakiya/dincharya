@@ -85,7 +85,9 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
     await miraPage.getByLabel("Password").fill(miraTempPassword);
     await miraPage.getByRole("button", { name: "Log in" }).click();
 
-    await expect(miraPage).toHaveURL(/\/change-password$/);
+    // Same cold-compile allowance as auth.spec.ts: the client lands on /today first, and the server's
+    // redirect to /change-password can take longer than the 5s default while `next dev` compiles.
+    await expect(miraPage).toHaveURL(/\/change-password$/, { timeout: 30_000 });
     // Reaching /change-password here is a client-side (RSC) redirect off a stale page load; reload
     // once so the Server Action reference the form posts to is freshly fetched from the dev server.
     await miraPage.reload();
@@ -120,7 +122,8 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
     await wendyPage.goto(`/w/${WEB_TEAM_SLUG}/settings/users`);
     const miraRow = wendyPage.locator("tr", { hasText: MIRA_EMAIL });
     await miraRow.getByRole("button", { name: "Remove from workspace" }).click();
-    await miraRow.getByRole("button", { name: "Confirm remove" }).click();
+    // The confirmation is a dialog outside the row, whose confirm button repeats the action's name.
+    await wendyPage.getByRole("alertdialog").getByRole("button", { name: "Remove from workspace" }).click();
     await expect(wendyPage.locator("tr", { hasText: MIRA_EMAIL })).toHaveCount(0);
   });
 

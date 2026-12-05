@@ -3,7 +3,7 @@
 import { TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { PageContainer } from "@/components/page-header";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 /** An unexpected error on an app page: say so plainly, and offer a retry or a way home. */
@@ -20,9 +20,9 @@ export default function AppError({ reset }: { error: Error & { digest?: string }
         </EmptyHeader>
         <EmptyContent className="flex-row justify-center gap-2">
           <Button onClick={reset}>Try again</Button>
-          <Button variant="outline" nativeButton={false} render={<Link href="/today" />}>
+          <Link href="/today" className={buttonVariants({ variant: "outline" })}>
             Go to Today
-          </Button>
+          </Link>
         </EmptyContent>
       </Empty>
     </PageContainer>

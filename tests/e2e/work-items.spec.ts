@@ -75,7 +75,9 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
     await expect(leoPage).toHaveURL(/\/today$/);
 
     await leoPage.goto(`${workItemsUrl}/3`);
-    const estimateSection = leoPage.locator("section").filter({ hasText: "Estimate" });
+    const estimateSection = leoPage
+      .locator("section")
+      .filter({ has: leoPage.getByRole("heading", { name: "Estimate", exact: true }) });
     await expect(estimateSection.locator("span", { hasText: "Over estimate" })).toBeVisible();
   });
 });

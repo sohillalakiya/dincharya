@@ -1,3 +1,4 @@
+import { PageContainer, PageHeader } from "@/components/page-header";
 import { TodaySections } from "@/components/today/today-sections";
 import { db } from "@/server/db";
 import { getTodayView } from "@/server/queries/today";
@@ -8,12 +9,16 @@ export const instant = false;
 
 export default async function TodayPage() {
   const actor = await requireActor();
-  const view = await getTodayView(db, actor, new Date());
+  const now = new Date();
+  const view = await getTodayView(db, actor, now);
 
   return (
-    <div className="p-6">
-      <h1 className="text-xl font-semibold">Today</h1>
-      <TodaySections view={view} />
-    </div>
+    <PageContainer>
+      <PageHeader
+        title="Today"
+        description="Pick what you will work on for each project in the morning, and send your end-of-day update before you finish."
+      />
+      <TodaySections view={view} now={now} />
+    </PageContainer>
   );
 }

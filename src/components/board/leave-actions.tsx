@@ -1,12 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/action-errors";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { formatDay } from "@/lib/format";
+import { useAction } from "@/lib/use-action";
 import { addLeaveAction, removeLeaveAction } from "@/server/actions/leave";
-
-const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
 
 /**
  * Record or remove leave for one member row on the board, shown to leads and WS admins (Task 8.3).
@@ -23,88 +25,76 @@ export function BoardLeaveActions({
   defaultDate: string;
   leaveId: string | null;
 }) {
-  const router = useRouter();
+  const { run, submitting, error, clearError } = useAction();
+  const id = useId();
   const [recording, setRecording] = useState(false);
   const [date, setDate] = useState(defaultDate);
   const [part, setPart] = useState<"full" | "am" | "pm">("full");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   async function handleRecord(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-    const result = await addLeaveAction({ userId, date, part });
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(errorMessage(result));
-      return;
-    }
-    setRecording(false);
-    router.refresh();
+    const result = await run(() => addLeaveAction({ userId, date, part }), { success: "Leave recorded" });
+    if (result.ok) setRecording(false);
   }
 
-  async function handleRemove() {
-    if (!leaveId) return;
-    setSubmitting(true);
-    setError(null);
-    const result = await removeLeaveAction({ leaveId });
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(errorMessage(result));
-      return;
-    }
-    router.refresh();
-  }
+  const errorAlert = error && (
+    <p role="alert" className="w-full text-sm text-destructive">
+      {error}
+    </p>
+  );
 
   if (leaveId) {
     return (
       <div className="flex flex-col gap-1">
-        <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={handleRemove}>
-          Remove leave
-        </Button>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        <ConfirmAction
+          label="Remove leave"
+          title="Remove this leave?"
+          description={`The leave recorded for ${formatDay(defaultDate)} is removed, and the member is expected to plan and report for that day again.`}
+          variant="outline"
+          onConfirm={() => run(() => removeLeaveAction({ leaveId }), { success: "Leave removed" })}
+        />
+        {errorAlert}
       </div>
     );
   }
 
   if (!recording) {
     return (
-      <Button type="button" size="sm" variant="outline" onClick={() => setRecording(true)}>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        onClick={() => {
+          clearError();
+          setRecording(true);
+        }}
+      >
         Record leave
       </Button>
     );
   }
 
   return (
-    <form onSubmit={handleRecord} className="flex flex-wrap items-end gap-2">
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="sr-only">Date</span>
-        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT_CLASS} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="sr-only">Part</span>
-        <select value={part} onChange={(e) => setPart(e.target.value as "full" | "am" | "pm")} className={INPUT_CLASS}>
-          <option value="full">Full day</option>
-          <option value="am">Morning</option>
-          <option value="pm">Afternoon</option>
-        </select>
-      </label>
-      <Button type="submit" size="sm" disabled={submitting}>
+    <form onSubmit={handleRecord} className="flex flex-wrap items-center gap-2">
+      <Label htmlFor={`${id}-date`} className="sr-only">
+        Date
+      </Label>
+      <Input id={`${id}-date`} type="date" required className="h-7 w-40" value={date} onChange={(e) => setDate(e.target.value)} />
+      <Label htmlFor={`${id}-part`} className="sr-only">
+        Part
+      </Label>
+      <NativeSelect id={`${id}-part`} size="sm" value={part} onChange={(e) => setPart(e.target.value as "full" | "am" | "pm")}>
+        <NativeSelectOption value="full">Full day</NativeSelectOption>
+        <NativeSelectOption value="am">Morning</NativeSelectOption>
+        <NativeSelectOption value="pm">Afternoon</NativeSelectOption>
+      </NativeSelect>
+      <Button type="submit" size="sm" loading={submitting}>
         Save
       </Button>
-      <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => setRecording(false)}>
+      <Button type="button" size="sm" variant="ghost" disabled={submitting} onClick={() => setRecording(false)}>
         Cancel
       </Button>
-      {error && (
-        <p role="alert" className="w-full text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {errorAlert}
     </form>
   );
 }

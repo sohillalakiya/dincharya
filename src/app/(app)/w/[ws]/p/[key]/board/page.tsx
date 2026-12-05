@@ -1,12 +1,15 @@
 import { eq } from "drizzle-orm";
+import { UsersIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoardHeader } from "@/components/board/board-header";
 import { BoardSummaryCounts } from "@/components/board/board-summary-counts";
-import { BoardTabs } from "@/components/board/board-tabs";
 import { DayFilters } from "@/components/board/day-filters";
 import { MemberRow } from "@/components/board/member-row";
 import { OpenBlockersPanel } from "@/components/board/open-blockers-panel";
 import { OverEstimatePanel } from "@/components/board/over-estimate-panel";
+import { PageContainer } from "@/components/page-header";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { formatDay } from "@/lib/format";
 import { getBoardDay } from "@/server/board/day";
 import { getBoardSummary, type SummaryRow } from "@/server/board/summary";
 import { db } from "@/server/db";
@@ -90,45 +93,55 @@ export default async function BoardPage({
   const canManageLeave =
     actor.isSuperAdmin || actor.workspaceRoles[project.workspaceId] === "admin" || actor.projectRoles[project.id] === "lead";
 
+  const description =
+    tab === "summary" ? "How each member kept up over the last 30 days." : board ? `Plans, EODs and blockers for ${formatDay(board.date)}` : undefined;
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-3 p-6 pb-0">
-        <BoardHeader project={project} />
-        <BoardTabs />
-      </div>
+    <PageContainer>
+      <BoardHeader project={project} description={description} />
 
-      <div className="flex flex-col gap-6 p-6 pt-0">
-        {tab === "summary" ? (
-          wsClock && <BoardSummary rows={summaryRows} ws={wsClock} now={now} wsSlug={ws} projectKey={key} />
-        ) : !board ? (
-          <p className="text-sm text-muted-foreground">Nothing to show.</p>
-        ) : (
-          <>
-            <DayFilters date={board.date} members={members} tags={tags} />
-            <BoardSummaryCounts counts={board.counts} />
+      {tab === "summary" ? (
+        wsClock && <BoardSummary rows={summaryRows} ws={wsClock} now={now} wsSlug={ws} projectKey={key} />
+      ) : !board ? (
+        <p className="text-sm text-muted-foreground">Nothing to show.</p>
+      ) : (
+        <>
+          <DayFilters date={board.date} members={members} tags={tags} />
+          <BoardSummaryCounts counts={board.counts} />
 
-            <div className="flex flex-col gap-4">
-              {board.members.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No members to show for this date.</p>
-              ) : (
-                board.members.map((member) => (
-                  <MemberRow
-                    key={member.userId}
-                    member={member}
-                    wsSlug={ws}
-                    projectKey={key}
-                    date={board.date}
-                    canManageLeave={canManageLeave}
-                  />
-                ))
-              )}
-            </div>
+          <section aria-labelledby="board-members" className="flex flex-col gap-3">
+            <h2 id="board-members" className="text-base font-semibold">
+              Team
+            </h2>
+            {board.members.length === 0 ? (
+              <Empty className="border bg-card">
+                <EmptyHeader>
+                  <EmptyMedia variant="icon">
+                    <UsersIcon />
+                  </EmptyMedia>
+                  <EmptyTitle className="font-normal text-muted-foreground">No members to show for this date.</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              board.members.map((member) => (
+                <MemberRow
+                  key={member.userId}
+                  member={member}
+                  wsSlug={ws}
+                  projectKey={key}
+                  date={board.date}
+                  canManageLeave={canManageLeave}
+                />
+              ))
+            )}
+          </section>
 
+          <div className="grid gap-6 lg:grid-cols-2">
             <OverEstimatePanel items={board.overEstimate} wsSlug={ws} projectKey={key} />
             <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} />
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+        </>
+      )}
+    </PageContainer>
   );
 }

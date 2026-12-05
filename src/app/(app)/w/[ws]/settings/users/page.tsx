@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { listWorkspaceMembers } from "@/server/queries/workspace-members";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
@@ -23,20 +24,50 @@ export default async function UsersPage({ params }: { params: Promise<{ ws: stri
     throw error;
   }
 
+  const activeCount = members.filter((m) => m.status === "active").length;
+
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">Users</h1>
+    <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Users</h2>
+          </CardTitle>
+          <CardDescription>
+            {members.length} {members.length === 1 ? "person" : "people"} in this workspace, {activeCount} active.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MembersTable workspaceId={workspace.id} members={members} />
+        </CardContent>
+      </Card>
 
-      <MembersTable workspaceId={workspace.id} members={members} />
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Create user</h2>
-          <CreateUserForm workspaceId={workspace.id} />
+      <div className="grid items-start gap-6 md:grid-cols-2">
+        <section>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Create user</h2>
+              </CardTitle>
+              <CardDescription>A new account with a temporary password, added to this workspace.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CreateUserForm workspaceId={workspace.id} />
+            </CardContent>
+          </Card>
         </section>
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">Add existing user</h2>
-          <AddExistingUserForm workspaceId={workspace.id} />
+        <section>
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Add existing user</h2>
+              </CardTitle>
+              <CardDescription>Someone who already has an account, for example from another workspace.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <AddExistingUserForm workspaceId={workspace.id} />
+            </CardContent>
+          </Card>
         </section>
       </div>
     </div>

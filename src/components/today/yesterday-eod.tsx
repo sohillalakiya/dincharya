@@ -1,23 +1,30 @@
 "use client";
 
 import { EodForm } from "@/components/today/eod-form";
+import { Badge } from "@/components/ui/badge";
+import { formatDay } from "@/lib/format";
 import type { YesterdayView } from "@/server/queries/today";
 
 /**
- * "Yesterday's EOD" section (Task 6.3, R7): rendered alongside each project's `ItemPicker` on
- * `/today` while `project.yesterday` is non-null (i.e. before today's own plan-due — see
- * `getTodayView`). A thin wrapper around `EodForm` (same component Task 6.1 built for today's own
- * EOD, just pointed at yesterday's `dayPlanId`/entries), not a reimplementation of the form.
+ * "Yesterday's EOD" section (Task 6.3, R7): rendered at the top of each project's card on `/today`
+ * while `project.yesterday` is non-null (i.e. before today's own plan-due — see `getTodayView`). A
+ * thin wrapper around `EodForm` (the same form as today's own EOD, pointed at yesterday's
+ * `dayPlanId`/entries), not a reimplementation of it.
  */
 export function YesterdayEod({ yesterday }: { yesterday: YesterdayView }) {
   return (
-    <section className="mt-2 flex flex-col gap-1.5 rounded border border-dashed border-border p-3">
-      <div className="flex items-center justify-between">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          Yesterday&apos;s EOD ({yesterday.date})
-        </h3>
-        {yesterday.eodPending && (
-          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">pending</span>
+    <section className="flex flex-col gap-3 rounded-lg border border-dashed bg-muted/30 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <h4 className="text-sm font-semibold">Yesterday&apos;s EOD</h4>
+          <p className="text-xs text-muted-foreground">
+            {formatDay(yesterday.date)} &middot; You can still send or edit it until today&apos;s plan is due.
+          </p>
+        </div>
+        {yesterday.eodPending ? (
+          <Badge variant="destructive">EOD pending</Badge>
+        ) : (
+          <Badge variant="secondary">EOD sent</Badge>
         )}
       </div>
       <EodForm

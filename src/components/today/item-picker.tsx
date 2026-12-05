@@ -1,11 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Button } from "@/components/ui/button";
-import { EodForm } from "@/components/today/eod-form";
+import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
+import { useId, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
-import { errorMessage } from "@/lib/action-errors";
+import { EodForm } from "@/components/today/eod-form";
+import { NewItemDialog } from "@/components/today/new-item-dialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+import { useAction } from "@/lib/use-action";
 import {
   addEntryAction,
   markNoWorkAction,
@@ -19,28 +23,6 @@ import {
 } from "@/server/actions/day-plans";
 import type { PlannableItemSummary } from "@/server/queries/plannable";
 import type { DayPlanSummary, EntryView, WorkItemSummary } from "@/server/queries/today";
-import type { ActionResult } from "@/server/result";
-
-const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
-
-/** Same pattern as `work-items-list.tsx`/`work-item-detail.tsx`: runs an action with a submitting flag, refreshes the page on success, keeps the error message on failure. */
-function useActionRunner() {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-    setSubmitting(true);
-    setError(null);
-    const result = await action();
-    setSubmitting(false);
-    if (result.ok) router.refresh();
-    else setError(errorMessage(result));
-    return result;
-  }
-
-  return { run, submitting, error };
-}
 
 function ErrorAlert({ error }: { error: string | null }) {
   if (!error) return null;
@@ -51,15 +33,20 @@ function ErrorAlert({ error }: { error: string | null }) {
   );
 }
 
-function OverEstimateBadge({ overEstimate }: { overEstimate: boolean }) {
-  if (!overEstimate) return null;
-  return <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Over estimate</span>;
+/** A sub-section heading inside a project card, with optional actions on the right. */
+function SectionHeading({ title, hint, actions }: { title: string; hint?: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-2">
+      <div className="flex flex-col gap-0.5">
+        <h4 className="text-sm font-semibold">{title}</h4>
+        {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
+      </div>
+      {actions}
+    </div>
+  );
 }
 
-function BlockedBadge({ blocked }: { blocked: boolean }) {
-  if (!blocked) return null;
-  return <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs text-destructive">Blocked</span>;
-}
+const ADDED = "Added to today's plan";
 
 /**
  * One suggestion row: keep (`addEntryAction`) and drop. Drop is purely a client-side dismissal of
@@ -70,24 +57,28 @@ function BlockedBadge({ blocked }: { blocked: boolean }) {
  * leaving a browser tab and coming back the next day).
  */
 function SuggestionRow({ item, projectId, onDropped }: { item: WorkItemSummary; projectId: string; onDropped: () => void }) {
-  const { run, submitting, error } = useActionRunner();
+  const { run, submitting, error } = useAction();
 
   return (
-    <li className="flex flex-col gap-1 rounded border border-border p-2">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm">
-          {item.title} <span className="text-xs text-muted-foreground">({item.type})</span>
+    <li className="flex flex-col gap-1 rounded-lg border bg-card px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="flex min-w-0 items-center gap-2 text-sm">
+          <span className="font-mono text-xs text-muted-foreground">#{item.number}</span>
+          <span className="min-w-0">{item.title}</span>
+          <Badge variant="outline" className="capitalize">
+            {item.type}
+          </Badge>
         </span>
         <div className="flex gap-1.5">
           <Button
             type="button"
             size="sm"
-            disabled={submitting}
-            onClick={() => run(() => addEntryAction({ projectId, workItemId: item.id }))}
+            loading={submitting}
+            onClick={() => run(() => addEntryAction({ projectId, workItemId: item.id }), { success: ADDED })}
           >
             Keep
           </Button>
-          <Button type="button" variant="outline" size="sm" disabled={submitting} onClick={onDropped}>
+          <Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={onDropped}>
             Drop
           </Button>
         </div>
@@ -107,19 +98,23 @@ function SearchResultRow({
   projectId: string;
   onAdded: (id: string) => void;
 }) {
-  const { run, submitting, error } = useActionRunner();
+  const { run, submitting, error } = useAction();
 
   return (
-    <li className="flex flex-col gap-1 rounded border border-border p-2">
+    <li className="flex flex-col gap-1 rounded-lg border bg-card px-3 py-2">
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col gap-1">
+        <div className="flex min-w-0 flex-col gap-1.5">
           <span className="text-sm">
             <span className="font-mono text-xs text-muted-foreground">#{item.number}</span> {item.title}
           </span>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{item.type}</span>
-            <span>{item.priority}</span>
-            <span>
+            <Badge variant="outline" className="capitalize">
+              {item.type}
+            </Badge>
+            <Badge variant="outline" className="capitalize">
+              {item.priority}
+            </Badge>
+            <span className="tabular-nums">
               {item.daysWorked}/{item.estimateDays} days
             </span>
             {item.tags.map((t) => (
@@ -127,15 +122,15 @@ function SearchResultRow({
                 {t.name}
               </span>
             ))}
-            <OverEstimateBadge overEstimate={item.overEstimate} />
+            {item.overEstimate && <Badge variant="destructive">Over estimate</Badge>}
           </div>
         </div>
         <Button
           type="button"
           size="sm"
-          disabled={submitting}
+          loading={submitting}
           onClick={async () => {
-            const result = await run(() => addEntryAction({ projectId, workItemId: item.id }));
+            const result = await run(() => addEntryAction({ projectId, workItemId: item.id }), { success: ADDED });
             if (result.ok) onAdded(item.id);
           }}
         >
@@ -151,46 +146,50 @@ function SearchResultRow({
  * Search box over `searchPlannableItems`, called through `searchPlannableItemsAction` rather than
  * directly: no existing client component calls a read query function straight from the client (only
  * `defineAction`-wrapped mutations), so this keeps that one calling convention instead of adding a
- * second one just for this read. Deliberately does not reuse `useActionRunner`: that helper calls
- * `router.refresh()` on success, which is right for a mutation but wrong for a search (it would
- * re-fetch and re-render the whole page on every query).
+ * second one just for this read. `refresh: false`: a search must not re-fetch and re-render the
+ * whole page on every query, and it needs no success toast either.
  */
 function SearchBox({ projectId, date }: { projectId: string; date: string }) {
+  const { run, submitting, error } = useAction();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlannableItemSummary[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [searchedFor, setSearchedFor] = useState<string | null>(null);
 
   async function search() {
-    setSearching(true);
-    setError(null);
-    const result = await searchPlannableItemsAction({ projectId, q: query, date });
-    setSearching(false);
-    if (result.ok) setResults(result.data);
-    else setError(errorMessage(result));
+    const q = query.trim();
+    const result = await run(() => searchPlannableItemsAction({ projectId, q: query, date }), { refresh: false });
+    if (result.ok) {
+      setResults(result.data);
+      setSearchedFor(q);
+    }
   }
 
   return (
     <form
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
       onSubmit={(e) => {
         e.preventDefault();
         void search();
       }}
     >
       <div className="flex gap-2">
-        <input
-          className={`${INPUT_CLASS} flex-1`}
-          placeholder="Search by number, title or tag"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <Button type="submit" disabled={searching || query.trim().length === 0}>
+        <div className="relative flex-1">
+          <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            type="search"
+            aria-label="Search work items"
+            className="pl-8"
+            placeholder="Search by number, title or tag"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <Button type="submit" variant="secondary" loading={submitting} disabled={query.trim().length === 0}>
           Search
         </Button>
       </div>
       <ErrorAlert error={error} />
-      {results.length > 0 && (
+      {results.length > 0 ? (
         <ul className="flex flex-col gap-1.5">
           {results.map((item) => (
             <SearchResultRow
@@ -201,12 +200,18 @@ function SearchBox({ projectId, date }: { projectId: string; date: string }) {
             />
           ))}
         </ul>
+      ) : (
+        searchedFor !== null && (
+          <p className="text-sm text-muted-foreground">
+            No work items you can plan match &ldquo;{searchedFor}&rdquo;.
+          </p>
+        )
       )}
     </form>
   );
 }
 
-/** One today's-entries row: title, today-note (editable), a done toggle, remove, and up/down reordering. */
+/** One today's-entries row: a done toggle, title, today-note (saved when it loses focus), remove, up/down reordering and "Raise blocker". */
 function EntryRow({
   entry,
   closed,
@@ -220,78 +225,96 @@ function EntryRow({
   onMoveUp?: () => void;
   onMoveDown?: () => void;
 }) {
-  const { run, submitting, error } = useActionRunner();
+  const id = useId();
+  // Separate runners, so saving a note doesn't spin the Remove button (and vice versa).
+  const edit = useAction();
+  const remove = useAction();
   const [note, setNote] = useState(entry.todayNote ?? "");
+  const done = entry.status === "done";
+
+  function saveNote() {
+    const next = note.trim().length > 0 ? note : null;
+    if (next !== entry.todayNote) edit.run(() => setTodayNoteAction({ entryId: entry.id, todayNote: next }), { success: "Note saved" });
+  }
 
   return (
-    <li className="flex flex-col gap-1.5 rounded border border-border p-2">
-      <div className="flex items-start justify-between gap-2">
-        <label className="flex items-center gap-2 text-sm">
+    <li className="flex flex-col gap-2.5 rounded-lg border bg-card p-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-center gap-2.5 pt-1">
           <input
             type="checkbox"
-            checked={entry.status === "done"}
-            disabled={closed || submitting}
-            onChange={(e) => run(() => setEntryDoneAction({ entryId: entry.id, done: e.target.checked }))}
+            className="size-4 shrink-0 accent-primary"
+            aria-label={`Done: ${entry.title}`}
+            checked={done}
+            disabled={closed || edit.submitting}
+            onChange={(e) =>
+              edit.run(() => setEntryDoneAction({ entryId: entry.id, done: e.target.checked }), {
+                success: e.target.checked ? "Marked done" : "No longer marked done",
+              })
+            }
           />
-          {entry.title}
-          <BlockedBadge blocked={entry.blocked} />
-        </label>
+          <span className={cn("min-w-0 text-sm font-medium", done && "text-muted-foreground line-through")}>{entry.title}</span>
+          {entry.blocked && <Badge variant="destructive">Blocked</Badge>}
+        </div>
         <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-xs"
-            aria-label="Move up"
-            disabled={closed || reorderBusy || !onMoveUp}
-            onClick={onMoveUp}
-          >
-            ↑
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon-xs"
-            aria-label="Move down"
-            disabled={closed || reorderBusy || !onMoveDown}
-            onClick={onMoveDown}
-          >
-            ↓
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            size="sm"
-            disabled={closed || submitting}
-            onClick={() => run(() => removeEntryAction({ entryId: entry.id }))}
-          >
-            Remove
-          </Button>
+          {!closed && (
+            <>
+              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={reorderBusy || !onMoveUp} onClick={onMoveUp}>
+                <ArrowUpIcon />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Move down"
+                disabled={reorderBusy || !onMoveDown}
+                onClick={onMoveDown}
+              >
+                <ArrowDownIcon />
+              </Button>
+            </>
+          )}
+          <RaiseBlockerDialog workItemId={entry.workItemId} itemTitle={entry.title} triggerVariant="ghost" />
+          {!closed && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+              loading={remove.submitting}
+              onClick={() => remove.run(() => removeEntryAction({ entryId: entry.id }), { success: "Removed from today's plan" })}
+            >
+              Remove
+            </Button>
+          )}
         </div>
       </div>
-      <label className="flex flex-col gap-1 text-xs text-muted-foreground">
-        Today&apos;s note
-        <input
-          className={INPUT_CLASS}
+      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+        <label htmlFor={`${id}-note`} className="shrink-0 text-xs text-muted-foreground">
+          Today&apos;s note
+        </label>
+        <Input
+          id={`${id}-note`}
+          className="h-7"
+          placeholder={closed ? undefined : "What you plan to get done (optional)"}
           value={note}
           disabled={closed}
           onChange={(e) => setNote(e.target.value)}
-          onBlur={() => {
-            const next = note.trim().length > 0 ? note : null;
-            if (next !== entry.todayNote) run(() => setTodayNoteAction({ entryId: entry.id, todayNote: next }));
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
           }}
+          onBlur={saveNote}
         />
-      </label>
-      <RaiseBlockerDialog workItemId={entry.workItemId} />
-      <ErrorAlert error={error} />
+      </div>
+      <ErrorAlert error={edit.error ?? remove.error} />
     </li>
   );
 }
 
 /**
  * Today's entries, in `position` order. Reordering (screens.md says "drag to reorder") is done with
- * up/down buttons instead: this project has no drag-and-drop library yet, and pulling one in is out
- * of scope for this task, so plain buttons calling the same `reorderEntriesAction` are the simplest
- * substitute that doesn't block on it.
+ * up/down buttons instead: this project has no drag-and-drop library, so plain buttons calling the
+ * same `reorderEntriesAction` are the simplest substitute.
  */
 function EntriesList({
   entries,
@@ -302,7 +325,7 @@ function EntriesList({
   dayPlanId: string | null;
   closed: boolean;
 }) {
-  const { run, submitting, error } = useActionRunner();
+  const { run, submitting, error } = useAction();
 
   function move(index: number, direction: -1 | 1) {
     if (!dayPlanId) return;
@@ -310,11 +333,15 @@ function EntriesList({
     if (target < 0 || target >= entries.length) return;
     const entryIds = entries.map((e) => e.id);
     [entryIds[index], entryIds[target]] = [entryIds[target], entryIds[index]];
-    run(() => reorderEntriesAction({ dayPlanId, entryIds }));
+    run(() => reorderEntriesAction({ dayPlanId, entryIds }), { success: "Order saved" });
   }
 
   if (entries.length === 0) {
-    return <p className="text-sm text-muted-foreground">No plan entries yet.</p>;
+    return (
+      <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+        No entries yet. Keep a suggestion, search for a work item, or create a new one.
+      </p>
+    );
   }
 
   return (
@@ -337,11 +364,13 @@ function EntriesList({
 }
 
 /**
- * The interactive "Morning plan (per project)" panel (screens.md), scoped to this task: suggestions
- * (keep/drop), the "Pick work item" search, today's entries (note/done/remove/reorder, plus a
- * "blocked" badge and "Raise blocker" action per entry, Task 6.4), "No work on this project today",
- * and "Submit plan". The "+ New work item" button (Task 5.5) is rendered as a sibling by
- * `today-sections.tsx` instead, rather than reworking this component's own internals.
+ * The interactive "Morning plan (per project)" panel (screens.md): suggestions (keep/drop), the
+ * "Pick work item" search with "+ New work item", today's entries (note/done/remove/reorder, plus a
+ * "blocked" badge and "Raise blocker" per entry), the EOD form once the plan is submitted, "No work
+ * on this project today", and "Submit plan".
+ *
+ * Each sub-section is its own sibling `<section>` with its own heading (never nested), so the E2E
+ * specs can scope to "the section whose heading is Today's entries" without catching the others.
  */
 export function ItemPicker({
   projectId,
@@ -356,23 +385,26 @@ export function ItemPicker({
   entries: EntryView[];
   suggestions: WorkItemSummary[];
 }) {
-  const { run: runNoWork, submitting: noWorkSubmitting, error: noWorkError } = useActionRunner();
-  const { run: runSubmit, submitting: submitSubmitting, error: submitError } = useActionRunner();
+  const noWorkAction = useAction();
+  const submitAction = useAction();
   const [droppedIds, setDroppedIds] = useState<Set<string>>(new Set());
 
   const noWork = dayPlan?.noWork ?? false;
+  const planSubmitted = !!dayPlan?.planSubmittedAt;
   // A day closed by a real EOD submission blocks further plan edits (functionality.md "Edit
   // windows"). "No work" also sets `eod_submitted_at`, but that's not this kind of close — the
   // member must still be able to reach the checkbox below to undo it, so `noWork` days aren't
   // treated as closed here.
   const closed = !!dayPlan?.eodSubmittedAt && !noWork;
   const visibleSuggestions = suggestions.filter((s) => !droppedIds.has(s.id));
+  // `markNoWork` refuses a plan that already has entries, so say so up front instead of failing.
+  const noWorkBlocked = !noWork && (entries.length > 0 || closed);
 
   return (
-    <div className="mt-2 flex flex-col gap-4">
-      {!noWork && visibleSuggestions.length > 0 && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Suggestions</h3>
+    <div className="flex flex-col gap-6">
+      {!noWork && !closed && visibleSuggestions.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <SectionHeading title="Suggestions" hint="Still in progress from your earlier days." />
           <ul className="flex flex-col gap-1.5">
             {visibleSuggestions.map((item) => (
               <SuggestionRow
@@ -386,64 +418,79 @@ export function ItemPicker({
         </section>
       )}
 
-      {!noWork && (
-        <section className="flex flex-col gap-1.5">
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Pick work item</h3>
+      {!noWork && !closed && (
+        <section className="flex flex-col gap-2">
+          <SectionHeading title="Pick work item" actions={<NewItemDialog projectId={projectId} />} />
           <SearchBox projectId={projectId} date={date} />
         </section>
       )}
 
-      <section className="flex flex-col gap-1.5">
-        <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Today&apos;s entries</h3>
+      <section className="flex flex-col gap-2">
+        <SectionHeading
+          title="Today's entries"
+          hint={closed ? "Closed: your EOD is in, so the plan can no longer change." : undefined}
+          actions={
+            !noWork && entries.length > 0 ? (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {entries.filter((e) => e.status === "done").length}/{entries.length} done
+              </span>
+            ) : undefined
+          }
+        />
         {noWork ? (
-          <p className="text-sm text-muted-foreground">No work on this project today.</p>
+          <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+            No work on this project today.
+          </p>
         ) : (
           <EntriesList entries={entries} dayPlanId={dayPlan?.id ?? null} closed={closed} />
         )}
       </section>
 
-      {dayPlan?.planSubmittedAt && !noWork && (
-        <section className="flex flex-col gap-1.5 border-t border-border pt-3">
-          <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">End of day</h3>
+      {dayPlan && planSubmitted && !noWork && (
+        <section className="flex flex-col gap-2 border-t pt-5">
+          <SectionHeading title="End of day" hint="How did each entry go? A note is required for Partial and Not done." />
           <EodForm dayPlanId={dayPlan.id} eodSubmittedAt={dayPlan.eodSubmittedAt} entries={entries} />
         </section>
       )}
 
-      <section className="flex flex-col gap-2 border-t border-border pt-3">
-        <label className="flex items-center gap-1.5 text-sm">
-          <input
-            type="checkbox"
-            checked={noWork}
-            disabled={noWorkSubmitting}
-            onChange={(e) =>
-              runNoWork(() => (e.target.checked ? markNoWorkAction({ projectId }) : undoNoWorkAction({ projectId })))
-            }
-          />
-          No work on this project today
-        </label>
-        <ErrorAlert error={noWorkError} />
-
-        {!noWork && (
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              disabled={closed || submitSubmitting}
-              onClick={() => runSubmit(() => submitPlanAction({ projectId }))}
-            >
-              Submit plan
-            </Button>
-            {dayPlan?.planSubmittedAt && (
-              <span className="text-xs text-muted-foreground">
-                Submitted
-                {dayPlan.latePlan && (
-                  <span className="ml-1.5 rounded-full bg-destructive/10 px-2 py-0.5 text-destructive">late</span>
-                )}
-              </span>
+      <div className="flex flex-col gap-2 border-t pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <label className={cn("flex w-fit items-center gap-2 text-sm", noWorkBlocked && "text-muted-foreground")}>
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={noWork}
+                disabled={noWorkAction.submitting || noWorkBlocked}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  noWorkAction.run(
+                    () => (checked ? markNoWorkAction({ projectId }) : undoNoWorkAction({ projectId })),
+                    { success: checked ? "Marked as no work today" : "No work today undone" },
+                  );
+                }}
+              />
+              No work on this project today
+            </label>
+            {noWorkBlocked && !closed && (
+              <p className="text-xs text-muted-foreground">Remove today&apos;s entries first to mark no work.</p>
             )}
           </div>
-        )}
-        <ErrorAlert error={submitError} />
-      </section>
+
+          {/* Hidden once submitted: entry changes save as they are made, and submitting again after
+              plan-due would mark an on-time plan late. */}
+          {!noWork && !planSubmitted && (
+            <Button type="button" loading={submitAction.submitting} onClick={() => submitAction.run(() => submitPlanAction({ projectId }), { success: "Plan submitted" })}>
+              Submit plan
+            </Button>
+          )}
+          {!noWork && planSubmitted && !closed && (
+            <p className="text-xs text-muted-foreground">Changes to your entries save as you make them.</p>
+          )}
+        </div>
+        <ErrorAlert error={noWorkAction.error} />
+        <ErrorAlert error={submitAction.error} />
+      </div>
     </div>
   );
 }

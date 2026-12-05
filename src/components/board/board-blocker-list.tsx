@@ -38,11 +38,17 @@ export function BoardBlockerList({
 }) {
   if (blockers.length === 0) return <p className="text-sm text-muted-foreground">No open blockers.</p>;
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-3">
       {blockers.map((blocker) => (
-        <li key={blocker.id} className="flex flex-col gap-1">
-          <Link href={workItemLink(wsSlug, projectKey, blocker.workItemNumber)} className="text-sm font-medium hover:underline">
-            {projectKey}-{blocker.workItemNumber} {blocker.workItemTitle}
+        <li key={blocker.id} className="flex flex-col gap-1.5">
+          <Link
+            href={workItemLink(wsSlug, projectKey, blocker.workItemNumber)}
+            className="w-fit text-sm font-medium hover:underline"
+          >
+            <span className="font-mono text-xs text-muted-foreground">
+              {projectKey}-{blocker.workItemNumber}
+            </span>{" "}
+            {blocker.workItemTitle}
           </Link>
           <BlockerList blockers={[toBlockerRow(blocker)]} />
         </li>

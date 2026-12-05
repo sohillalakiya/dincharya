@@ -2,7 +2,9 @@
 
 import {
   Bell as BellIcon,
+  BellOff,
   CalendarClock,
+  CheckCheck,
   CalendarX,
   ChevronDown,
   ChevronRight,
@@ -13,8 +15,14 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { EodDigestPayload } from "@/lib/notifications";
+import { useAction } from "@/lib/use-action";
+import { cn } from "@/lib/utils";
 import { markAllReadAction, markReadAction } from "@/server/actions/notifications";
 import type { NotificationList, NotificationView } from "@/server/queries/notifications";
 import { DigestSections } from "./digest-sections";
@@ -96,37 +104,27 @@ async function fetchNotifications(): Promise<NotificationList | null> {
   }
 }
 
+/**
+ * The header's bell: a Base UI popover, so it closes on an outside click and on Escape and returns
+ * focus to the bell. The panel keeps `role="dialog"` named "Notifications" (Base UI gives the role;
+ * the name is set here) for the specs and screen readers.
+ */
 export function NotificationBell() {
   const router = useRouter();
   const { data, setData, refresh } = useNotifications();
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const { run, submitting } = useAction();
 
-  useEffect(() => {
-    if (!open) return;
-    function onPointerDown(e: PointerEvent) {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setOpen(false);
-    }
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
-
-  /** Marks one notification read locally at once, then on the server. */
+  /** Marks one notification read locally at once, then on the server; resyncs from the server if that fails. */
   async function markOneRead(item: NotificationView) {
     if (item.read) return;
     setData((d) => ({
       unreadCount: Math.max(0, d.unreadCount - 1),
       items: d.items.map((i) => (i.id === item.id ? { ...i, read: true } : i)),
     }));
-    await markReadAction({ ids: [item.id] });
+    const result = await markReadAction({ ids: [item.id] });
+    if (!result.ok) await refresh();
   }
 
   async function openItem(item: NotificationView) {
@@ -136,8 +134,10 @@ export function NotificationBell() {
   }
 
   async function handleMarkAllRead() {
+    // No page refresh: only the bell's own list changes, and it reloads itself below.
+    const result = await run(() => markAllReadAction({}), { success: "All notifications marked as read", refresh: false });
+    if (!result.ok) return;
     setData((d) => ({ unreadCount: 0, items: d.items.map((i) => ({ ...i, read: true })) }));
-    await markAllReadAction({});
     await refresh();
   }
 
@@ -145,46 +145,59 @@ export function NotificationBell() {
   const label = unreadCount > 0 ? `Notifications (${unreadCount} unread)` : "Notifications";
 
   return (
-    <div ref={rootRef} className="relative">
-      <button
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        aria-haspopup="true"
-        onClick={() => setOpen((o) => !o)}
-        className="relative rounded p-1.5 hover:bg-muted"
-      >
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label={label} className="relative" />}>
         <BellIcon className="size-5" aria-hidden />
         {unreadCount > 0 && (
           <span
             data-testid="bell-count"
-            className="absolute -right-1 -top-1 min-w-5 rounded-full bg-destructive px-1 text-center text-xs font-semibold leading-5 text-white"
+            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[0.65rem] leading-none font-semibold text-white ring-2 ring-background"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
-      </button>
+      </PopoverTrigger>
 
-      {open && (
-        <div
-          role="dialog"
-          aria-label="Notifications"
-          className="absolute right-0 z-20 mt-1 w-96 max-w-[calc(100vw-2rem)] rounded-md border bg-background shadow-md"
-        >
-          <div className="flex items-center justify-between border-b px-3 py-2">
-            <h3 className="text-sm font-semibold">Notifications</h3>
-            <button
-              type="button"
-              onClick={handleMarkAllRead}
-              disabled={unreadCount === 0}
-              className="rounded px-2 py-0.5 text-xs hover:bg-muted disabled:opacity-50"
-            >
-              Mark all read
-            </button>
+      <PopoverContent
+        aria-label="Notifications"
+        align="end"
+        sideOffset={8}
+        className="w-96 max-w-[calc(100vw-2rem)] gap-0 overflow-hidden rounded-xl p-0 shadow-lg"
+      >
+        <div className="flex items-center justify-between gap-2 border-b px-4 py-3">
+          <div className="flex items-center gap-2">
+            <h2 className="text-sm font-semibold">Notifications</h2>
+            {unreadCount > 0 && (
+              <Badge variant="secondary" className="tabular-nums">
+                {unreadCount} new
+              </Badge>
+            )}
           </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={handleMarkAllRead}
+            disabled={unreadCount === 0}
+            loading={submitting}
+          >
+            {!submitting && <CheckCheck aria-hidden />}
+            Mark all read
+          </Button>
+        </div>
 
-          <ul className="max-h-[28rem] overflow-auto">
-            {items.length === 0 && <li className="px-3 py-4 text-sm text-muted-foreground">No notifications yet.</li>}
+        {items.length === 0 ? (
+          <Empty className="py-10">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <BellOff />
+              </EmptyMedia>
+              <EmptyTitle>You&apos;re all caught up</EmptyTitle>
+              <EmptyDescription>No notifications yet.</EmptyDescription>
+            </EmptyHeader>
+          </Empty>
+        ) : (
+          <ul className="max-h-[min(28rem,calc(100vh-8rem))] overflow-y-auto overscroll-contain">
             {items.map((item) => {
               const Icon = ICONS[item.type] ?? BellIcon;
               const isDigest = item.type === "eod_digest";
@@ -195,24 +208,40 @@ export function NotificationBell() {
                   data-testid="notification-item"
                   data-type={item.type}
                   data-read={item.read}
-                  className={`border-b px-3 py-2 last:border-b-0 ${item.read ? "" : "bg-muted/50"}`}
+                  className={cn("border-b px-3 py-2.5 transition-colors last:border-b-0", !item.read && "bg-primary/[0.04]")}
                 >
-                  <div className="flex items-start gap-2">
-                    <Icon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <button type="button" onClick={() => openItem(item)} className="flex-1 text-left">
-                      <span className={`block text-sm ${item.read ? "" : "font-medium"}`}>{item.summary}</span>
+                  <div className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg",
+                        item.read ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary",
+                      )}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => openItem(item)}
+                      className="-mx-1 min-w-0 flex-1 rounded-md px-1 text-left outline-none hover:bg-muted/60 focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <span className={cn("block text-sm", item.read ? "text-muted-foreground" : "font-medium text-foreground")}>
+                        {item.summary}
+                      </span>
                       <span className="block text-xs text-muted-foreground">{formatTime(item.createdAt)}</span>
                     </button>
+                    {!item.read && <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}
                     {isDigest && (
-                      <button
+                      <Button
                         type="button"
+                        variant="ghost"
+                        size="icon-xs"
                         aria-expanded={isExpanded}
                         aria-label={isExpanded ? "Hide digest" : "Show digest"}
                         onClick={() => setExpanded(isExpanded ? null : item.id)}
-                        className="rounded p-0.5 hover:bg-muted"
                       >
-                        {isExpanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-                      </button>
+                        {isExpanded ? <ChevronDown /> : <ChevronRight />}
+                      </Button>
                     )}
                   </div>
                   {isDigest && isExpanded && (
@@ -228,8 +257,8 @@ export function NotificationBell() {
               );
             })}
           </ul>
-        </div>
-      )}
-    </div>
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }

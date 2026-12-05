@@ -1,8 +1,20 @@
-/** Project name and key for the board's header, same shape as every other project page's `<h1>`. */
-export function BoardHeader({ project }: { project: { name: string; key: string } }) {
+import { BoardTabs } from "@/components/board/board-tabs";
+import { PageHeader } from "@/components/page-header";
+
+/**
+ * The board's `<h1>` (project name and key, same shape as every other project page's) with a line
+ * of context for the open tab, and the Day/Summary tabs on the right.
+ */
+export function BoardHeader({ project, description }: { project: { name: string; key: string }; description?: React.ReactNode }) {
   return (
-    <h1 className="text-xl font-semibold">
-      {project.name} <span className="font-mono text-base text-muted-foreground">({project.key})</span>
-    </h1>
+    <PageHeader
+      title={
+        <>
+          {project.name} <span className="font-mono text-lg font-normal text-muted-foreground">({project.key})</span>
+        </>
+      }
+      description={description}
+      actions={<BoardTabs />}
+    />
   );
 }

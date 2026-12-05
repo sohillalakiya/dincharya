@@ -32,5 +32,5 @@ export default async function WorkItemDetailPage({
     throw error;
   }
 
-  return <WorkItemDetailView item={item} members={members} />;
+  return <WorkItemDetailView item={item} members={members} wsSlug={ws} projectKey={key} />;
 }

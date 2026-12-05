@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { listHolidays } from "@/server/queries/holidays";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
@@ -24,10 +25,35 @@ export default async function HolidaysPage({ params }: { params: Promise<{ ws: s
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">Holidays</h1>
-      <AddHolidayForm workspaceId={workspace.id} />
-      <HolidaysTable holidays={rows} />
+    <div className="flex flex-col gap-6">
+      <section>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>Add holiday</h2>
+            </CardTitle>
+            <CardDescription>A day off for the whole workspace. Nobody is expected to plan or send an EOD on it.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AddHolidayForm workspaceId={workspace.id} />
+          </CardContent>
+        </Card>
+      </section>
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Holidays</h2>
+          </CardTitle>
+          {rows.length > 0 && (
+            <CardDescription>
+              {rows.length} {rows.length === 1 ? "holiday" : "holidays"}, by date.
+            </CardDescription>
+          )}
+        </CardHeader>
+        <CardContent>
+          <HolidaysTable holidays={rows} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

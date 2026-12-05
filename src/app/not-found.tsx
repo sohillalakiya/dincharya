@@ -1,7 +1,7 @@
 import { CompassIcon } from "lucide-react";
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 
 export default function NotFound() {
@@ -17,7 +17,9 @@ export default function NotFound() {
           <EmptyDescription>This page doesn&apos;t exist, or you don&apos;t have access to it.</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button nativeButton={false} render={<Link href="/" />}>Go to Today</Button>
+          <Link href="/" className={buttonVariants()}>
+            Go to Today
+          </Link>
         </EmptyContent>
       </Empty>
     </main>

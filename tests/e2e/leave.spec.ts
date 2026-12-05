@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { formatDay } from "../../src/lib/format";
 import { isWorkingDay, localDate, nextWorkingDay } from "../../src/server/time";
 import { ASHA_EMAIL, ASHA_PASSWORD, LEO_EMAIL, LEO_PASSWORD, WEB_PROJECT_KEY, WEB_TEAM_SLUG } from "./fixtures";
 
@@ -58,7 +59,8 @@ test("Asha adds full-day leave for next Monday and sees it on /leave", async ({ 
   await test.step("Asha adds full-day leave for next Monday", async () => {
     await page.getByLabel("Date").fill(monday);
     await page.getByRole("button", { name: "Add leave" }).click();
-    const row = page.getByRole("listitem").filter({ hasText: monday });
+    // /leave shows each date formatted ("Mon, 7 Dec 2026"), not as the stored yyyy-MM-dd.
+    const row = page.getByRole("listitem").filter({ hasText: formatDay(monday) });
     await expect(row).toBeVisible();
     await expect(row.getByText("Full day")).toBeVisible();
     await expect(row.getByRole("button", { name: "Remove" })).toBeVisible();
@@ -68,11 +70,11 @@ test("Asha adds full-day leave for next Monday and sees it on /leave", async ({ 
     const pastDate = daysBefore(today, 3);
     await page.getByLabel("Date").fill(pastDate);
     await page.getByRole("button", { name: "Add leave" }).click();
-    const pastRow = page.getByRole("listitem").filter({ hasText: pastDate });
+    const pastRow = page.getByRole("listitem").filter({ hasText: formatDay(pastDate) });
     await expect(pastRow).toBeVisible();
     await expect(pastRow.getByRole("button", { name: "Remove" })).toHaveCount(0);
 
-    const mondayRow = page.getByRole("listitem").filter({ hasText: monday });
+    const mondayRow = page.getByRole("listitem").filter({ hasText: formatDay(monday) });
     await expect(mondayRow.getByRole("button", { name: "Remove" })).toBeVisible();
   });
 });
@@ -110,12 +112,15 @@ test("Leo records leave for Ravi from the board for today and sees him on leave,
     await dayFilterDate.fill("");
     await dayFilterDate.fill(pastDate);
     await expect(dayFilterDate).toHaveValue(pastDate);
+    // The field shows the typed date at once; wait for the board itself to load that date.
+    await expect(page).toHaveURL(new RegExp(`date=${pastDate}`));
     await raviBox.getByRole("button", { name: "Record leave" }).click();
     await expect(raviBox.locator("input[type=date]")).toHaveValue(pastDate);
     await raviBox.getByRole("button", { name: "Cancel" }).click();
     await dayFilterDate.fill("");
     await dayFilterDate.fill(workingDay);
     await expect(dayFilterDate).toHaveValue(workingDay);
+    await expect(page).toHaveURL(new RegExp(`date=${workingDay}`));
   });
 
   await test.step("Leo records full-day leave for Ravi", async () => {
@@ -127,6 +132,8 @@ test("Leo records leave for Ravi from the board for today and sees him on leave,
 
   await test.step("Leo removes Ravi's leave: his state goes back", async () => {
     await raviBox.getByRole("button", { name: "Remove leave" }).click();
+    // Removing asks first; the dialog is portaled outside Ravi's row.
+    await page.getByRole("alertdialog").getByRole("button", { name: "Remove leave" }).click();
     await expect(raviBox.getByText("On leave")).toHaveCount(0);
     await expect(raviBox.getByRole("button", { name: "Record leave" })).toBeVisible();
   });

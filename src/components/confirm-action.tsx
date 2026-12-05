@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
  */
 export function ConfirmAction({
   label,
+  ariaLabel,
   title,
   description,
   confirmLabel = label,
@@ -28,8 +29,10 @@ export function ConfirmAction({
   disabled,
   className,
 }: {
-  /** The trigger button's text (its accessible name). */
+  /** The trigger button's text, and its accessible name unless `ariaLabel` is given. */
   label: string;
+  /** A fuller accessible name for the trigger when several rows share the same `label`, e.g. "Delete frontend". */
+  ariaLabel?: string;
   title: string;
   description: React.ReactNode;
   /** The confirm button's text; defaults to `label`. */
@@ -55,7 +58,15 @@ export function ConfirmAction({
 
   return (
     <>
-      <Button type="button" variant={variant} size={size} disabled={disabled} className={className} onClick={() => setOpen(true)}>
+      <Button
+        type="button"
+        variant={variant}
+        size={size}
+        disabled={disabled}
+        className={className}
+        aria-label={ariaLabel}
+        onClick={() => setOpen(true)}
+      >
         {label}
       </Button>
       <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>

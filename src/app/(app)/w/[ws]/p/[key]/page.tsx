@@ -1,5 +1,9 @@
+import { ArrowRightIcon, KanbanSquareIcon, ListTodoIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PageContainer, PageHeader } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
@@ -20,16 +24,55 @@ export default async function ProjectPage({ params }: { params: Promise<{ ws: st
     throw error;
   }
 
+  const sections = [
+    {
+      // No date/member to pass here, so this links to the board's own route rather than `boardLink` (which requires a date) — the board defaults to today.
+      href: `/w/${ws}/p/${key}/board`,
+      icon: KanbanSquareIcon,
+      title: "Board",
+      description: "Each member's plan and end-of-day report for a day, open blockers, items over estimate and a summary over a date range.",
+      link: "Open board",
+    },
+    {
+      href: `/w/${ws}/p/${key}/work-items`,
+      icon: ListTodoIcon,
+      title: "Work items",
+      description: "Every task, bug and feature in this project: filter by status, type, assignee or tag, and create new ones.",
+      link: "Open work items",
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-3 p-6">
-      <h1 className="text-xl font-semibold">
-        {project.name} <span className="font-mono text-base text-muted-foreground">({project.key})</span>
-      </h1>
-      {project.archivedAt !== null && <p className="text-sm text-muted-foreground">This project is archived.</p>}
-      {/* No date/member to pass here, so this links to the board's own route rather than `boardLink` (which requires a date) — the board defaults to today. */}
-      <Link href={`/w/${ws}/p/${key}/board`} className="text-sm hover:underline">
-        Open board
-      </Link>
-    </div>
+    <PageContainer>
+      <PageHeader
+        title={
+          <>
+            {project.name} <span className="font-mono text-lg font-normal text-muted-foreground">({project.key})</span>
+          </>
+        }
+        description={project.archivedAt !== null ? "This project is archived." : "Plan the day on the board, track the work in work items."}
+      />
+      <div className="grid gap-4 sm:grid-cols-2">
+        {sections.map(({ href, icon: Icon, title, description, link }) => (
+          <Card key={href}>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-muted">
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
+                <h2>{title}</h2>
+              </CardTitle>
+              <CardDescription>{description}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Link href={href} className={buttonVariants({ variant: "outline" })}>
+                {link}
+                <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
+              </Link>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </PageContainer>
   );
 }

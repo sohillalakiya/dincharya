@@ -20,12 +20,5 @@ export default async function SchedulePage({ params }: { params: Promise<{ ws: s
     throw error;
   }
 
-  return (
-    <div className="p-6">
-      <h1 className="text-xl font-semibold">Schedule</h1>
-      <div className="mt-4">
-        <ScheduleForm workspace={workspace} />
-      </div>
-    </div>
-  );
+  return <ScheduleForm workspace={workspace} />;
 }
