@@ -29,7 +29,7 @@ export function BoardTabs() {
   }
 
   return (
-    <nav aria-label="Board" className="inline-flex h-9 w-fit items-center rounded-lg bg-muted p-[3px] text-muted-foreground">
+    <nav aria-label="Board" className="inline-flex h-9 w-fit items-stretch gap-6 text-muted-foreground">
       {TABS.map((tab) => {
         const isActive = tab.value === active;
         return (
@@ -38,8 +38,8 @@ export function BoardTabs() {
             href={hrefFor(tab.value)}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex h-full items-center rounded-md px-4 text-sm font-medium transition-all outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              isActive ? "bg-background text-foreground shadow-sm" : "hover:text-foreground",
+              "inline-flex items-center border-b-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              isActive ? "border-indigo-ink text-foreground" : "border-transparent hover:text-foreground",
             )}
           >
             {tab.label}

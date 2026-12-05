@@ -1,6 +1,12 @@
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-header";
-import { CreateWorkItemForm, WorkItemFilters, WorkItemsTable } from "@/components/work-items/work-items-list";
+import {
+  CreateWorkItemForm,
+  WorkItemFilters,
+  WorkItemsTable,
+  WorkItemsTally,
+  WorkItemsTitle,
+} from "@/components/work-items/work-items-list";
 import { db } from "@/server/db";
 import { workItemPriorityEnum, workItemStatusEnum, workItemTypeEnum } from "@/server/db/schema";
 import { getProjectByKey } from "@/server/queries/projects";
@@ -81,14 +87,18 @@ export default async function WorkItemsPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Work items"
+        title={<WorkItemsTitle project={project} />}
         description={`Tasks, bugs and features in ${project.name}. Open and in-progress items show unless you pick a status.`}
         actions={<CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />}
       />
 
       <WorkItemFilters members={members} tags={tags} />
 
-      <WorkItemsTable items={rows} wsSlug={ws} projectKey={key} filtered={filtered} />
+      {/* The tally and the register read as one block: the tally's hairline above, the register's 2px ink rule below. */}
+      <div>
+        {rows.length > 0 && <WorkItemsTally items={rows} />}
+        <WorkItemsTable items={rows} wsSlug={ws} projectKey={key} filtered={filtered} />
+      </div>
     </PageContainer>
   );
 }

@@ -1,19 +1,18 @@
-import { CalendarDaysIcon, CheckIcon, ClockIcon, FolderKanbanIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import Link from "next/link";
+import { InkTag } from "@/components/ink-tag";
 import { ItemPicker } from "@/components/today/item-picker";
 import { YesterdayEod } from "@/components/today/yesterday-eod";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay, formatTime } from "@/lib/format";
 import type { DayPlanSummary, TodayView, TodayWorkspaceView } from "@/server/queries/today";
 
 /**
- * The project's state for today at a glance. "Overdue" compares the due instants `getTodayView`
- * already computed with `now`, so it needs no timezone logic of its own; a non-working day is never
- * overdue.
+ * The project's state for today, printed at the right of its heading. "Overdue" compares the due
+ * instants `getTodayView` already computed with `now`, so it needs no timezone logic of its own; a
+ * non-working day, or a day of full leave, is never overdue.
  */
-function ProjectStatusBadges({
+function ProjectStatus({
   dayPlan,
   workspace,
   now,
@@ -22,47 +21,52 @@ function ProjectStatusBadges({
   workspace: TodayWorkspaceView["workspace"];
   now: Date;
 }) {
-  if (dayPlan?.noWork) return <Badge variant="secondary">No work today</Badge>;
+  if (dayPlan?.noWork) return <InkTag>No work today</InkTag>;
 
   const planSubmitted = !!dayPlan?.planSubmittedAt;
+  // Full-day leave excuses the day, as the Board reads it; half-day leave does not.
+  const due = workspace.isWorkingDay && workspace.leave !== "full";
   return (
-    <>
+    <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-[0.8125rem] text-muted-foreground">
       {planSubmitted ? (
-        <Badge variant="secondary">
-          <CheckIcon aria-hidden="true" className="text-emerald-600" />
-          Plan submitted
-        </Badge>
-      ) : workspace.isWorkingDay && now > workspace.planDue ? (
-        <Badge variant="destructive">Plan overdue</Badge>
+        <span className="flex items-center gap-1.5">
+          <CheckIcon aria-hidden="true" className="size-4 text-success" />
+          <span>Plan submitted</span>
+          <span className="tabular-nums">{formatTime(dayPlan.planSubmittedAt!, workspace.timezone)}</span>
+          {!dayPlan.latePlan && <InkTag tone="success">On time</InkTag>}
+        </span>
+      ) : due && now > workspace.planDue ? (
+        <span className="flex items-center gap-2">
+          Plan not submitted · was due {formatTime(workspace.planDue, workspace.timezone)}
+          <InkTag tone="red">Plan overdue</InkTag>
+        </span>
       ) : (
-        <Badge variant="outline">Plan not submitted</Badge>
+        <span>Plan not submitted</span>
       )}
-      {dayPlan?.latePlan && <Badge variant="destructive">Late</Badge>}
+      {dayPlan?.latePlan && <InkTag tone="red">Late</InkTag>}
       {dayPlan?.eodSubmittedAt ? (
-        <Badge variant="secondary">
-          <CheckIcon aria-hidden="true" className="text-emerald-600" />
+        <span className="flex items-center gap-1.5">
+          <CheckIcon aria-hidden="true" className="size-4 text-success" />
           EOD submitted
-        </Badge>
+        </span>
       ) : (
-        planSubmitted && workspace.isWorkingDay && now > workspace.eodDue && <Badge variant="destructive">EOD overdue</Badge>
+        planSubmitted && due && now > workspace.eodDue && <InkTag tone="red">EOD overdue</InkTag>
       )}
-    </>
+    </div>
   );
 }
 
 /**
- * The Today view: one section per workspace (its local date, and plan/EOD due times), each listing
- * the actor's projects there as cards. Per-project plan/EOD entries, suggestions and "+ New work
- * item" are the interactive `ItemPicker`; the workspace/date/due-time header here stays read-only.
+ * The project sections of Today: one group per workspace, each project headed by its key in the
+ * leaf's heavy narrow numerals over a 2px ink rule, then its plan, entries and EOD as one table.
+ * The date and due times live on the calendar leaf; a workspace whose date differs from the leaf's
+ * prints its own beside its name, and one that is off when the leaf's day isn't says so there.
  */
 export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
   if (view.length === 0) {
     return (
-      <Empty className="border bg-card">
+      <Empty className="border">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderKanbanIcon />
-          </EmptyMedia>
           <EmptyTitle>No projects yet</EmptyTitle>
           <EmptyDescription>
             You have not been added to any project yet. Once a workspace admin adds you, your daily plan shows up here.
@@ -72,63 +76,56 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
     );
   }
 
+  const leaf = view[0].workspace;
+
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-12">
       {view.map(({ workspace, projects }) => (
-        <section key={workspace.id} aria-labelledby={`ws-${workspace.id}`} className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-            <div className="flex flex-col gap-1">
-              <h2 id={`ws-${workspace.id}`} className="text-lg font-semibold tracking-tight">
-                {workspace.name}
-              </h2>
-              <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <CalendarDaysIcon aria-hidden="true" className="size-4" />
-                <span>{formatDay(workspace.date)}</span>
-                {!workspace.isWorkingDay && <Badge variant="outline">Not a working day</Badge>}
-              </p>
-            </div>
-            <dl className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              <div className="flex items-center gap-1.5">
-                <ClockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-                <dt className="text-muted-foreground">Plan due by</dt>
-                <dd className="font-medium tabular-nums">{formatTime(workspace.planDue, workspace.timezone)}</dd>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <ClockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
-                <dt className="text-muted-foreground">EOD due by</dt>
-                <dd className="font-medium tabular-nums">{formatTime(workspace.eodDue, workspace.timezone)}</dd>
-              </div>
-            </dl>
+        <section key={workspace.id} aria-labelledby={`ws-${workspace.id}`} className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h2 id={`ws-${workspace.id}`} className="text-[0.9375rem] font-semibold text-muted-foreground">
+              {workspace.name}
+            </h2>
+            {workspace.date !== leaf.date && <span className="text-sm text-muted-foreground">{formatDay(workspace.date)}</span>}
+            {/* The leaf prints the first workspace's day; another workspace that is off when the leaf
+                isn't (its own schedule or holiday) says so here. */}
+            {!workspace.isWorkingDay &&
+              (workspace.date !== leaf.date || leaf.isWorkingDay || workspace.holidayName !== leaf.holidayName) && (
+                <InkTag tone="red">{workspace.holidayName ? `Holiday · ${workspace.holidayName}` : "Not a working day"}</InkTag>
+              )}
+            <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-border" />
           </div>
 
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-12">
             {projects.map(({ project, dayPlan, entries, suggestions, yesterday }) => (
-              <li key={project.id}>
-                <Card>
-                  <CardHeader className="border-b">
-                    <CardTitle>
-                      <h3 className="text-base font-semibold">
-                        <Link href={`/w/${workspace.slug}/p/${project.key}/work-items`} className="hover:underline">
-                          {project.name} <span className="font-normal text-muted-foreground">({project.key})</span>
-                        </Link>
-                      </h3>
-                    </CardTitle>
-                    <CardAction className="flex flex-wrap justify-end gap-1.5">
-                      <ProjectStatusBadges dayPlan={dayPlan} workspace={workspace} now={now} />
-                    </CardAction>
-                  </CardHeader>
-                  <CardContent className="flex flex-col gap-6">
-                    {/* First, because yesterday's EOD is only open until today's plan-due. */}
-                    {yesterday && <YesterdayEod yesterday={yesterday} />}
-                    <ItemPicker
-                      projectId={project.id}
-                      date={workspace.date}
-                      dayPlan={dayPlan}
-                      entries={entries}
-                      suggestions={suggestions}
-                    />
-                  </CardContent>
-                </Card>
+              <li key={project.id} className="flex flex-col">
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 border-rule-strong pb-2.5">
+                  <span aria-hidden="true" className="font-condensed text-[2.5rem] leading-[0.9] font-black tracking-[0.01em]">
+                    {project.key}
+                  </span>
+                  <h3 className="mr-auto text-lg leading-tight font-bold">
+                    <Link
+                      href={`/w/${workspace.slug}/p/${project.key}/work-items`}
+                      aria-label={`${project.name} (${project.key})`}
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {project.name}
+                    </Link>
+                  </h3>
+                  <ProjectStatus dayPlan={dayPlan} workspace={workspace} now={now} />
+                </div>
+                <div className="flex flex-col gap-6 pt-4">
+                  {/* First, because yesterday's EOD is only open until today's plan-due. */}
+                  {yesterday && <YesterdayEod yesterday={yesterday} projectKey={project.key} />}
+                  <ItemPicker
+                    projectId={project.id}
+                    projectKey={project.key}
+                    date={workspace.date}
+                    dayPlan={dayPlan}
+                    entries={entries}
+                    suggestions={suggestions}
+                  />
+                </div>
               </li>
             ))}
           </ul>

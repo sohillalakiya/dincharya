@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getActor } from "@/server/session";
 import { ChangePasswordForm } from "./form";
 
@@ -11,20 +10,18 @@ export default async function ChangePasswordPage() {
   if (!actor) redirect("/login");
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-xl">
-          <h1>Change your password</h1>
-        </CardTitle>
-        <CardDescription>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        <h1 className="border-b-2 border-rule-strong pb-2 text-3xl font-extrabold tracking-[-0.015em]">
+          Change your password
+        </h1>
+        <p className="text-sm text-muted-foreground">
           {actor.mustChangePassword
             ? "You're using a temporary password. Choose your own to continue."
             : "Enter your current password, then choose a new one."}
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ChangePasswordForm />
-      </CardContent>
-    </Card>
+        </p>
+      </div>
+      <ChangePasswordForm />
+    </div>
   );
 }

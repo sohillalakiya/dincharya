@@ -63,7 +63,7 @@ export function DayFilters({
   const selectedTagIds = new Set((searchParams.get("tagIds") ?? "").split(",").filter(Boolean));
 
   return (
-    <div className="flex flex-wrap items-start gap-x-4 gap-y-3 rounded-xl bg-card p-3 ring-1 ring-foreground/10">
+    <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-date`}>Date</Label>
         <Input id={`${id}-date`} type="date" value={dateValue} onChange={(e) => changeDate(e.target.value)} className="w-40" />

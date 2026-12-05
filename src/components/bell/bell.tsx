@@ -2,7 +2,6 @@
 
 import {
   Bell as BellIcon,
-  BellOff,
   CalendarClock,
   CheckCheck,
   CalendarX,
@@ -18,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { EodDigestPayload } from "@/lib/notifications";
 import { useAction } from "@/lib/use-action";
@@ -107,9 +106,10 @@ async function fetchNotifications(): Promise<NotificationList | null> {
 /**
  * The header's bell: a Base UI popover, so it closes on an outside click and on Escape and returns
  * focus to the bell. The panel keeps `role="dialog"` named "Notifications" (Base UI gives the role;
- * the name is set here) for the specs and screen readers.
+ * the name is set here) for the specs and screen readers. `className` styles the trigger
+ * for the indigo app bar it sits on.
  */
-export function NotificationBell() {
+export function NotificationBell({ className }: { className?: string }) {
   const router = useRouter();
   const { data, setData, refresh } = useNotifications();
   const [open, setOpen] = useState(false);
@@ -146,12 +146,12 @@ export function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label={label} className="relative" />}>
+      <PopoverTrigger render={<Button variant="ghost" size="icon" aria-label={label} className={cn("relative", className)} />}>
         <BellIcon className="size-5" aria-hidden />
         {unreadCount > 0 && (
           <span
             data-testid="bell-count"
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[0.65rem] leading-none font-semibold text-white ring-2 ring-background"
+            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[0.65rem] leading-none font-semibold text-white ring-2 ring-shell dark:text-background"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
@@ -189,9 +189,6 @@ export function NotificationBell() {
         {items.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BellOff />
-              </EmptyMedia>
               <EmptyTitle>You&apos;re all caught up</EmptyTitle>
               <EmptyDescription>No notifications yet.</EmptyDescription>
             </EmptyHeader>

@@ -121,7 +121,9 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
   await test.step("Wendy removes Mira from Web Team", async () => {
     await wendyPage.goto(`/w/${WEB_TEAM_SLUG}/settings/users`);
     const miraRow = wendyPage.locator("tr", { hasText: MIRA_EMAIL });
-    await miraRow.getByRole("button", { name: "Remove from workspace" }).click();
+    // The row's actions sit in its row menu; the menu is portaled outside the row.
+    await miraRow.getByRole("button", { name: "Actions for Mira" }).click();
+    await wendyPage.getByRole("menuitem", { name: "Remove from workspace" }).click();
     // The confirmation is a dialog outside the row, whose confirm button repeats the action's name.
     await wendyPage.getByRole("alertdialog").getByRole("button", { name: "Remove from workspace" }).click();
     await expect(wendyPage.locator("tr", { hasText: MIRA_EMAIL })).toHaveCount(0);

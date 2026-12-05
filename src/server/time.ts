@@ -36,7 +36,8 @@ export function isPastDue(ws: WsClock, kind: "plan" | "eod", now: Date, date: st
   return now.getTime() >= dueAt(ws, kind, date).getTime();
 }
 
-function isoDayOfWeek(date: string): number {
+/** 1 (Monday) to 7 (Sunday) for a `YYYY-MM-DD` date. */
+export function isoDayOfWeek(date: string): number {
   const [year, month, day] = parseDateString(date);
   const utcDay = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   return utcDay === 0 ? 7 : utcDay;
@@ -46,7 +47,8 @@ export function isWorkingDay(ws: WsClock, date: string, holidays: Set<string>): 
   return ws.workingDays.includes(isoDayOfWeek(date)) && !holidays.has(date);
 }
 
-function shiftDateString(date: string, days: number): string {
+/** A `YYYY-MM-DD` date moved by `days` calendar days. */
+export function shiftDateString(date: string, days: number): string {
   const [year, month, day] = parseDateString(date);
   const shifted = new Date(Date.UTC(year, month - 1, day) + days * 86_400_000);
   return shifted.toISOString().slice(0, 10);

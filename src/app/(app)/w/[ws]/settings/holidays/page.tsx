@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { listHolidays } from "@/server/queries/holidays";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
+import { RuledSection } from "@/components/register/ruled-section";
 import { AddHolidayForm, HolidaysTable } from "./holidays-tab";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
@@ -24,36 +24,23 @@ export default async function HolidaysPage({ params }: { params: Promise<{ ws: s
     throw error;
   }
 
+  // Adding a holiday is the tab's quick job, so its one-line form comes first; the register follows.
   return (
-    <div className="flex flex-col gap-6">
-      <section>
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Add holiday</h2>
-            </CardTitle>
-            <CardDescription>A day off for the whole workspace. Nobody is expected to plan or send an EOD on it.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <AddHolidayForm workspaceId={workspace.id} />
-          </CardContent>
-        </Card>
-      </section>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Holidays</h2>
-          </CardTitle>
-          {rows.length > 0 && (
-            <CardDescription>
-              {rows.length} {rows.length === 1 ? "holiday" : "holidays"}, by date.
-            </CardDescription>
-          )}
-        </CardHeader>
-        <CardContent>
-          <HolidaysTable holidays={rows} />
-        </CardContent>
-      </Card>
+    <div className="flex flex-col gap-12">
+      <RuledSection
+        id="holidays-add"
+        title="Add holiday"
+        description="A day off for the whole workspace. Nobody is expected to plan or send an EOD on it."
+      >
+        <AddHolidayForm workspaceId={workspace.id} />
+      </RuledSection>
+      <RuledSection
+        id="holidays-register"
+        title="Holidays"
+        description={rows.length > 0 ? `${rows.length} ${rows.length === 1 ? "holiday" : "holidays"}, by date.` : undefined}
+      >
+        <HolidaysTable holidays={rows} />
+      </RuledSection>
     </div>
   );
 }

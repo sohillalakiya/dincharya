@@ -1,10 +1,10 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { listWorkspaceMembers } from "@/server/queries/workspace-members";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
+import { RuledSection } from "@/components/register/ruled-section";
 import { AddExistingUserForm, CreateUserForm, MembersTable } from "./users-tab";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
@@ -26,50 +26,32 @@ export default async function UsersPage({ params }: { params: Promise<{ ws: stri
 
   const activeCount = members.filter((m) => m.status === "active").length;
 
+  // The register first, then the two ways to add to it, each a ruled section of its own (no cards).
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Users</h2>
-          </CardTitle>
-          <CardDescription>
-            {members.length} {members.length === 1 ? "person" : "people"} in this workspace, {activeCount} active.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <MembersTable workspaceId={workspace.id} members={members} />
-        </CardContent>
-      </Card>
+    <div className="flex flex-col gap-12">
+      <RuledSection
+        id="users-register"
+        title="Users"
+        description={`${members.length} ${members.length === 1 ? "person" : "people"} in this workspace, ${activeCount} active.`}
+      >
+        <MembersTable workspaceId={workspace.id} members={members} />
+      </RuledSection>
 
-      <div className="grid items-start gap-6 md:grid-cols-2">
-        <section>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Create user</h2>
-              </CardTitle>
-              <CardDescription>A new account with a temporary password, added to this workspace.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CreateUserForm workspaceId={workspace.id} />
-            </CardContent>
-          </Card>
-        </section>
-        <section>
-          <Card>
-            <CardHeader>
-              <CardTitle>
-                <h2>Add existing user</h2>
-              </CardTitle>
-              <CardDescription>Someone who already has an account, for example from another workspace.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <AddExistingUserForm workspaceId={workspace.id} />
-            </CardContent>
-          </Card>
-        </section>
-      </div>
+      <RuledSection
+        id="users-create"
+        title="Create user"
+        description="A new account with a temporary password, added to this workspace."
+      >
+        <CreateUserForm workspaceId={workspace.id} />
+      </RuledSection>
+
+      <RuledSection
+        id="users-add-existing"
+        title="Add existing user"
+        description="Someone who already has an account, for example from another workspace."
+      >
+        <AddExistingUserForm workspaceId={workspace.id} />
+      </RuledSection>
     </div>
   );
 }

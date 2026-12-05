@@ -30,3 +30,8 @@ export function formatTime(value: Date | string, timeZone: string): string {
 export function formatDate(value: Date | string, timeZone: string): string {
   return format(inZone(value, timeZone), "d MMM yyyy");
 }
+
+/** The weekday of a `yyyy-MM-dd` date in Hindi (शनिवार), as an office wall calendar prints it. */
+export function hindiWeekday(date: string): string {
+  return new Intl.DateTimeFormat("hi-IN", { weekday: "long", timeZone: "UTC" }).format(new Date(`${date}T00:00:00Z`));
+}

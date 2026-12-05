@@ -3,7 +3,7 @@
 import { KanbanSquareIcon, ListTodoIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { cn } from "@/lib/utils";
 
 /**
@@ -44,9 +44,9 @@ export function ProjectNav({
             className="flex min-w-0 items-center gap-1.5 font-medium hover:underline"
           >
             <span className="truncate">{projectName}</span>
-            <span className="font-mono text-xs text-muted-foreground">{projectKey}</span>
+            <span className="font-condensed text-sm font-black tracking-[0.02em] text-muted-foreground">{projectKey}</span>
           </Link>
-          {archived && <Badge variant="secondary">archived</Badge>}
+          {archived && <InkTag>archived</InkTag>}
         </div>
 
         <nav aria-label="Project" className="-mb-px flex items-center gap-1 self-stretch">

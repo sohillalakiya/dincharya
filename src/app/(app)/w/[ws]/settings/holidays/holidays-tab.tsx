@@ -1,10 +1,9 @@
 "use client";
 
-import { CalendarOffIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -12,7 +11,8 @@ import { formatDay } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import { addHolidayAction, removeHolidayAction } from "@/server/actions/holidays";
 import type { HolidayRow } from "@/server/queries/holidays";
-import { FormError } from "../form-error";
+import { FormError } from "@/components/register/form-error";
+import { RULED_EMPTY, RULED_HEAD, RULED_TABLE } from "@/components/register/ruled";
 
 export function AddHolidayForm({ workspaceId }: { workspaceId: string }) {
   const id = useId();
@@ -28,14 +28,15 @@ export function AddHolidayForm({ workspaceId }: { workspaceId: string }) {
     setName("");
   }
 
+  // Two fields, so the form is one line and Add holiday closes it at right.
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 pt-5">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-date`}>Date</Label>
-          <Input id={`${id}-date`} type="date" required className="w-44" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input id={`${id}-date`} type="date" required className="w-44 tabular-nums" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
-        <div className="grid min-w-56 flex-1 gap-2">
+        <div className="grid w-full gap-2 sm:w-auto sm:max-w-md sm:min-w-56 sm:flex-1">
           <Label htmlFor={`${id}-name`}>Name</Label>
           <Input
             id={`${id}-name`}
@@ -47,7 +48,7 @@ export function AddHolidayForm({ workspaceId }: { workspaceId: string }) {
             onChange={(e) => setName(e.target.value)}
           />
         </div>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} className="ml-auto px-4 font-semibold">
           Add holiday
         </Button>
       </div>
@@ -59,11 +60,8 @@ export function AddHolidayForm({ workspaceId }: { workspaceId: string }) {
 export function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) {
   if (holidays.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className={RULED_EMPTY}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CalendarOffIcon />
-          </EmptyMedia>
           <EmptyTitle>No holidays yet</EmptyTitle>
           <EmptyDescription>Add the first one above.</EmptyDescription>
         </EmptyHeader>
@@ -71,11 +69,11 @@ export function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) {
     );
   }
   return (
-    <Table>
+    <Table className={RULED_TABLE}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Date</TableHead>
-          <TableHead>Name</TableHead>
+          <TableHead className={`${RULED_HEAD} sm:w-44`}>Date</TableHead>
+          <TableHead className={RULED_HEAD}>Name</TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
@@ -90,21 +88,25 @@ export function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) {
   );
 }
 
+/**
+ * A holiday is an off-day, so its date prints in calendar red, as off-days do on the leaf. Remove is
+ * the row's only job, so it stays in the line: a red text action that asks first.
+ */
 function HolidayRowView({ holiday }: { holiday: HolidayRow }) {
   const { run, submitting, error } = useAction();
 
   return (
     <TableRow className="align-top">
-      <TableCell className="tabular-nums">
+      <TableCell className="font-semicondensed py-3 text-[0.9375rem] font-bold tracking-[0.01em] text-destructive tabular-nums">
         <time dateTime={holiday.date}>{formatDay(holiday.date)}</time>
       </TableCell>
-      <TableCell className="font-medium whitespace-normal">{holiday.name}</TableCell>
-      <TableCell>
+      <TableCell className="py-3 font-medium whitespace-normal">{holiday.name}</TableCell>
+      <TableCell className="py-2.5">
         <div className="flex flex-col items-end gap-2">
           <ConfirmAction
             label="Remove"
             ariaLabel={`Remove ${holiday.name}`}
-            variant="outline"
+            className="border-transparent"
             disabled={submitting}
             title={`Remove ${holiday.name}?`}
             description={`${formatDay(holiday.date)} stops being a day off. If it is a working day, day plans and EODs are expected on it again.`}

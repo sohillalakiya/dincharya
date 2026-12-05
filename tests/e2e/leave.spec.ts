@@ -100,8 +100,8 @@ test("Leo records leave for Ravi from the board for today and sees him on leave,
     await expect(page.getByRole("link", { name: "Summary" })).toBeVisible();
   });
 
-  // The root `<div>` `MemberRow` (src/components/board/member-row.tsx) renders for each member shown.
-  const raviBox = page.locator("div.rounded-lg.border.border-border.p-4").filter({ hasText: "Ravi" });
+  // The row `MemberRow` (src/components/board/member-row.tsx) renders for each member shown.
+  const raviBox = page.getByTestId("member-row").filter({ hasText: "Ravi" });
 
   const dayFilterDate = page.getByLabel("Date");
 

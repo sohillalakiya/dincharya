@@ -17,9 +17,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -32,7 +31,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   humanize,
@@ -74,20 +72,32 @@ function daysLabel(days: number): string {
 function ErrorAlert({ error, className }: { error: string | null; className?: string }) {
   if (!error) return null;
   return (
-    <p role="alert" className={cn("rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive", className)}>
+    <p role="alert" className={cn("border-l-2 border-destructive py-1 pl-3 text-sm text-destructive", className)}>
       {error}
     </p>
   );
 }
 
-/** One card per page section, under a `<section>` with an `<h2>` (tests find sections by heading). */
-function SectionCard({
+/** Column heads of a ruled table: small tracked capitals, no fill. */
+const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase";
+
+/** A column of sections, set apart by space; each heading stands on its own 2px ink rule. */
+const COLUMN = "flex flex-col gap-12";
+
+/**
+ * One page section: a `<section>` with an `<h2>` (tests find sections by heading) and any actions
+ * beside it over a 2px ink rule, then the content. No box (the Board's Space-And-Rule Rule).
+ */
+function Section({
   title,
+  count,
   action,
   className,
   children,
 }: {
   title: string;
+  /** Printed beside the heading (outside the `<h2>`, so its name stays the title), e.g. a red count InkTag. */
+  count?: React.ReactNode;
   action?: React.ReactNode;
   className?: string;
   children: React.ReactNode;
@@ -95,16 +105,15 @@ function SectionCard({
   // No aria-labelledby: a labelled section would also match `getByLabel("Description")`, which must
   // find only the raise-blocker dialog's field.
   return (
-    <section className={className}>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{title}</h2>
-          </CardTitle>
-          {action && <CardAction>{action}</CardAction>}
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-      </Card>
+    <section className={cn("flex flex-col gap-4", className)}>
+      <div className="flex min-h-9 flex-wrap items-end justify-between gap-2 border-b-2 border-rule-strong pb-2">
+        <div className="flex items-center gap-2">
+          <h2 className="text-lg leading-tight font-bold">{title}</h2>
+          {count}
+        </div>
+        {action}
+      </div>
+      {children}
     </section>
   );
 }
@@ -345,7 +354,11 @@ function WorkItemActions({
   );
 }
 
-/** Key, badges and title on the left, the actions on the right; the description follows in its own card. */
+/**
+ * The item's heading, printed like the Board's: its code in heavy condensed indigo beside the title
+ * (both in the `<h1>`), the stamps and who reported and owns it below, the actions at right, all
+ * closed by a 2px ink rule. The description follows in its own section.
+ */
 function WorkItemHeader({
   item,
   itemKey,
@@ -359,25 +372,35 @@ function WorkItemHeader({
   canEdit: boolean;
   canDelete: boolean;
 }) {
+  const closed = item.status === "done" || item.status === "cancelled";
   return (
-    <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-      <div className="min-w-0 space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-sm text-muted-foreground">{itemKey}</span>
+    <header className="flex flex-col gap-5 border-b-2 border-rule-strong pb-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-3">
+        <h1 className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <span className="font-condensed text-[3rem] leading-[0.85] font-black tracking-[0.005em] whitespace-nowrap text-indigo-ink tabular-nums sm:text-[3.75rem]">
+            {itemKey}
+          </span>
+          <span
+            className={cn(
+              "min-w-0 text-2xl leading-tight font-extrabold tracking-[-0.015em] break-words sm:text-[1.75rem]",
+              closed && "text-muted-foreground",
+            )}
+          >
+            {item.title}
+          </span>
+        </h1>
+        <div className="flex flex-wrap items-center gap-1.5">
           <StatusBadge status={item.status} />
           <TypeBadge type={item.type} />
           <PriorityBadge priority={item.priority} />
           {item.overEstimate && <OverEstimateBadge />}
+          <span className="w-full text-sm text-muted-foreground sm:ml-1.5 sm:w-auto">
+            Reported by {item.reporterName} · {item.assigneeName ? `Assigned to ${item.assigneeName}` : "Unassigned"}
+          </span>
         </div>
-        <h1 className="text-2xl font-semibold tracking-tight break-words">
-          {item.title} <span className="font-mono text-lg font-normal text-muted-foreground">#{item.number}</span>
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Reported by {item.reporterName} · {item.assigneeName ? `Assigned to ${item.assigneeName}` : "Unassigned"}
-        </p>
       </div>
       <WorkItemActions item={item} itemKey={itemKey} listHref={listHref} canEdit={canEdit} canDelete={canDelete} />
-    </div>
+    </header>
   );
 }
 
@@ -387,7 +410,7 @@ function WorkItemHeader({
  * regardless of role — `workItem.assign` is "any project member", the same rule as the page's own
  * `project.view`, so every viewer who can reach the detail page can already use it.
  */
-function WorkItemDetailsCard({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
+function WorkItemDetailsSection({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
   const { run, submitting, error } = useAction();
   // Local so the select shows the choice at once; put back if the server refuses it.
   const [assigneeId, setAssigneeId] = useState(item.assigneeId ?? "");
@@ -403,7 +426,7 @@ function WorkItemDetailsCard({ item, members }: { item: WorkItemDetail; members:
   }
 
   return (
-    <SectionCard title="Details">
+    <Section title="Details">
       <div className="flex flex-col gap-4">
         <div className="grid gap-1.5">
           <Label htmlFor={id}>Assignee</Label>
@@ -417,16 +440,16 @@ function WorkItemDetailsCard({ item, members }: { item: WorkItemDetail; members:
           </NativeSelect>
         </div>
         <ErrorAlert error={error} />
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] border-t text-sm [&>dd]:border-b [&>dd]:py-2 [&>dt]:border-b [&>dt]:py-2">
           <dt className="text-muted-foreground">Reporter</dt>
           <dd>{item.reporterName}</dd>
           <dt className="text-muted-foreground">Type</dt>
           <dd>{TYPE_LABELS[item.type]}</dd>
           <dt className="text-muted-foreground">Priority</dt>
-          <dd>{PRIORITY_LABELS[item.priority]}</dd>
+          <dd className={cn(item.priority === "high" && "font-semibold text-destructive")}>{PRIORITY_LABELS[item.priority]}</dd>
         </dl>
       </div>
-    </SectionCard>
+    </Section>
   );
 }
 
@@ -461,10 +484,10 @@ function WorkItemTags({ item }: { item: WorkItemDetail }) {
   );
 
   return (
-    <SectionCard
+    <Section
       title="Tags"
       action={
-        <Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={toggleEditing}>
+        <Button type="button" variant="outline" size="sm" disabled={submitting} onClick={toggleEditing}>
           {editing ? "Done" : "Edit tags"}
         </Button>
       }
@@ -483,7 +506,7 @@ function WorkItemTags({ item }: { item: WorkItemDetail }) {
         )}
         <ErrorAlert error={error} />
       </div>
-    </SectionCard>
+    </Section>
   );
 }
 
@@ -564,74 +587,103 @@ function ReEstimateDialog({ item, itemKey }: { item: WorkItemDetail; itemKey: st
   );
 }
 
-/** Original/current estimate, days worked against the estimate, and the over-estimate badge. */
+/**
+ * Days worked against the estimate printed as numerals ("2 of 1 day", the worked figure in the
+ * condensed cut, red once over), then what is left or the red Over estimate stamp, then the original
+ * and current estimate as ruled lines. No bar: the numbers say it.
+ */
 function WorkItemEstimatePanel({ item, itemKey, canReEstimate }: { item: WorkItemDetail; itemKey: string; canReEstimate: boolean }) {
-  const used = item.estimateDays > 0 ? Math.min(100, (item.daysWorked / item.estimateDays) * 100) : 0;
+  const left = Math.max(item.estimateDays - item.daysWorked, 0);
 
   return (
-    <SectionCard title="Estimate" action={canReEstimate ? <ReEstimateDialog item={item} itemKey={itemKey} /> : undefined}>
+    <Section title="Estimate" action={canReEstimate ? <ReEstimateDialog item={item} itemKey={itemKey} /> : undefined}>
       <div className="flex flex-col gap-4">
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Original estimate</dt>
-            <dd className="font-medium">{item.originalEstimateDays === null ? "-" : daysLabel(item.originalEstimateDays)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Current estimate</dt>
-            <dd className="font-medium">{daysLabel(item.estimateDays)}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Days worked</dt>
-            <dd className="font-medium">{item.daysWorked}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Over estimate</dt>
-            <dd>{item.overEstimate ? <OverEstimateBadge /> : <span className="font-medium">No</span>}</dd>
-          </div>
-        </dl>
-        {/* Visual only: the numbers above say the same thing. */}
-        <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-muted">
-          <div
-            className={cn("h-full rounded-full", item.overEstimate ? "bg-destructive" : "bg-primary")}
-            style={{ width: `${item.overEstimate ? 100 : used}%` }}
-          />
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+          <p className="flex items-baseline gap-2">
+            <span
+              className={cn(
+                "font-condensed text-[3rem] leading-[0.8] font-black tabular-nums",
+                item.overEstimate && "text-destructive",
+              )}
+            >
+              {item.daysWorked}
+            </span>
+            <span className="text-sm">
+              of <b className="font-bold tabular-nums">{daysLabel(item.estimateDays)}</b> worked
+            </span>
+          </p>
+          {item.overEstimate ? (
+            <OverEstimateBadge />
+          ) : (
+            <span className="text-sm text-muted-foreground tabular-nums">{daysLabel(left)} left</span>
+          )}
         </div>
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] border-t text-sm [&>dd]:border-b [&>dd]:py-2 [&>dd]:text-right [&>dt]:border-b [&>dt]:py-2">
+          <dt className="text-muted-foreground">Original estimate</dt>
+          <dd className="font-medium tabular-nums">{item.originalEstimateDays === null ? "-" : daysLabel(item.originalEstimateDays)}</dd>
+          <dt className="text-muted-foreground">Current estimate</dt>
+          <dd className="font-medium tabular-nums">{daysLabel(item.estimateDays)}</dd>
+        </dl>
       </div>
-    </SectionCard>
+    </Section>
   );
 }
 
-/** One row per `plan_entries` row in a submitted plan, ordered by date then member name. */
+/** An entry's EOD status in the Board's tones: done green, partial saffron (caution), not done red. */
+const EOD_TONE: Record<string, React.ComponentProps<typeof InkTag>["tone"]> = {
+  planned: "plain",
+  done: "success",
+  partial: "saffron",
+  not_done: "red",
+};
+
+// From md, a register with column heads: date · member · today's note · EOD status · EOD note ·
+// completed. Below md a line stacks: date and member, then the EOD status and completed, then the
+// two notes, each led by its column's name (the same words the heads use from md, for screen readers).
+const LOG_ROW = "md:grid md:grid-cols-[7.25rem_5.5rem_minmax(0,1fr)_6rem_minmax(0,1fr)_5.5rem] md:items-baseline md:gap-x-4";
+const LOG_LEAD = "text-muted-foreground md:sr-only";
+
+/** One line per `plan_entries` row in a submitted plan, ordered by date then member name. */
 function WorkItemDailyLog({ entries }: { entries: WorkItemDetail["dailyLog"] }) {
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">No submitted plans yet.</p>;
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Date</TableHead>
-          <TableHead>Member</TableHead>
-          <TableHead>Today&apos;s note</TableHead>
-          <TableHead>EOD status</TableHead>
-          <TableHead>EOD note</TableHead>
-          <TableHead>Completed</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
+    <div className="-mt-2 flex flex-col">
+      <div aria-hidden="true" className={cn(LOG_ROW, "hidden border-b py-2")}>
+        <span className={HEAD}>Date</span>
+        <span className={HEAD}>Member</span>
+        <span className={HEAD}>Today&apos;s note</span>
+        <span className={HEAD}>EOD status</span>
+        <span className={HEAD}>EOD note</span>
+        <span className={HEAD}>Completed</span>
+      </div>
+      <ul aria-label="Daily log" className="flex flex-col">
         {entries.map((entry, i) => (
           // No stable row id (one row per plan_entries row, not fetched by id); the (date, member) pair is unique per item.
-          <TableRow key={`${entry.date}-${entry.memberName}-${i}`} className="align-top">
-            <TableCell className="whitespace-nowrap">{formatDay(entry.date)}</TableCell>
-            <TableCell>{entry.memberName}</TableCell>
-            <TableCell className="min-w-40 whitespace-normal">{entry.todayNote ?? "-"}</TableCell>
-            <TableCell>
-              <Badge variant="outline">{humanize(entry.eodStatus)}</Badge>
-            </TableCell>
-            <TableCell className="min-w-40 whitespace-normal">{entry.eodNote ?? "-"}</TableCell>
-            <TableCell>{entry.itemCompleted ? "Yes" : "No"}</TableCell>
-          </TableRow>
+          <li key={`${entry.date}-${entry.memberName}-${i}`} className={cn(LOG_ROW, "flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b py-3 text-sm")}>
+            <span className="order-1 font-semibold whitespace-nowrap tabular-nums md:order-none md:font-normal">{formatDay(entry.date)}</span>
+            <span className="order-1 md:order-none">{entry.memberName}</span>
+            {/* Ends the first line below md. */}
+            <span aria-hidden="true" className="order-1 basis-full md:hidden" />
+            <p className="order-3 basis-full whitespace-pre-wrap md:order-none">
+              <span className={LOG_LEAD}>Today&apos;s note: </span>
+              {entry.todayNote ?? "-"}
+            </p>
+            <span className="order-2 md:order-none md:flex">
+              <span className="sr-only">EOD status: </span>
+              <InkTag tone={EOD_TONE[entry.eodStatus] ?? "plain"}>{humanize(entry.eodStatus)}</InkTag>
+            </span>
+            <p className="order-3 basis-full whitespace-pre-wrap md:order-none">
+              <span className={LOG_LEAD}>EOD note: </span>
+              {entry.eodNote ?? "-"}
+            </p>
+            <span className={cn("order-2 md:order-none", !entry.itemCompleted && "text-muted-foreground")}>
+              <span className={LOG_LEAD}>Completed: </span>
+              {entry.itemCompleted ? "Yes" : "No"}
+            </span>
+          </li>
         ))}
-      </TableBody>
-    </Table>
+      </ul>
+    </div>
   );
 }
 
@@ -701,10 +753,10 @@ function WorkItemNoteItem({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <li className="rounded-lg border bg-background p-3 text-sm">
+    <li className="border-b py-3 text-sm">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-2">
-          <Badge variant="secondary">{humanize(note.kind)}</Badge>
+          <InkTag tone={note.kind === "overrun" ? "saffron" : note.kind === "re_estimate" ? "indigo" : "plain"}>{note.kind === "re_estimate" ? "Re-estimate" : humanize(note.kind)}</InkTag>
           <span className="truncate">
             <span className="font-medium text-foreground">{note.authorName}</span> · {formatDateTime(note.createdAt, timezone)}
           </span>
@@ -768,7 +820,7 @@ function WorkItemNotes({
 }) {
   if (notes.length === 0) return <p className="text-sm text-muted-foreground">No notes yet.</p>;
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col border-t">
       {notes.map((note) => (
         <WorkItemNoteItem key={note.id} note={note} timezone={timezone} canDelete={deletableIds.includes(note.id)} />
       ))}
@@ -799,38 +851,57 @@ export function WorkItemDetailView({
 }) {
   const itemKey = `${projectKey}-${item.number}`;
   const listHref = `/w/${wsSlug}/p/${projectKey}/work-items`;
+  const openBlockers = item.blockers.filter((b) => b.resolvedAt === null).length;
 
   return (
     <PageContainer>
       <WorkItemHeader item={item} itemKey={itemKey} listHref={listHref} canEdit={permissions.edit} canDelete={permissions.delete} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <SectionCard title="Description">
+      <div className="grid items-start gap-x-14 gap-y-12 pt-2 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* The item's standing (owner, estimate, tags) comes first in the page's order, so a phone shows
+            it right under the heading and a keyboard or screen reader reaches it in that same order;
+            from lg it is placed in the right-hand column. */}
+        <div className={cn(COLUMN, "lg:col-start-2 lg:row-start-1")}>
+          <WorkItemDetailsSection item={item} members={members} />
+          <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
+          <WorkItemTags item={item} />
+        </div>
+
+        <div className={cn(COLUMN, "min-w-0 lg:col-start-1 lg:row-start-1")}>
+          <Section title="Description">
             <p className="text-sm leading-relaxed whitespace-pre-wrap">{item.description}</p>
-          </SectionCard>
+          </Section>
 
-          <SectionCard title="Blockers" action={<RaiseBlockerDialog workItemId={item.id} />}>
-            <BlockerList blockers={item.blockers} timezone={timezone} resolvableIds={permissions.resolvableBlockerIds} />
-          </SectionCard>
+          <Section
+            title="Blockers"
+            count={
+              openBlockers > 0 ? (
+                <InkTag tone="red">
+                  {openBlockers}
+                  <span className="sr-only"> open</span>
+                </InkTag>
+              ) : undefined
+            }
+            action={<RaiseBlockerDialog workItemId={item.id} />}
+          >
+            {/* The heading's ink rule already opens the list, so its own top hairline goes. */}
+            <div className="-mt-1 [&>ul]:border-t-0">
+              <BlockerList blockers={item.blockers} timezone={timezone} resolvableIds={permissions.resolvableBlockerIds} />
+            </div>
+          </Section>
 
-          <SectionCard title="Daily log">
+          <Section title="Daily log">
             <WorkItemDailyLog entries={item.dailyLog} />
-          </SectionCard>
+          </Section>
 
-          <SectionCard title="Notes">
+          <Section title="Notes">
             <div className="flex flex-col gap-5">
               <WorkItemAddNote item={item} />
               <WorkItemNotes notes={item.notes} timezone={timezone} deletableIds={permissions.deletableNoteIds} />
             </div>
-          </SectionCard>
+          </Section>
         </div>
 
-        <div className="flex flex-col gap-6">
-          <WorkItemDetailsCard item={item} members={members} />
-          <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
-          <WorkItemTags item={item} />
-        </div>
       </div>
     </PageContainer>
   );

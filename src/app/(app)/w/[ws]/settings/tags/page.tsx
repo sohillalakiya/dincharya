@@ -1,12 +1,12 @@
 import { count, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
 import { tags, workItemTags } from "@/server/db/schema";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
+import { RuledSection } from "@/components/register/ruled-section";
 import { TagsTable } from "./tags-tab";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
@@ -34,18 +34,12 @@ export default async function TagsPage({ params }: { params: Promise<{ ws: strin
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Tags</h2>
-        </CardTitle>
-        <CardDescription>
-          Tags are shared by every project in this workspace. Rename, recolor or delete them here.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <TagsTable tags={rows.map((r) => ({ ...r, itemCount: Number(r.itemCount) }))} />
-      </CardContent>
-    </Card>
+    <RuledSection
+      id="tags-register"
+      title="Tags"
+      description="Tags are shared by every project in this workspace. Rename, recolor or delete them here."
+    >
+      <TagsTable tags={rows.map((r) => ({ ...r, itemCount: Number(r.itemCount) }))} />
+    </RuledSection>
   );
 }

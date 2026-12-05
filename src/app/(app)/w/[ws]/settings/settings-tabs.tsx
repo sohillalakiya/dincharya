@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegment } from "next/navigation";
-import { tabsListVariants } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 // One entry per settings tab, in display order. Add new tabs here.
@@ -15,16 +14,22 @@ const TABS: Array<{ segment: string; label: string }> = [
 ];
 
 /**
- * The settings tab bar, styled like the shadcn tabs list. The tabs stay links (each tab is its own
- * URL), and the one for the current child segment is marked `aria-current="page"`. On a narrow screen
- * the bar scrolls sideways instead of wrapping.
+ * The settings tabs, printed like the Board's Day / Summary tabs (DESIGN.md, "Printed Tabs"): plain
+ * text links on a hairline, the current one in ink on a 2px indigo underline, never a pill or a box.
+ * The tabs stay links (each tab is its own URL), and the one for the current child segment is marked
+ * `aria-current="page"`. On a narrow screen the row scrolls sideways instead of wrapping.
  */
 export function SettingsTabs({ slug }: { slug: string }) {
   const active = useSelectedLayoutSegment();
 
   return (
-    <nav aria-label="Settings" className="-mx-1 overflow-x-auto px-1 pb-1">
-      <div className={cn(tabsListVariants(), "h-9")}>
+    <nav
+      aria-label="Settings"
+      // The hairline is an inset shadow, so the active tab's 2px underline can sit on top of it inside
+      // the scrolling row (a border would be clipped by the overflow).
+      className="overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]"
+    >
+      <div className="flex h-10 w-max items-stretch gap-4 text-muted-foreground sm:gap-6">
         {TABS.map((tab) => {
           const isActive = tab.segment === active;
           return (
@@ -33,10 +38,8 @@ export function SettingsTabs({ slug }: { slug: string }) {
               href={`/w/${slug}/settings/${tab.segment}`}
               aria-current={isActive ? "page" : undefined}
               className={cn(
-                "inline-flex h-full items-center justify-center rounded-md border border-transparent px-3 text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                isActive
-                  ? "bg-background text-foreground shadow-sm dark:border-input dark:bg-input/30"
-                  : "text-foreground/60 hover:text-foreground dark:text-muted-foreground dark:hover:text-foreground",
+                "inline-flex items-center border-b-2 text-sm font-semibold whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                isActive ? "border-indigo-ink text-foreground" : "border-transparent hover:text-foreground",
               )}
             >
               {tab.label}

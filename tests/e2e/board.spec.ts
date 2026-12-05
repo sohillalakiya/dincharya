@@ -90,7 +90,10 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
 
   await test.step("Leo sorts by on-time %: the column header shows the sort indicator and rows are in order", async () => {
     await page.getByRole("button", { name: "On time %" }).click();
-    await expect(page.getByRole("button", { name: "On time %" }).getByText(/[▲▼]/)).toBeVisible();
+    // The head's direction arrow is an icon (aria-hidden); the th's `aria-sort` carries the sort state.
+    const onTimeHead = page.getByRole("columnheader", { name: "On time %" });
+    await expect(onTimeHead).toHaveAttribute("aria-sort", "ascending");
+    await expect(onTimeHead.locator('[data-sort-icon="asc"]')).toBeVisible();
 
     // `onTimePercent` is the 4th column (name, expected days, plans on time, on time %); `null`
     // (rendered "-") sorts first, same as `summary-table.tsx`'s own `compare()`.

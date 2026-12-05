@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import { db } from "@/server/db";
 import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
@@ -47,7 +48,15 @@ export default async function ProjectPage({ params }: { params: Promise<{ ws: st
       <PageHeader
         title={
           <>
-            {project.name} <span className="font-mono text-lg font-normal text-muted-foreground">({project.key})</span>
+            <span className="flex items-baseline gap-3">
+              <span aria-hidden="true" className="font-condensed text-[2.5rem] leading-[0.9] font-black tracking-[0.01em]">
+                {project.key}
+              </span>
+              <span className="text-xl font-bold tracking-normal [word-spacing:0.06em]">
+                {project.name}
+                <span className="sr-only"> ({project.key})</span>
+              </span>
+            </span>
           </>
         }
         description={project.archivedAt !== null ? "This project is archived." : "Plan the day on the board, track the work in work items."}
@@ -65,7 +74,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ ws: st
               <CardDescription>{description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Link href={href} className={buttonVariants({ variant: "outline" })}>
+              <Link href={href} className={cn(buttonVariants({ variant: "outline" }))}>
                 {link}
                 <ArrowRightIcon data-icon="inline-end" aria-hidden="true" />
               </Link>

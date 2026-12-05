@@ -7,3 +7,6 @@
 export function withCurrentTimezone(supported: readonly string[], current: string): string[] {
   return supported.includes(current) ? [...supported] : [current, ...supported];
 }
+
+/** The zone a new workspace gets, and the one the logged-out sign-in leaf prints today's date in. */
+export const DEFAULT_TIMEZONE = "Asia/Kolkata";

@@ -1,14 +1,15 @@
 import { eq } from "drizzle-orm";
-import { UsersIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoardHeader } from "@/components/board/board-header";
-import { BoardSummaryCounts } from "@/components/board/board-summary-counts";
+import { BoardDateline } from "@/components/board/board-dateline";
 import { DayFilters } from "@/components/board/day-filters";
 import { MemberRow } from "@/components/board/member-row";
+import { attentionFirst } from "@/components/board/member-states";
 import { OpenBlockersPanel } from "@/components/board/open-blockers-panel";
 import { OverEstimatePanel } from "@/components/board/over-estimate-panel";
+import { TeamRoster } from "@/components/board/team-roster";
 import { PageContainer } from "@/components/page-header";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay } from "@/lib/format";
 import { getBoardDay } from "@/server/board/day";
 import { getBoardSummary, type SummaryRow } from "@/server/board/summary";
@@ -99,6 +100,9 @@ export default async function BoardPage({
     ? resolvableBlockerIds(actor, project, [...board.openBlockers, ...board.members.flatMap((m) => m.openBlockers)])
     : [];
 
+  // Members needing a lead's attention lead both the roster and the sheets below it.
+  const ordered = board ? attentionFirst(board.members) : [];
+
   const description =
     tab === "summary" ? "How each member kept up over the last 30 days." : board ? `Plans, EODs and blockers for ${formatDay(board.date)}` : undefined;
 
@@ -113,40 +117,46 @@ export default async function BoardPage({
       ) : (
         <>
           <DayFilters date={board.date} members={members} tags={tags} />
-          <BoardSummaryCounts counts={board.counts} />
+          <BoardDateline date={board.date} calendar={board.calendar} counts={board.counts} />
 
-          <section aria-labelledby="board-members" className="flex flex-col gap-3">
-            <h2 id="board-members" className="text-base font-semibold">
-              Team
-            </h2>
-            {board.members.length === 0 ? (
-              <Empty className="border bg-card">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <UsersIcon />
-                  </EmptyMedia>
-                  <EmptyTitle className="font-normal text-muted-foreground">No members to show for this date.</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              board.members.map((member) => (
-                <MemberRow
-                  key={member.userId}
-                  member={member}
-                  wsSlug={ws}
-                  projectKey={key}
-                  date={board.date}
-                  canManageLeave={canManageLeave}
-                  timezone={project.workspaceTimezone}
-                  resolvableIds={resolvableIds}
-                />
-              ))
-            )}
-          </section>
+          {/* The day sheet: the roster to read at a glance, then each member's full sheet, then the
+              project-wide panels. Sections are separated by space and rules, not boxes. */}
+          <div className="flex flex-col gap-12 pt-2">
+            <section aria-labelledby="board-members" className="flex flex-col">
+              <h2 id="board-members" className="border-b-2 border-rule-strong pb-2.5 text-lg leading-tight font-bold">
+                Team
+              </h2>
+              {board.members.length === 0 ? (
+                <Empty className="rounded-none border-b">
+                  <EmptyHeader>
+                    <EmptyTitle className="font-normal text-muted-foreground">No members to show for this date.</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
+              ) : (
+                <>
+                  <TeamRoster members={ordered} wsSlug={ws} projectKey={key} />
+                  <div className="flex flex-col gap-10 pt-8">
+                    {ordered.map((member) => (
+                      <MemberRow
+                        key={member.userId}
+                        member={member}
+                        wsSlug={ws}
+                        projectKey={key}
+                        date={board.date}
+                        canManageLeave={canManageLeave}
+                        timezone={project.workspaceTimezone}
+                        resolvableIds={resolvableIds}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <OverEstimatePanel items={board.overEstimate} wsSlug={ws} projectKey={key} />
-            <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} timezone={project.workspaceTimezone} resolvableIds={resolvableIds} />
+            <div className="grid gap-10 lg:grid-cols-2">
+              <OverEstimatePanel items={board.overEstimate} wsSlug={ws} projectKey={key} />
+              <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} timezone={project.workspaceTimezone} resolvableIds={resolvableIds} />
+            </div>
           </div>
         </>
       )}

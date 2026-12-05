@@ -16,6 +16,9 @@ import { Button } from "@/components/ui/button";
  * A button that asks before it acts: the trigger opens a dialog, and `onConfirm` runs only from the
  * dialog's confirm button. Use it for every destructive or hard-to-undo action (deactivate, remove,
  * delete, cancel). The dialog stays open, with a spinner, until `onConfirm` settles.
+ *
+ * Pass `open` and `onOpenChange` to control it from elsewhere (e.g. a row menu item): then it renders
+ * only the dialog, with no trigger button of its own.
  */
 export function ConfirmAction({
   label,
@@ -28,9 +31,11 @@ export function ConfirmAction({
   size = "sm",
   disabled,
   className,
+  open: controlledOpen,
+  onOpenChange,
 }: {
-  /** The trigger button's text, and its accessible name unless `ariaLabel` is given. */
-  label: string;
+  /** The trigger button's text, and its accessible name unless `ariaLabel` is given. Not needed when controlled. */
+  label?: string;
   /** A fuller accessible name for the trigger when several rows share the same `label`, e.g. "Delete frontend". */
   ariaLabel?: string;
   title: string;
@@ -42,9 +47,15 @@ export function ConfirmAction({
   size?: "default" | "sm" | "xs";
   disabled?: boolean;
   className?: string;
+  /** Controlled mode: whether the dialog is open. Omit for the built-in trigger button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const controlled = controlledOpen !== undefined;
+  const open = controlled ? controlledOpen : ownOpen;
+  const setOpen = (next: boolean) => (controlled ? onOpenChange?.(next) : setOwnOpen(next));
 
   async function confirm() {
     setBusy(true);
@@ -58,6 +69,7 @@ export function ConfirmAction({
 
   return (
     <>
+      {!controlled && (
       <Button
         type="button"
         variant={variant}
@@ -69,6 +81,7 @@ export function ConfirmAction({
       >
         {label}
       </Button>
+      )}
       <AlertDialog open={open} onOpenChange={(next) => !busy && setOpen(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>

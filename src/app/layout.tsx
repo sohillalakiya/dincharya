@@ -1,12 +1,22 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Geist_Mono, Hind } from "next/font/google";
+import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Archivo with its width axis: the normal cut for UI text, the narrow heavy cut for numerals and keys.
+const archivo = Archivo({
+  variable: "--font-archivo",
   subsets: ["latin"],
+  axes: ["wdth"],
+});
+
+// Devanagari for the Hindi weekday on the Today calendar leaf.
+const hind = Hind({
+  variable: "--font-hind",
+  subsets: ["devanagari"],
+  weight: ["400", "500"],
 });
 
 const geistMono = Geist_Mono({
@@ -23,11 +33,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
+      className={`${archivo.variable} ${hind.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-muted/40">
-        <TooltipProvider>{children}</TooltipProvider>
-        <Toaster position="top-right" richColors closeButton />
+      <body className="flex min-h-full flex-col bg-background">
+        <ThemeProvider>
+          <TooltipProvider>{children}</TooltipProvider>
+          <Toaster position="top-right" richColors closeButton />
+        </ThemeProvider>
       </body>
     </html>
   );

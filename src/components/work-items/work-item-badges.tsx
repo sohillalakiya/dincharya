@@ -1,3 +1,4 @@
+import { InkTag } from "@/components/ink-tag";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { WorkItemListRow } from "@/server/queries/work-items";
@@ -36,33 +37,31 @@ export function humanize(value: string): string {
   return spaced.charAt(0).toUpperCase() + spaced.slice(1);
 }
 
-const STATUS_CLASS: Record<WorkItemStatus, string> = {
-  open: "border-border bg-background text-foreground",
-  in_progress: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  done: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-  cancelled: "bg-muted text-muted-foreground line-through",
-};
+type Tone = React.ComponentProps<typeof InkTag>["tone"];
 
-const PRIORITY_CLASS: Record<WorkItemPriority, string> = {
-  high: "bg-destructive/10 text-destructive",
-  medium: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  low: "bg-muted text-muted-foreground",
-};
+// Stamps are outlined InkTags, never filled chips: indigo while work is under way, green once done,
+// cancelled struck through in pencil grey; high priority in calendar red, medium in saffron (caution).
+const STATUS_TONE: Record<WorkItemStatus, Tone> = { open: "plain", in_progress: "indigo", done: "success", cancelled: "plain" };
+const PRIORITY_TONE: Record<WorkItemPriority, Tone> = { high: "red", medium: "saffron", low: "plain" };
 
 export function StatusBadge({ status }: { status: WorkItemStatus }) {
-  return <Badge className={STATUS_CLASS[status]}>{STATUS_LABELS[status]}</Badge>;
+  return (
+    <InkTag tone={STATUS_TONE[status]} className={cn(status === "open" && "text-foreground", status === "cancelled" && "line-through")}>
+      {STATUS_LABELS[status]}
+    </InkTag>
+  );
 }
 
 export function PriorityBadge({ priority }: { priority: WorkItemPriority }) {
-  return <Badge className={PRIORITY_CLASS[priority]}>{PRIORITY_LABELS[priority]}</Badge>;
+  return <InkTag tone={PRIORITY_TONE[priority]}>{PRIORITY_LABELS[priority]}</InkTag>;
 }
 
 export function TypeBadge({ type }: { type: WorkItemType }) {
-  return <Badge variant="outline">{TYPE_LABELS[type]}</Badge>;
+  return <InkTag>{TYPE_LABELS[type]}</InkTag>;
 }
 
 export function OverEstimateBadge() {
-  return <Badge variant="destructive">Over estimate</Badge>;
+  return <InkTag tone="red">Over estimate</InkTag>;
 }
 
 /** A tag as an outline badge with its colour as a dot, so every tag colour stays readable on light and dark. */
