@@ -362,7 +362,7 @@ The sign-in screens are one sheet centred on the paper: from `lg` the 300px leaf
 Spacing steps are 4, 8, 16, 24, 40 and 48px; table rows use 10 to 14px vertical padding between hairlines.
 
 ### Named Rules
-**The Ruled Table Rule.** Project content is ruled paper: a 2px ink rule under the project head, hairlines between rows, dashed hairlines around empty states. Tables, not cards. No card inside a card.
+**The Ruled Table Rule.** Project content is ruled paper: a 2px ink rule under the project head, hairlines between rows, dashed hairlines around empty states, which are words only (no icon tile). Tables, not cards. No card inside a card.
 
 **The Space-And-Rule Rule.** Sections are separated by space and rules, not boxes: every heading (the Board's dateline, Team, a member's name, a panel's list; an item file's sections; every settings, Admin and My leave register and form) stands on a 2px ink rule, every line below it on a hairline. The one box a screen may carry is its calendar leaf: the Board's dateline leaf, Today's leaf, the sign-in leaf. Nothing is boxed inside a leaf.
 

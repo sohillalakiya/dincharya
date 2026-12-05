@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, UsersIcon } from "lucide-react";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon } from "lucide-react";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { boardLink } from "@/lib/links";
 import { cn } from "@/lib/utils";
@@ -105,9 +105,6 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
     return (
       <Empty className="rounded-none border-y p-8">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UsersIcon />
-          </EmptyMedia>
           <EmptyTitle className="font-normal text-muted-foreground">No members to show.</EmptyTitle>
         </EmptyHeader>
       </Empty>

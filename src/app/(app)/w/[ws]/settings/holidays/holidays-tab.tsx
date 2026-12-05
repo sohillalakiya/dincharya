@@ -1,10 +1,9 @@
 "use client";
 
-import { CalendarOffIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -63,9 +62,6 @@ export function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) {
     return (
       <Empty className={RULED_EMPTY}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <CalendarOffIcon />
-          </EmptyMedia>
           <EmptyTitle>No holidays yet</EmptyTitle>
           <EmptyDescription>Add the first one above.</EmptyDescription>
         </EmptyHeader>
@@ -101,7 +97,7 @@ function HolidayRowView({ holiday }: { holiday: HolidayRow }) {
 
   return (
     <TableRow className="align-top">
-      <TableCell className="py-3 font-semibold text-destructive tabular-nums">
+      <TableCell className="font-semicondensed py-3 text-[0.9375rem] font-bold tracking-[0.01em] text-destructive tabular-nums">
         <time dateTime={holiday.date}>{formatDay(holiday.date)}</time>
       </TableCell>
       <TableCell className="py-3 font-medium whitespace-normal">{holiday.name}</TableCell>

@@ -2,7 +2,6 @@
 
 import {
   Bell as BellIcon,
-  BellOff,
   CalendarClock,
   CheckCheck,
   CalendarX,
@@ -18,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { EodDigestPayload } from "@/lib/notifications";
 import { useAction } from "@/lib/use-action";
@@ -190,9 +189,6 @@ export function NotificationBell({ className }: { className?: string }) {
         {items.length === 0 ? (
           <Empty className="py-10">
             <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <BellOff />
-              </EmptyMedia>
               <EmptyTitle>You&apos;re all caught up</EmptyTitle>
               <EmptyDescription>No notifications yet.</EmptyDescription>
             </EmptyHeader>

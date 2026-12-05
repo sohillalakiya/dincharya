@@ -1,13 +1,12 @@
 "use client";
 
-import { PlaneIcon } from "lucide-react";
 import { useState } from "react";
 import { FormError } from "@/components/register/form-error";
 import { RULED_EMPTY } from "@/components/register/ruled";
 import { ConfirmAction } from "@/components/confirm-action";
 import { InkTag } from "@/components/ink-tag";
 import { Button } from "@/components/ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -62,9 +61,6 @@ export function MyLeaveList({ rows, removableFrom }: { rows: MyLeaveRow[]; remov
     return (
       <Empty className={RULED_EMPTY}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <PlaneIcon />
-          </EmptyMedia>
           <EmptyTitle>No leave recorded</EmptyTitle>
           <EmptyDescription>Leave you add above shows up here.</EmptyDescription>
         </EmptyHeader>
@@ -96,7 +92,7 @@ function LeaveRow({ row, removable }: { row: MyLeaveRow; removable: boolean }) {
         <time
           dateTime={row.date}
           className={cn(
-            "w-36 font-semibold tabular-nums",
+            "font-semicondensed w-36 text-[0.9375rem] font-bold tracking-[0.01em] tabular-nums",
             !removable ? "text-muted-foreground" : row.part === "full" ? "text-destructive" : undefined,
           )}
         >

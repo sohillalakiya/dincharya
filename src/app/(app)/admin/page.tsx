@@ -1,10 +1,9 @@
-import { BuildingIcon } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RULED_EMPTY, RULED_HEAD, RULED_TABLE } from "@/components/register/ruled";
 import { RuledSection } from "@/components/register/ruled-section";
 import { PageContainer } from "@/components/page-header";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
@@ -54,9 +53,6 @@ export default async function AdminPage() {
           {workspaces.length === 0 ? (
             <Empty className={RULED_EMPTY}>
               <EmptyHeader>
-                <EmptyMedia variant="icon">
-                  <BuildingIcon />
-                </EmptyMedia>
                 <EmptyTitle>No workspaces yet</EmptyTitle>
                 <EmptyDescription>Create the first one with the form below.</EmptyDescription>
               </EmptyHeader>

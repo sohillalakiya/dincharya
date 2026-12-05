@@ -1,11 +1,11 @@
 "use client";
 
-import { UserMinusIcon, UserRoundCogIcon, UsersIcon } from "lucide-react";
+import { UserMinusIcon, UserRoundCogIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { InkTag } from "@/components/ink-tag";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -158,9 +158,6 @@ export function MembersTable({
     return (
       <Empty className={RULED_EMPTY}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UsersIcon />
-          </EmptyMedia>
           <EmptyTitle>No members yet</EmptyTitle>
           <EmptyDescription>Add workspace members below to give them access to this project.</EmptyDescription>
         </EmptyHeader>

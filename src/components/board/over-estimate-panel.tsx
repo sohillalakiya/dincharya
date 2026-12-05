@@ -1,7 +1,6 @@
-import { TimerIcon } from "lucide-react";
 import Link from "next/link";
 import { InkTag } from "@/components/ink-tag";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { workItemLink } from "@/lib/links";
 import type { OverEstimateItem } from "@/server/board/day";
 
@@ -31,9 +30,6 @@ export function OverEstimatePanel({
       {items.length === 0 ? (
         <Empty className="rounded-none border-y p-4">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <TimerIcon />
-            </EmptyMedia>
             <EmptyTitle className="font-normal text-muted-foreground">No work items are over estimate.</EmptyTitle>
           </EmptyHeader>
         </Empty>

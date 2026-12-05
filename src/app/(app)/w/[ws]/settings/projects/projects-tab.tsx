@@ -1,12 +1,12 @@
 "use client";
 
-import { ArchiveIcon, ArchiveRestoreIcon, FolderKanbanIcon, PencilIcon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon } from "lucide-react";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { InkTag } from "@/components/ink-tag";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -177,9 +177,6 @@ export function ProjectsTable({ projects, wsSlug }: { projects: ProjectRow[]; ws
     return (
       <Empty className={RULED_EMPTY}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderKanbanIcon />
-          </EmptyMedia>
           <EmptyTitle>No projects yet</EmptyTitle>
           <EmptyDescription>Create the first project below, then add its members.</EmptyDescription>
         </EmptyHeader>

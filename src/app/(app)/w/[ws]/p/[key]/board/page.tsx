@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { UsersIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BoardHeader } from "@/components/board/board-header";
 import { BoardDateline } from "@/components/board/board-dateline";
@@ -10,7 +9,7 @@ import { OpenBlockersPanel } from "@/components/board/open-blockers-panel";
 import { OverEstimatePanel } from "@/components/board/over-estimate-panel";
 import { TeamRoster } from "@/components/board/team-roster";
 import { PageContainer } from "@/components/page-header";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay } from "@/lib/format";
 import { getBoardDay } from "@/server/board/day";
 import { getBoardSummary, type SummaryRow } from "@/server/board/summary";
@@ -130,9 +129,6 @@ export default async function BoardPage({
               {board.members.length === 0 ? (
                 <Empty className="rounded-none border-b">
                   <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <UsersIcon />
-                    </EmptyMedia>
                     <EmptyTitle className="font-normal text-muted-foreground">No members to show for this date.</EmptyTitle>
                   </EmptyHeader>
                 </Empty>

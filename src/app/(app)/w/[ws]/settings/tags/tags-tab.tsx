@@ -1,10 +1,11 @@
 "use client";
 
-import { CheckIcon, PencilIcon, TagIcon, Trash2Icon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { CheckIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { TAG_COLORS, type TagColor } from "@/lib/tags";
@@ -88,12 +89,22 @@ function TagRowView({ tag }: { tag: TagRow }) {
                 aria-pressed={selected}
                 disabled={submitting}
                 onClick={() => !selected && run(() => recolorTagAction({ tagId: tag.id, color: c }), { success: "Tag color changed" })}
-                style={{ backgroundColor: c }}
-                className={`flex size-6 items-center justify-center rounded-full text-white transition-transform outline-none hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 ${
-                  selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""
-                }`}
+                className="group flex size-6 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
               >
-                {selected && <CheckIcon aria-hidden="true" className="size-3.5" />}
+                {/* The tag's own colour prints full; the others stay small faint dots until pointed at,
+                    so a row of tags doesn't read as a rainbow. The button keeps its 24px target. */}
+                <span
+                  aria-hidden="true"
+                  style={{ backgroundColor: c }}
+                  className={cn(
+                    "flex items-center justify-center rounded-full text-white transition-[width,height,opacity] motion-reduce:transition-none",
+                    selected
+                      ? "size-5 ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                      : "size-3 opacity-35 group-hover:size-4 group-hover:opacity-100 group-focus-visible:size-4 group-focus-visible:opacity-100",
+                  )}
+                >
+                  {selected && <CheckIcon className="size-3" />}
+                </span>
               </button>
             );
           })}
@@ -136,9 +147,6 @@ export function TagsTable({ tags }: { tags: TagRow[] }) {
     return (
       <Empty className={RULED_EMPTY}>
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <TagIcon />
-          </EmptyMedia>
           <EmptyTitle>No tags yet</EmptyTitle>
           <EmptyDescription>Tags appear here once someone adds one to a work item.</EmptyDescription>
         </EmptyHeader>

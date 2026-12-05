@@ -1,7 +1,6 @@
-import { CircleCheckIcon } from "lucide-react";
 import { BoardBlockerList } from "@/components/board/board-blocker-list";
 import { InkTag } from "@/components/ink-tag";
-import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import type { BoardBlocker } from "@/server/board/day";
 
 /** Every open blocker in the project, whatever its date (screens.md's "Open blockers panel"); leads and workspace admins can Resolve here. */
@@ -34,9 +33,6 @@ export function OpenBlockersPanel({
       {blockers.length === 0 ? (
         <Empty className="rounded-none border-y p-4">
           <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <CircleCheckIcon />
-            </EmptyMedia>
             <EmptyTitle className="font-normal text-muted-foreground">No open blockers.</EmptyTitle>
           </EmptyHeader>
         </Empty>

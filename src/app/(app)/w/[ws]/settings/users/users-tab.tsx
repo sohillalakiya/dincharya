@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { CopyIcon, KeyRoundIcon, UserCheckIcon, UserMinusIcon, UserXIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -244,10 +245,13 @@ function ProjectList({ projects }: { projects: WorkspaceMemberRow["projects"] })
   return (
     <ul className="flex min-w-40 flex-col gap-0.5">
       {projects.map((p) => (
-        <li key={p.key} className={p.archived ? "text-muted-foreground" : undefined}>
-          {p.name} <span className="text-xs font-semibold text-muted-foreground">({p.key})</span>
-          {p.role === "lead" && " · lead"}
-          {p.archived && " (archived)"}
+        <li key={p.key} className={cn("flex items-baseline gap-2", p.archived && "text-muted-foreground")}>
+          <span className="font-condensed w-10 shrink-0 text-[0.9375rem] leading-none font-black tracking-[0.02em]">{p.key}</span>
+          <span>
+            {p.name}
+            {p.role === "lead" && " · lead"}
+            {p.archived && " (archived)"}
+          </span>
         </li>
       ))}
     </ul>

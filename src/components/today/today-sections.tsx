@@ -1,9 +1,9 @@
-import { CheckIcon, FolderKanbanIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { InkTag } from "@/components/ink-tag";
 import { ItemPicker } from "@/components/today/item-picker";
 import { YesterdayEod } from "@/components/today/yesterday-eod";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay, formatTime } from "@/lib/format";
 import type { DayPlanSummary, TodayView, TodayWorkspaceView } from "@/server/queries/today";
 
@@ -67,9 +67,6 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
     return (
       <Empty className="border">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <FolderKanbanIcon />
-          </EmptyMedia>
           <EmptyTitle>No projects yet</EmptyTitle>
           <EmptyDescription>
             You have not been added to any project yet. Once a workspace admin adds you, your daily plan shows up here.

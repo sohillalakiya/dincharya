@@ -858,7 +858,16 @@ export function WorkItemDetailView({
       <WorkItemHeader item={item} itemKey={itemKey} listHref={listHref} canEdit={permissions.edit} canDelete={permissions.delete} />
 
       <div className="grid items-start gap-x-14 gap-y-12 pt-2 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className={cn(COLUMN, "min-w-0")}>
+        {/* The item's standing (owner, estimate, tags) comes first in the page's order, so a phone shows
+            it right under the heading and a keyboard or screen reader reaches it in that same order;
+            from lg it is placed in the right-hand column. */}
+        <div className={cn(COLUMN, "lg:col-start-2 lg:row-start-1")}>
+          <WorkItemDetailsSection item={item} members={members} />
+          <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
+          <WorkItemTags item={item} />
+        </div>
+
+        <div className={cn(COLUMN, "min-w-0 lg:col-start-1 lg:row-start-1")}>
           <Section title="Description">
             <p className="text-sm leading-relaxed whitespace-pre-wrap">{item.description}</p>
           </Section>
@@ -893,11 +902,6 @@ export function WorkItemDetailView({
           </Section>
         </div>
 
-        <div className={`${COLUMN} order-first lg:order-none`}>
-          <WorkItemDetailsSection item={item} members={members} />
-          <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
-          <WorkItemTags item={item} />
-        </div>
       </div>
     </PageContainer>
   );
