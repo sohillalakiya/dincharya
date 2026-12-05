@@ -9,6 +9,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDate } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import { addProjectMemberAction, removeProjectMemberAction, setProjectRoleAction } from "@/server/actions/projects";
 import type { ProjectMemberCandidate, ProjectMemberRow } from "@/server/queries/projects";
@@ -73,7 +74,17 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
   );
 }
 
-function MemberRow({ projectId, projectName, member }: { projectId: string; projectName: string; member: ProjectMemberRow }) {
+function MemberRow({
+  projectId,
+  projectName,
+  member,
+  timezone,
+}: {
+  projectId: string;
+  projectName: string;
+  member: ProjectMemberRow;
+  timezone: string;
+}) {
   const { run, submitting, error } = useAction();
   const nextRole = member.role === "lead" ? "member" : "lead";
 
@@ -84,7 +95,7 @@ function MemberRow({ projectId, projectName, member }: { projectId: string; proj
       <TableCell>
         <Badge variant={member.role === "lead" ? "secondary" : "outline"}>{member.role === "lead" ? "Lead" : "Member"}</Badge>
       </TableCell>
-      <TableCell className="text-muted-foreground">{member.joinedAt.toLocaleDateString()}</TableCell>
+      <TableCell className="text-muted-foreground">{formatDate(member.joinedAt, timezone)}</TableCell>
       <TableCell>
         <div className="flex flex-col items-end gap-2">
           <div className="flex justify-end gap-1.5">
@@ -125,10 +136,13 @@ export function MembersTable({
   projectId,
   projectName,
   members,
+  timezone,
 }: {
   projectId: string;
   projectName: string;
   members: ProjectMemberRow[];
+  /** The workspace's timezone, for the joined date. */
+  timezone: string;
 }) {
   if (members.length === 0) {
     return (
@@ -158,7 +172,7 @@ export function MembersTable({
       </TableHeader>
       <TableBody>
         {members.map((m) => (
-          <MemberRow key={m.userId} projectId={projectId} projectName={projectName} member={m} />
+          <MemberRow key={m.userId} projectId={projectId} projectName={projectName} member={m} timezone={timezone} />
         ))}
       </TableBody>
     </Table>

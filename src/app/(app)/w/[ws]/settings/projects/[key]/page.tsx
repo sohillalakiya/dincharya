@@ -55,7 +55,7 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <MembersTable projectId={project.id} projectName={project.name} members={members} />
+          <MembersTable projectId={project.id} projectName={project.name} members={members} timezone={project.workspaceTimezone} />
         </CardContent>
       </Card>
 

@@ -106,12 +106,17 @@ export function MemberRow({
   projectKey,
   date,
   canManageLeave,
+  timezone,
+  resolvableIds,
 }: {
   member: BoardMemberRow;
   wsSlug: string;
   projectKey: string;
   date: string;
   canManageLeave: boolean;
+  timezone: string;
+  /** Blockers whose Resolve shows for this actor. */
+  resolvableIds: string[];
 }) {
   return (
     <div data-testid="member-row" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
@@ -147,7 +152,7 @@ export function MemberRow({
             Open blockers
             <Badge variant="destructive">{member.openBlockers.length}</Badge>
           </h3>
-          <BoardBlockerList blockers={member.openBlockers} wsSlug={wsSlug} projectKey={projectKey} />
+          <BoardBlockerList blockers={member.openBlockers} wsSlug={wsSlug} projectKey={projectKey} timezone={timezone} resolvableIds={resolvableIds} />
         </div>
       )}
     </div>

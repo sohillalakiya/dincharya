@@ -31,10 +31,14 @@ export function BoardBlockerList({
   blockers,
   wsSlug,
   projectKey,
+  timezone,
+  resolvableIds,
 }: {
   blockers: BoardBlocker[];
   wsSlug: string;
   projectKey: string;
+  timezone: string;
+  resolvableIds: string[];
 }) {
   if (blockers.length === 0) return <p className="text-sm text-muted-foreground">No open blockers.</p>;
   return (
@@ -50,7 +54,7 @@ export function BoardBlockerList({
             </span>{" "}
             {blocker.workItemTitle}
           </Link>
-          <BlockerList blockers={[toBlockerRow(blocker)]} />
+          <BlockerList blockers={[toBlockerRow(blocker)]} timezone={timezone} resolvableIds={resolvableIds} />
         </li>
       ))}
     </ul>

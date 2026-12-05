@@ -58,11 +58,12 @@ export default async function AdminPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Slug</TableHead>
                     <TableHead>Timezone</TableHead>
-                    <TableHead className="text-right">Admins</TableHead>
+                    <TableHead className="text-right">Projects</TableHead>
+                    <TableHead className="text-right">Members</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {workspaces.map((ws, i) => (
+                  {workspaces.map((ws) => (
                     <TableRow key={ws.id}>
                       <TableCell className="font-medium">
                         <Link href={`/w/${ws.slug}/settings`} className="hover:underline">
@@ -71,7 +72,8 @@ export default async function AdminPage() {
                       </TableCell>
                       <TableCell className="font-mono text-xs text-muted-foreground">{ws.slug}</TableCell>
                       <TableCell className="text-muted-foreground">{ws.timezone}</TableCell>
-                      <TableCell className="text-right tabular-nums">{adminsByWorkspace[i].length}</TableCell>
+                      <TableCell className="text-right tabular-nums">{ws.projectCount}</TableCell>
+                      <TableCell className="text-right tabular-nums">{ws.memberCount}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

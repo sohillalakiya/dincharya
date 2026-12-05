@@ -18,6 +18,7 @@ import { getProjectByKey } from "@/server/queries/projects";
 import { listActiveProjectMembers, listProjectTags } from "@/server/queries/work-items";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
+import { resolvableBlockerIds } from "@/server/work-item-permissions";
 import type { WsClock } from "@/server/time";
 import { BoardSummary } from "./summary";
 
@@ -93,6 +94,11 @@ export default async function BoardPage({
   const canManageLeave =
     actor.isSuperAdmin || actor.workspaceRoles[project.workspaceId] === "admin" || actor.projectRoles[project.id] === "lead";
 
+  // Open blockers appear both under their raiser and in the project panel; work out Resolve once for all.
+  const resolvableIds = board
+    ? resolvableBlockerIds(actor, project, [...board.openBlockers, ...board.members.flatMap((m) => m.openBlockers)])
+    : [];
+
   const description =
     tab === "summary" ? "How each member kept up over the last 30 days." : board ? `Plans, EODs and blockers for ${formatDay(board.date)}` : undefined;
 
@@ -131,6 +137,8 @@ export default async function BoardPage({
                   projectKey={key}
                   date={board.date}
                   canManageLeave={canManageLeave}
+                  timezone={project.workspaceTimezone}
+                  resolvableIds={resolvableIds}
                 />
               ))
             )}
@@ -138,7 +146,7 @@ export default async function BoardPage({
 
           <div className="grid gap-6 lg:grid-cols-2">
             <OverEstimatePanel items={board.overEstimate} wsSlug={ws} projectKey={key} />
-            <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} />
+            <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} timezone={project.workspaceTimezone} resolvableIds={resolvableIds} />
           </div>
         </>
       )}

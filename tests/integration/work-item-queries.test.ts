@@ -227,6 +227,19 @@ describe("getWorkItemDetail", () => {
     });
   });
 
+  test("hasPlanEntries is true once the item is in any plan, even an unsubmitted one", async () => {
+    const { ws, project, reporter, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: project.orgId, projectId: project.id, reporterId: reporter.id, number: 1 });
+    expect((await getWorkItemDetail(db, actor, ws.slug, project.key, 1, new Date())).hasPlanEntries).toBe(false);
+
+    // A draft plan: not in the daily log, but it still blocks Delete.
+    const plan = await makeDayPlan(db, { orgId: project.orgId, userId: reporter.id, projectId: project.id, date: "2026-12-04" });
+    await makeEntry(db, { orgId: project.orgId, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+    const detail = await getWorkItemDetail(db, actor, ws.slug, project.key, 1, new Date());
+    expect(detail.dailyLog).toEqual([]);
+    expect(detail.hasPlanEntries).toBe(true);
+  });
+
   test("the daily log lists one row per entry in a submitted plan, ordered by date then member name, and skips unsubmitted plans", async () => {
     const { ws, project, reporter, actor } = await setup();
     const item = await makeWorkItem(db, {

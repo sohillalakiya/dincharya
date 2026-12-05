@@ -159,6 +159,8 @@ describe("projects", () => {
       for (const a of [await actorFor(db, member.id), await actorFor(db, admin.id), actor]) {
         expect((await getProjectByKey(db, a, "alpha", "WEB")).id).toBe(p.id);
       }
+      // It carries the workspace's timezone, so pages can show times in the workspace's local time.
+      expect((await getProjectByKey(db, actor, "alpha", "WEB")).workspaceTimezone).toBe(ws.timezone);
       await expect(getProjectByKey(db, actor, "alpha", "NOPE")).rejects.toMatchObject({ code: "NOT_FOUND" });
       await expect(getProjectByKey(db, actor, "missing", "WEB")).rejects.toMatchObject({ code: "NOT_FOUND" });
     });

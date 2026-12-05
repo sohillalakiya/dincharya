@@ -46,6 +46,7 @@ import {
   TYPE_OPTIONS,
   TypeBadge,
 } from "@/components/work-items/work-item-badges";
+import { formatDateTime } from "@/lib/format";
 import { formatDay } from "@/lib/format";
 import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
@@ -63,6 +64,12 @@ import {
   updateWorkItemAction,
 } from "@/server/actions/work-items";
 import type { ActiveProjectMember, WorkItemDetail } from "@/server/queries/work-items";
+import type { WorkItemPermissions } from "@/server/work-item-permissions";
+
+/** "1 day", "1.5 days", "3 days". */
+function daysLabel(days: number): string {
+  return `${days} ${days === 1 ? "day" : "days"}`;
+}
 
 function ErrorAlert({ error, className }: { error: string | null; className?: string }) {
   if (!error) return null;
@@ -223,7 +230,19 @@ function WorkItemEditDialog({ item }: { item: WorkItemDetail }) {
  * actor gets the server's `NOT_FOUND`/`CONFLICT` as a toast and in the `ErrorAlert` instead of a
  * hidden button. Cancel and Delete ask first (ConfirmAction); the rest are easy to undo.
  */
-function WorkItemActions({ item, itemKey, listHref }: { item: WorkItemDetail; itemKey: string; listHref: string }) {
+function WorkItemActions({
+  item,
+  itemKey,
+  listHref,
+  canEdit,
+  canDelete,
+}: {
+  item: WorkItemDetail;
+  itemKey: string;
+  listHref: string;
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
   const { run, submitting, error } = useAction();
   const router = useRouter();
   // Which button started the running action, so only that one shows the spinner.
@@ -241,7 +260,7 @@ function WorkItemActions({ item, itemKey, listHref }: { item: WorkItemDetail; it
   return (
     <div className="flex flex-col items-start gap-2 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
-        <WorkItemEditDialog item={item} />
+        {canEdit && <WorkItemEditDialog item={item} />}
         {item.status === "open" && (
           <Button
             type="button"
@@ -280,7 +299,7 @@ function WorkItemActions({ item, itemKey, listHref }: { item: WorkItemDetail; it
             Reopen
           </Button>
         )}
-        {item.status === "cancelled" ? (
+        {!canEdit ? null : item.status === "cancelled" ? (
           <Button
             type="button"
             variant="outline"
@@ -302,22 +321,24 @@ function WorkItemActions({ item, itemKey, listHref }: { item: WorkItemDetail; it
             onConfirm={() => act("cancel", () => cancelWorkItemAction({ id: item.id }), "Work item cancelled")}
           />
         )}
-        <ConfirmAction
-          label="Delete"
-          title={`Delete ${itemKey}?`}
-          description="This can't be undone. An item that is already in someone's plan can't be deleted; cancel it instead."
-          disabled={submitting}
-          onConfirm={async () => {
-            setPending("delete");
-            try {
-              // No refresh: this page's URL 404s once the item is gone, so go to the list instead.
-              const result = await run(() => deleteWorkItemAction({ id: item.id }), { success: "Work item deleted", refresh: false });
-              if (result.ok) router.push(listHref);
-            } finally {
-              setPending(null);
-            }
-          }}
-        />
+        {canDelete && (
+          <ConfirmAction
+            label="Delete"
+            title={`Delete ${itemKey}?`}
+            description="This can't be undone."
+            disabled={submitting}
+            onConfirm={async () => {
+              setPending("delete");
+              try {
+                // No refresh: this page's URL 404s once the item is gone, so go to the list instead.
+                const result = await run(() => deleteWorkItemAction({ id: item.id }), { success: "Work item deleted", refresh: false });
+                if (result.ok) router.push(listHref);
+              } finally {
+                setPending(null);
+              }
+            }}
+          />
+        )}
       </div>
       <ErrorAlert error={error} />
     </div>
@@ -325,7 +346,19 @@ function WorkItemActions({ item, itemKey, listHref }: { item: WorkItemDetail; it
 }
 
 /** Key, badges and title on the left, the actions on the right; the description follows in its own card. */
-function WorkItemHeader({ item, itemKey, listHref }: { item: WorkItemDetail; itemKey: string; listHref: string }) {
+function WorkItemHeader({
+  item,
+  itemKey,
+  listHref,
+  canEdit,
+  canDelete,
+}: {
+  item: WorkItemDetail;
+  itemKey: string;
+  listHref: string;
+  canEdit: boolean;
+  canDelete: boolean;
+}) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
       <div className="min-w-0 space-y-2">
@@ -343,7 +376,7 @@ function WorkItemHeader({ item, itemKey, listHref }: { item: WorkItemDetail; ite
           Reported by {item.reporterName} · {item.assigneeName ? `Assigned to ${item.assigneeName}` : "Unassigned"}
         </p>
       </div>
-      <WorkItemActions item={item} itemKey={itemKey} listHref={listHref} />
+      <WorkItemActions item={item} itemKey={itemKey} listHref={listHref} canEdit={canEdit} canDelete={canDelete} />
     </div>
   );
 }
@@ -496,7 +529,7 @@ function ReEstimateDialog({ item, itemKey }: { item: WorkItemDetail; itemKey: st
           <DialogHeader>
             <DialogTitle>Change the estimate of {itemKey}</DialogTitle>
             <DialogDescription>
-              Now {item.estimateDays} days. The reason is kept in the notes with the old and new estimate.
+              Now {daysLabel(item.estimateDays)}. The reason is kept in the notes with the old and new estimate.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
@@ -532,20 +565,20 @@ function ReEstimateDialog({ item, itemKey }: { item: WorkItemDetail; itemKey: st
 }
 
 /** Original/current estimate, days worked against the estimate, and the over-estimate badge. */
-function WorkItemEstimatePanel({ item, itemKey }: { item: WorkItemDetail; itemKey: string }) {
+function WorkItemEstimatePanel({ item, itemKey, canReEstimate }: { item: WorkItemDetail; itemKey: string; canReEstimate: boolean }) {
   const used = item.estimateDays > 0 ? Math.min(100, (item.daysWorked / item.estimateDays) * 100) : 0;
 
   return (
-    <SectionCard title="Estimate" action={<ReEstimateDialog item={item} itemKey={itemKey} />}>
+    <SectionCard title="Estimate" action={canReEstimate ? <ReEstimateDialog item={item} itemKey={itemKey} /> : undefined}>
       <div className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <div>
             <dt className="text-muted-foreground">Original estimate</dt>
-            <dd className="font-medium">{item.originalEstimateDays ?? "-"} days</dd>
+            <dd className="font-medium">{item.originalEstimateDays === null ? "-" : daysLabel(item.originalEstimateDays)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Current estimate</dt>
-            <dd className="font-medium">{item.estimateDays} days</dd>
+            <dd className="font-medium">{daysLabel(item.estimateDays)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Days worked</dt>
@@ -655,7 +688,15 @@ function WorkItemAddNote({ item }: { item: WorkItemDetail }) {
  * One note, with a delete button that asks first (Task 4.7). Shown for every note; the server's
  * `VALIDATION`/`NOT_FOUND` gates it (permanent-history notes, or a non-author/lead/admin actor).
  */
-function WorkItemNoteItem({ note }: { note: WorkItemDetail["notes"][number] }) {
+function WorkItemNoteItem({
+  note,
+  timezone,
+  canDelete,
+}: {
+  note: WorkItemDetail["notes"][number];
+  timezone: string;
+  canDelete: boolean;
+}) {
   const { run, submitting, error } = useAction();
   const [confirming, setConfirming] = useState(false);
 
@@ -665,25 +706,27 @@ function WorkItemNoteItem({ note }: { note: WorkItemDetail["notes"][number] }) {
         <span className="flex min-w-0 items-center gap-2">
           <Badge variant="secondary">{humanize(note.kind)}</Badge>
           <span className="truncate">
-            <span className="font-medium text-foreground">{note.authorName}</span> · {note.createdAt.toLocaleString()}
+            <span className="font-medium text-foreground">{note.authorName}</span> · {formatDateTime(note.createdAt, timezone)}
           </span>
         </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label="Delete note"
-          disabled={submitting}
-          onClick={() => setConfirming(true)}
-          className="text-muted-foreground hover:text-destructive"
-        >
-          <Trash2Icon aria-hidden="true" />
-        </Button>
+        {canDelete && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label="Delete note"
+            disabled={submitting}
+            onClick={() => setConfirming(true)}
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <Trash2Icon aria-hidden="true" />
+          </Button>
+        )}
       </div>
       <p className="mt-2 whitespace-pre-wrap">{note.body}</p>
       {(note.oldEstimateDays !== null || note.newEstimateDays !== null) && (
         <p className="mt-1 text-xs text-muted-foreground">
-          {note.oldEstimateDays} → {note.newEstimateDays} days
+          {note.oldEstimateDays} → {note.newEstimateDays === null ? "-" : daysLabel(note.newEstimateDays)}
         </p>
       )}
       <ErrorAlert error={error} className="mt-2" />
@@ -714,12 +757,20 @@ function WorkItemNoteItem({ note }: { note: WorkItemDetail["notes"][number] }) {
 }
 
 /** Newest first. */
-function WorkItemNotes({ notes }: { notes: WorkItemDetail["notes"] }) {
+function WorkItemNotes({
+  notes,
+  timezone,
+  deletableIds,
+}: {
+  notes: WorkItemDetail["notes"];
+  timezone: string;
+  deletableIds: string[];
+}) {
   if (notes.length === 0) return <p className="text-sm text-muted-foreground">No notes yet.</p>;
   return (
     <ul className="flex flex-col gap-3">
       {notes.map((note) => (
-        <WorkItemNoteItem key={note.id} note={note} />
+        <WorkItemNoteItem key={note.id} note={note} timezone={timezone} canDelete={deletableIds.includes(note.id)} />
       ))}
     </ul>
   );
@@ -734,18 +785,24 @@ export function WorkItemDetailView({
   members,
   wsSlug,
   projectKey,
+  timezone,
+  permissions,
 }: {
   item: WorkItemDetail;
   members: ActiveProjectMember[];
   wsSlug: string;
   projectKey: string;
+  /** The workspace's timezone: note and blocker times show in its local time. */
+  timezone: string;
+  /** What the actor may do here; controls they may not use are hidden (the server checks regardless). */
+  permissions: WorkItemPermissions;
 }) {
   const itemKey = `${projectKey}-${item.number}`;
   const listHref = `/w/${wsSlug}/p/${projectKey}/work-items`;
 
   return (
     <PageContainer>
-      <WorkItemHeader item={item} itemKey={itemKey} listHref={listHref} />
+      <WorkItemHeader item={item} itemKey={itemKey} listHref={listHref} canEdit={permissions.edit} canDelete={permissions.delete} />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="flex min-w-0 flex-col gap-6">
@@ -754,7 +811,7 @@ export function WorkItemDetailView({
           </SectionCard>
 
           <SectionCard title="Blockers" action={<RaiseBlockerDialog workItemId={item.id} />}>
-            <BlockerList blockers={item.blockers} />
+            <BlockerList blockers={item.blockers} timezone={timezone} resolvableIds={permissions.resolvableBlockerIds} />
           </SectionCard>
 
           <SectionCard title="Daily log">
@@ -764,14 +821,14 @@ export function WorkItemDetailView({
           <SectionCard title="Notes">
             <div className="flex flex-col gap-5">
               <WorkItemAddNote item={item} />
-              <WorkItemNotes notes={item.notes} />
+              <WorkItemNotes notes={item.notes} timezone={timezone} deletableIds={permissions.deletableNoteIds} />
             </div>
           </SectionCard>
         </div>
 
         <div className="flex flex-col gap-6">
           <WorkItemDetailsCard item={item} members={members} />
-          <WorkItemEstimatePanel item={item} itemKey={itemKey} />
+          <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
           <WorkItemTags item={item} />
         </div>
       </div>

@@ -2,12 +2,12 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
 import { workspaces } from "@/server/db/schema";
-import { getWorkspaceBySlug, listWorkspaceAdmins } from "@/server/queries/workspaces";
+import { getWorkspaceBySlug, listWorkspaceAdmins, listWorkspaces } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { createWorkspace, updateWorkspace } from "@/server/services/workspaces";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
-import { makeMember, makeOrg, makeUser, makeWorkspace } from "../helpers/factories";
+import { makeMember, makeOrg, makeProject, makeUser, makeWorkspace } from "../helpers/factories";
 
 describe("workspaces", () => {
   beforeEach(async () => {
@@ -156,6 +156,32 @@ describe("workspaces", () => {
         banned: true,
         mustChangePassword: true,
       });
+    });
+  });
+  describe("listWorkspaces", () => {
+    test("counts each workspace's active projects and active members, in the actor's org only", async () => {
+      const org = await makeOrg(db);
+      const admin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      const actor = await actorFor(db, admin.id);
+
+      const web = await makeWorkspace(db, { orgId: org.id, name: "Web Team" });
+      await makeProject(db, { orgId: org.id, workspaceId: web.id });
+      await makeProject(db, { orgId: org.id, workspaceId: web.id });
+      await makeProject(db, { orgId: org.id, workspaceId: web.id, archivedAt: new Date() });
+      for (const removedAt of [null, null, new Date()]) {
+        const u = await makeUser(db, { orgId: org.id });
+        await makeMember(db, { orgId: org.id, userId: u.id, workspaceId: web.id, removedAt });
+      }
+      await makeWorkspace(db, { orgId: org.id, name: "Empty Team" });
+
+      const otherOrg = await makeOrg(db);
+      await makeWorkspace(db, { orgId: otherOrg.id, name: "Elsewhere" });
+
+      const list = await listWorkspaces(db, actor);
+      expect(list.map((w) => [w.name, w.projectCount, w.memberCount])).toEqual([
+        ["Empty Team", 0, 0],
+        ["Web Team", 2, 2],
+      ]);
     });
   });
 });

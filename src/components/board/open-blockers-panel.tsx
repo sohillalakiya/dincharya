@@ -10,10 +10,14 @@ export function OpenBlockersPanel({
   blockers,
   wsSlug,
   projectKey,
+  timezone,
+  resolvableIds,
 }: {
   blockers: BoardBlocker[];
   wsSlug: string;
   projectKey: string;
+  timezone: string;
+  resolvableIds: string[];
 }) {
   return (
     <Card>
@@ -39,7 +43,7 @@ export function OpenBlockersPanel({
             </EmptyHeader>
           </Empty>
         ) : (
-          <BoardBlockerList blockers={blockers} wsSlug={wsSlug} projectKey={projectKey} />
+          <BoardBlockerList blockers={blockers} wsSlug={wsSlug} projectKey={projectKey} timezone={timezone} resolvableIds={resolvableIds} />
         )}
       </CardContent>
     </Card>

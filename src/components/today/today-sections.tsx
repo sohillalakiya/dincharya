@@ -5,12 +5,8 @@ import { YesterdayEod } from "@/components/today/yesterday-eod";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatTime } from "@/lib/format";
 import type { DayPlanSummary, TodayView, TodayWorkspaceView } from "@/server/queries/today";
-
-function formatTime(d: Date): string {
-  return d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
-}
 
 /**
  * The project's state for today at a glance. "Overdue" compares the due instants `getTodayView`
@@ -95,12 +91,12 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
               <div className="flex items-center gap-1.5">
                 <ClockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                 <dt className="text-muted-foreground">Plan due by</dt>
-                <dd className="font-medium tabular-nums">{formatTime(workspace.planDue)}</dd>
+                <dd className="font-medium tabular-nums">{formatTime(workspace.planDue, workspace.timezone)}</dd>
               </div>
               <div className="flex items-center gap-1.5">
                 <ClockIcon aria-hidden="true" className="size-4 text-muted-foreground" />
                 <dt className="text-muted-foreground">EOD due by</dt>
-                <dd className="font-medium tabular-nums">{formatTime(workspace.eodDue)}</dd>
+                <dd className="font-medium tabular-nums">{formatTime(workspace.eodDue, workspace.timezone)}</dd>
               </div>
             </dl>
           </div>
