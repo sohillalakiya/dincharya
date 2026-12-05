@@ -3,6 +3,10 @@ import { defineConfig, devices } from "@playwright/test";
 import { config } from "dotenv";
 
 config({ path: path.join(__dirname, ".env.local") });
+// Every Playwright process (global setup and each worker) loads this file. Point the app's `db`
+// singleton at the test database before any spec imports it, whatever `.env.local`'s DATABASE_URL
+// is (it may be the live pilot), so no E2E fixture can ever write outside the test database.
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
 
 const PORT = 3100;
 const baseURL = `http://localhost:${PORT}`;
