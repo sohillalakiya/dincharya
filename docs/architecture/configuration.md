@@ -32,6 +32,7 @@ How the app is configured, set up locally and deployed for the pilot. Hosting an
 | `pnpm tick:loop` | Runs `runDueChecks` now, then at minute 15 of every odd hour IST (the [schedule](scheduler.md#schedule-agents-call)), until stopped (local development, or a server without an external cron) |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` | Checks, see [testing.md](testing.md) |
 | `pnpm test:smoke` | Read-only smoke test against `BASE_URL` (the live app) |
+| `pnpm user:reset-password` | Sets a temporary password for `USER_EMAIL` (operator only, no permission check). See [operations.md](../operations.md#reset-a-password). |
 
 Package manager: pnpm (agent's call).
 
@@ -63,6 +64,8 @@ Pilot hosting is Vercel Hobby with Neon Free, chosen by the user. See [decisions
 7. Log in as the Super Admin, change the password, then create the pilot workspace, its admins, projects and holidays.
 
 ### Later deploys
+
+Day-to-day tasks (rotating `CRON_SECRET`, migrations, logs, password resets, moving host) are in [operations.md](../operations.md).
 
 - Pushing to the main branch deploys to Vercel.
 - A schema change runs `pnpm db:migrate` against Neon before the deploy that needs it. Migrations add before they remove, so the running version keeps working in between (agent's call).

@@ -21,6 +21,7 @@ docs/
 │   ├── testing.md                 test levels and build verification
 │   ├── configuration.md           environment variables, setup commands, deploy steps
 │   └── decisions.md               decisions, agent's calls, superseded choices, sources
+├── operations.md                  running the pilot: secrets, tick, migrations, logs, password resets
 ├── sprints/                       README.md (index and conventions), sprint-01 to sprint-10
 └── features/
     ├── README.md                  feature index

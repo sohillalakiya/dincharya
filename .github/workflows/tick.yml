@@ -1,0 +1,29 @@
+name: tick
+
+# Calls the app's scheduler (POST /api/cron/tick) every 2 hours. "45 1-23/2 * * *" (UTC) is minute 15
+# of every odd hour in Asia/Kolkata. See docs/architecture/configuration.md#github-actions.
+on:
+  schedule:
+    - cron: "45 1-23/2 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # -f fails the run on any non-2xx answer, so a 401 or 500 shows as a red run. --max-time caps
+      # the call at 60 seconds. On success, curl prints the JSON summary to the log.
+      - name: Run due checks
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          TICK_URL: ${{ secrets.TICK_URL }}
+        run: |
+          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer ${CRON_SECRET}" "${TICK_URL}"
+          echo

@@ -4,7 +4,7 @@ import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { auth } from "@/server/auth";
 import { db } from "@/server/db";
 import { user } from "@/server/db/schema";
-import { deactivateUser, reactivateUser, resetPassword } from "@/server/services/users";
+import { deactivateUser, reactivateUser, resetPassword, resetPasswordByEmail } from "@/server/services/users";
 import { loadActor } from "@/server/session";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
@@ -118,6 +118,31 @@ describe("user-access", () => {
 
     const signedIn = await auth.api.signInEmail({ body: { email: target.email, password: "a-new-real-password" } });
     expect(signedIn.user.email).toBe(target.email);
+  });
+
+  test("resetPasswordByEmail (operator script) sets a temporary password for a Super Admin with no actor", async () => {
+    const org = await makeOrg(db);
+    const superAdmin = await createRealUser(org.id, { isSuperAdmin: true, role: "admin" });
+
+    const result = await resetPasswordByEmail(db, { email: superAdmin.email.toUpperCase(), newPassword: "a-new-real-password" });
+    expect(result).toEqual({ userId: superAdmin.id });
+
+    const [row] = await db.select().from(user).where(eq(user.id, superAdmin.id));
+    expect(row.mustChangePassword).toBe(true);
+    const signedIn = await auth.api.signInEmail({ body: { email: superAdmin.email, password: "a-new-real-password" } });
+    expect(signedIn.user.id).toBe(superAdmin.id);
+  });
+
+  test("resetPasswordByEmail fails with NOT_FOUND for an unknown email and VALIDATION for a short password", async () => {
+    const org = await makeOrg(db);
+    const target = await createRealUser(org.id);
+
+    await expect(
+      resetPasswordByEmail(db, { email: "nobody@example.com", newPassword: "a-new-real-password" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(resetPasswordByEmail(db, { email: target.email, newPassword: "short" })).rejects.toMatchObject({
+      code: "VALIDATION",
+    });
   });
 
   test("a WS admin with no Better Auth role resets the password of, and deactivates, a plain member", async () => {
