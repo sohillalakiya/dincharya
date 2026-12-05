@@ -46,6 +46,7 @@ describe("seed", () => {
 
     const superAdmins = await db.select().from(user).where(eq(user.isSuperAdmin, true));
     expect(superAdmins).toHaveLength(1);
+    expect(superAdmins[0].mustChangePassword).toBe(true);
   });
 
   test("throws when there is no Super Admin and no superAdminEmail", async () => {
