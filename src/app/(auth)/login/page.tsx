@@ -2,8 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { authClient } from "@/lib/auth-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -19,9 +23,8 @@ export default function LoginPage() {
 
     const { error: signInError } = await authClient.signIn.email({ email, password });
 
-    setSubmitting(false);
-
     if (signInError) {
+      setSubmitting(false);
       setError(
         signInError.status === 429
           ? "Too many attempts. Try again later."
@@ -30,45 +33,54 @@ export default function LoginPage() {
       return;
     }
 
+    // Stays "submitting" (spinner on) until the next page replaces this one.
     router.push("/today");
     router.refresh();
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-sm flex-col justify-center gap-4 p-6">
-      <h1 className="text-xl font-semibold">Log in</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Email
-          <input
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input
-            type="password"
-            required
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-          />
-        </label>
-        {error && (
-          <p role="alert" className="text-sm text-destructive">
-            {error}
-          </p>
-        )}
-        <Button type="submit" disabled={submitting}>
-          Log in
-        </Button>
-      </form>
-    </main>
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-xl">
+          <h1>Log in</h1>
+        </CardTitle>
+        <CardDescription>Use the email and password your admin gave you.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              required
+              autoFocus
+              autoComplete="email"
+              placeholder="you@company.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="password">Password</Label>
+            <PasswordInput
+              id="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </div>
+          {error && (
+            <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          <Button type="submit" size="lg" className="w-full" loading={submitting}>
+            Log in
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

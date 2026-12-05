@@ -50,8 +50,8 @@ test("Asha adds full-day leave for next Monday and sees it on /leave", async ({ 
   });
 
   await test.step("Asha opens My leave from the user menu", async () => {
-    await page.locator("summary", { hasText: "Account" }).click();
-    await page.getByRole("link", { name: "My leave" }).click();
+    await page.getByRole("banner").getByRole("button", { name: "Account" }).click();
+    await page.getByRole("menuitem", { name: "My leave" }).click();
     await expect(page).toHaveURL(/\/leave$/);
   });
 

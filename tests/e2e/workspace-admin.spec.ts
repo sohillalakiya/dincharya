@@ -5,11 +5,11 @@ const MIRA_EMAIL = "mira@e2e.test";
 const MIRA_NEW_PASSWORD = "Mira-new-pass-123";
 
 async function openSwitcher(page: Page) {
-  await page.locator("summary", { hasText: "Switch workspace" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Switch workspace" }).click();
 }
 
 async function openAccountMenu(page: Page) {
-  await page.locator("summary", { hasText: "Account" }).click();
+  await page.getByRole("banner").getByRole("button", { name: "Account" }).click();
 }
 
 // Better Auth rate-limits /sign-in/email to 3 requests per 10s per IP (src/server/auth.ts's
@@ -75,7 +75,7 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
 
   await test.step("Wendy logs out", async () => {
     await openAccountMenu(wendyPage);
-    await wendyPage.getByRole("button", { name: "Log out" }).click();
+    await wendyPage.getByRole("menuitem", { name: "Log out" }).click();
     await expect(wendyPage).toHaveURL(/\/login$/);
   });
 
@@ -103,9 +103,9 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
 
   await test.step("Mira can see WEB in the switcher before she is removed", async () => {
     await openSwitcher(miraPage);
-    // Scoped to the header: the Today page's own project list (added by the daily-plan picker)
-    // renders a same-named link in main, which would otherwise make this ambiguous.
-    await expect(miraPage.getByRole("banner").getByRole("link", { name: /WEB/ })).toBeVisible();
+    // The switcher is a menu: its projects are menu items, which the Today page's own project
+    // links (role link) can't be confused with.
+    await expect(miraPage.getByRole("menuitem", { name: /WEB/ })).toBeVisible();
   });
 
   await test.step("Wendy logs back in", async () => {
@@ -127,6 +127,7 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
   await test.step("Mira reloads and the WEB link in the switcher is gone", async () => {
     await miraPage.reload();
     await openSwitcher(miraPage);
-    await expect(miraPage.getByRole("banner").getByRole("link", { name: /WEB/ })).toHaveCount(0);
+    await expect(miraPage.getByRole("menu")).toBeVisible();
+    await expect(miraPage.getByRole("menuitem", { name: /WEB/ })).toHaveCount(0);
   });
 });
