@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRightIcon, UsersIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowRightIcon, ArrowUpIcon, UsersIcon } from "lucide-react";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { boardLink } from "@/lib/links";
@@ -166,11 +166,13 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
                         <span key={line} className="block whitespace-nowrap">
                           {i > 0 && " "}
                           {line}
-                          {isSorted && i === lines.length - 1 && (
-                            <span aria-hidden="true" className="ml-1 text-[0.6rem]">
-                              {direction === "asc" ? "▲" : "▼"}
-                            </span>
-                          )}
+                          {/* The direction, drawn at the caps' height; `aria-sort` on the th says it to screen readers. */}
+                          {isSorted && i === lines.length - 1 &&
+                            (direction === "asc" ? (
+                              <ArrowUpIcon aria-hidden="true" data-sort-icon="asc" className="ml-0.5 inline size-3 -translate-y-px align-middle" strokeWidth={2.5} />
+                            ) : (
+                              <ArrowDownIcon aria-hidden="true" data-sort-icon="desc" className="ml-0.5 inline size-3 -translate-y-px align-middle" strokeWidth={2.5} />
+                            ))}
                         </span>
                       ))}
                     </button>

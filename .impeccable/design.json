@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-05T12:00:00Z",
+  "generatedAt": "2026-12-05T18:00:00Z",
   "title": "Design System: Dinacharya",
   "extensions": {
     "colorMeta": {
@@ -268,11 +268,11 @@
     "typographyMeta": {
       "display": {
         "displayName": "Leaf Numeral",
-        "purpose": "The calendar leaf's day numeral only; 7rem below lg. Red on off-days."
+        "purpose": "The calendar leaf's day numeral, on Today and the sign-in leaf; 7rem below lg. Red on off-days (Today only)."
       },
       "dateline": {
         "displayName": "Dateline",
-        "purpose": "The Board's day numeral at register size, beside the month and weekday block. Red on off-days. Used nowhere else."
+        "purpose": "The Board's day numeral on the dateline leaf: 7rem, 8rem from sm, 9.5rem from xl, out-scaling the project key. Red on off-days. Used nowhere else."
       },
       "weekday": {
         "displayName": "Weekday",
@@ -280,19 +280,23 @@
       },
       "project-key": {
         "displayName": "Project Key",
-        "purpose": "The key heading each project section and the Board's page title, over or beside a 2px ink rule; the Summary's date range uses the same size at 800."
+        "purpose": "The key heading each project section and the page title of the Board, Work items and a project's members page; the Summary's date range uses the same size at 800; the settings Projects register at 1.375rem; the project sub-nav at 0.875rem in Pencil Grey."
+      },
+      "file-code": {
+        "displayName": "File Code",
+        "purpose": "The item's code heading its file (3rem, 3.75rem from sm) in heavy condensed indigo, the page's single focal point. The Estimate's worked figure uses the cut at 3rem in ink (red once over)."
       },
       "leaf-time": {
         "displayName": "Leaf Time",
-        "purpose": "Plan due, EOD due and Now on the leaf, and the Board's tally numerals; week-strip dates at 1.125rem, the Board dateline's due times at 1.75rem."
+        "purpose": "Plan due, EOD due and Now on the leaf, and the numerals of a tally line (Board, Work items); week-strip dates at 1.125rem, the Board dateline's due times at 1.75rem."
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page title."
+        "purpose": "Page title: Today, the workspace name on settings, Workspaces, My leave, Log in."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Project name beside its key."
+        "purpose": "Project name beside its key; every ruled section's heading on its 2px rule."
       },
       "row-title": {
         "displayName": "Row Title",
@@ -316,7 +320,7 @@
       },
       "label-small": {
         "displayName": "Label Small",
-        "purpose": "Month/year and PLAN/EOD on the leaf, column heads (roster and Summary; the Summary's sorted head in indigo)."
+        "purpose": "Month/year and PLAN/EOD on the leaf, column heads (roster, Summary with its sorted head in indigo, every register)."
       },
       "button": {
         "displayName": "Button",
@@ -328,7 +332,7 @@
       },
       "mono": {
         "displayName": "Mono",
-        "purpose": "Carried by pre-redesign screens; not used on Today or the Board."
+        "purpose": "The one-time password shown once after a reset (Users, Admin); no printed surface uses it."
       }
     },
     "shadows": [
@@ -377,6 +381,10 @@
       {
         "name": "lg",
         "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
       }
     ]
   },
@@ -409,7 +417,7 @@
       "name": "Destructive Button",
       "kind": "button",
       "refersTo": "button-destructive",
-      "description": "Deactivate, Remove from workspace, Delete, Demote: red outline at 60% and red text on a transparent ground; only hover adds a faint red wash. Never a red-filled block.",
+      "description": "The button confirming a delete or take-away in its dialog (Deactivate, Remove, Delete, Cancel work item): red outline at 60% and red text on a transparent ground; only hover adds a faint red wash. Never a red-filled block. Row-level destructive actions live in the Row Menu instead.",
       "html": "<button class=\"ds-btn-destructive\">Deactivate</button>",
       "css": ".ds-btn-destructive { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; background: transparent; color: var(--destructive, oklch(0.567 0.212 28.8)); font-family: Archivo, sans-serif; font-size: 0.875rem; font-weight: 500; border: 1px solid color-mix(in oklch, var(--destructive, oklch(0.567 0.212 28.8)) 60%, transparent); border-radius: 6px; cursor: pointer; transition: background-color 0.15s; } .ds-btn-destructive:hover { background: color-mix(in oklch, var(--destructive, oklch(0.567 0.212 28.8)) 8%, transparent); } .ds-btn-destructive:focus-visible { outline: none; border-color: var(--destructive, oklch(0.567 0.212 28.8)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive, oklch(0.567 0.212 28.8)) 20%, transparent); } .ds-btn-destructive:active { transform: translateY(1px); }"
     },
@@ -433,7 +441,7 @@
       "name": "InkTag",
       "kind": "chip",
       "refersTo": "ink-tag-saffron",
-      "description": "Hairline-outlined printed label in five tones (plain, red, success, indigo, saffron). Never filled. Late is red on every screen; saffron is caution that is not lateness (Partial) and the Next mark before plan-due.",
+      "description": "Hairline-outlined printed label in five tones (plain, red, success, indigo, saffron). Never filled. Late is red on every screen; saffron is caution that is not lateness (Partial, Medium priority, overrun) and the Next mark before plan-due. Work item stamps: In progress indigo, Done success, Open plain, Cancelled plain struck; High red, Medium saffron, Low plain; Over estimate red.",
       "html": "<span class=\"ds-ink-tag ds-ink-tag-red\">Plan late</span> <span class=\"ds-ink-tag ds-ink-tag-success\">EOD submitted</span> <span class=\"ds-ink-tag ds-ink-tag-saffron\">Partial</span> <span class=\"ds-ink-tag ds-ink-tag-indigo\">Next</span> <span class=\"ds-ink-tag\">No work today</span>",
       "css": ".ds-ink-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; font-family: Archivo, sans-serif; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: transparent; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); border: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-radius: 4px; } .ds-ink-tag-red { color: var(--destructive, oklch(0.567 0.212 28.8)); border-color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; } .ds-ink-tag-success { color: var(--success, oklch(0.469 0.108 151.4)); border-color: color-mix(in oklch, var(--success, oklch(0.469 0.108 151.4)) 50%, transparent); } .ds-ink-tag-indigo { color: var(--indigo-ink, oklch(0.351 0.125 276.1)); border-color: color-mix(in oklch, var(--indigo-ink, oklch(0.351 0.125 276.1)) 40%, transparent); } .ds-ink-tag-saffron { color: var(--saffron-ink, oklch(0.52 0.13 60)); border-color: color-mix(in oklch, var(--saffron, oklch(0.758 0.159 67.6)) 70%, transparent); }"
     },
@@ -449,7 +457,7 @@
       "name": "Printed Tabs",
       "kind": "nav",
       "refersTo": "board-tab",
-      "description": "The Board's Day / Summary tabs: text links on a 2px indigo underline when active, never boxed or filled.",
+      "description": "The Board's Day / Summary tabs and the settings tabs: text links on a 2px indigo underline when active, never boxed or filled.",
       "html": "<nav class=\"ds-tabs\" aria-label=\"Board\"><a class=\"ds-tab ds-tab-active\" href=\"#\" aria-current=\"page\">Day</a><a class=\"ds-tab\" href=\"#\">Summary</a></nav>",
       "css": ".ds-tabs { display: inline-flex; align-items: stretch; gap: 24px; height: 36px; font-family: Archivo, sans-serif; } .ds-tab { display: inline-flex; align-items: center; border-bottom: 2px solid transparent; font-size: 0.875rem; font-weight: 600; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); text-decoration: none; outline: none; transition: color 0.15s; } .ds-tab:hover { color: var(--foreground, oklch(0.202 0.008 285.7)); } .ds-tab:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); } .ds-tab-active { color: var(--foreground, oklch(0.202 0.008 285.7)); border-bottom-color: var(--indigo-ink, oklch(0.351 0.125 276.1)); }"
     },
@@ -473,9 +481,9 @@
       "name": "Board Dateline",
       "kind": "custom",
       "refersTo": "board-dateline",
-      "description": "The Board's day sheet head: the 5.5rem condensed numeral, month and bilingual weekday, plan-due in saffron and EOD-due in indigo with a Next mark, and one tally line (numerals lead labels, problem counts red) closed by a 2px ink rule.",
-      "html": "<section class=\"ds-dl\"><div class=\"ds-dl-top\"><div class=\"ds-dl-date\"><p class=\"ds-dl-num\">3</p><div><span class=\"ds-dl-month\">December 2026</span><div class=\"ds-dl-week\"><span class=\"ds-dl-day\">Thursday</span><span class=\"ds-dl-hi\" lang=\"hi\">गुरुवार</span></div></div></div><dl class=\"ds-dl-times\"><div><dt>Plan due</dt><dd class=\"ds-dl-saffron\">10:30 AM</dd></div><div><dt>EOD due <span class=\"ds-dl-next\">Next</span></dt><dd class=\"ds-dl-indigo\">7:00 PM</dd></div></dl></div><dl class=\"ds-dl-tally\"><div><dt>Plans submitted</dt><dd>4</dd></div><div><dt>No plan</dt><dd class=\"ds-dl-zero\">0</dd></div><div class=\"ds-dl-alert\"><dt>Missing EOD</dt><dd>2</dd></div><div class=\"ds-dl-alert\"><dt>Open blockers</dt><dd>1</dd></div></dl></section>",
-      "css": ".ds-dl { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; border-bottom: 2px solid var(--rule-strong, oklch(0.202 0.008 285.7)); font-family: Archivo, sans-serif; color: var(--foreground, oklch(0.202 0.008 285.7)); } .ds-dl-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 40px; } .ds-dl-date { display: flex; align-items: flex-end; gap: 16px; } .ds-dl-num { margin: 0 0 -4px; font-size: 5.5rem; line-height: 0.8; font-weight: 900; letter-spacing: -0.02em; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-dl-month { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; word-spacing: 0.2em; } .ds-dl-week { display: flex; align-items: baseline; gap: 12px; } .ds-dl-day { font-size: 1.75rem; line-height: 1; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; font-variation-settings: 'wdth' 75; } .ds-dl-hi { font-family: Hind, Archivo, sans-serif; font-size: 1rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-times { display: flex; gap: 32px; margin: 0; } .ds-dl-times dt { display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-times dd { margin: 0; font-size: 1.75rem; line-height: 1; font-weight: 800; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-dl-saffron { color: var(--saffron-ink, oklch(0.52 0.13 60)); } .ds-dl-indigo { color: var(--indigo-ink, oklch(0.351 0.125 276.1)); } .ds-dl-next { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 0.75rem; font-weight: 500; color: var(--indigo-ink, oklch(0.351 0.125 276.1)); border: 1px solid color-mix(in oklch, var(--indigo-ink, oklch(0.351 0.125 276.1)) 40%, transparent); border-radius: 4px; } .ds-dl-tally { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin: 0; padding-top: 12px; border-top: 1px solid var(--border, oklch(0.887 0.007 286.3)); } .ds-dl-tally div { display: flex; align-items: baseline; gap: 6px; } .ds-dl-tally dt { order: 2; font-size: 0.8125rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-tally dd { order: 1; margin: 0; font-size: 1.5rem; line-height: 1; font-weight: 800; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-dl-tally .ds-dl-zero { color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-alert dt, .ds-dl-alert dd { color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; } .ds-dl-alert dd { font-weight: 800; }"
+      "description": "The Board's day sheet head: Today's leaf laid sideways, the Board's one box (tear-off edge, month/year band, the 9.5rem condensed numeral, bilingual weekday over the ink rule, the week strip whose days link to that date's board with the board's date ringed, plan-due in saffron and EOD-due in indigo with a Next mark) in hairline-split columns from xl; under it one tally line (numerals lead labels, problem counts red), both closed by a 2px ink rule.",
+      "html": "<section class=\"ds-dl\"><div class=\"ds-dl-leaf\"><div class=\"ds-dl-edge\"><span></span><span></span></div><div class=\"ds-dl-body\"><div class=\"ds-dl-month\"><span>December</span><span class=\"ds-dl-muted\">2026</span></div><div class=\"ds-dl-row\"><p class=\"ds-dl-num\">3</p><div class=\"ds-dl-week\"><span class=\"ds-dl-day\">Thursday</span><span class=\"ds-dl-hi\" lang=\"hi\">गुरुवार</span></div><ol class=\"ds-dl-strip\"><li><a href=\"#\"><small>Mo</small><b>30</b></a></li><li><a href=\"#\"><small>Tu</small><b>1</b></a></li><li><a href=\"#\"><small>We</small><b>2</b></a></li><li><a href=\"#\" aria-current=\"date\"><small>Th</small><b>3</b></a></li><li><a href=\"#\"><small>Fr</small><b>4</b></a></li><li class=\"ds-dl-off\"><a href=\"#\"><small>Sa</small><b>5</b></a></li><li class=\"ds-dl-off\"><a href=\"#\"><small>Su</small><b>6</b></a></li></ol><dl class=\"ds-dl-times\"><div><dt>Plan due</dt><dd class=\"ds-dl-saffron\">10:30 AM</dd></div><div><dt>EOD due <span class=\"ds-dl-next\">Next</span></dt><dd class=\"ds-dl-indigo\">7:00 PM</dd></div></dl></div></div></div><dl class=\"ds-dl-tally\"><div><dt>Plans submitted</dt><dd>4</dd></div><div><dt>No plan</dt><dd class=\"ds-dl-zero\">0</dd></div><div class=\"ds-dl-alert\"><dt>Missing EOD</dt><dd>2</dd></div><div class=\"ds-dl-alert\"><dt>Open blockers</dt><dd>1</dd></div></dl></section>",
+      "css": ".ds-dl { display: flex; flex-direction: column; gap: 16px; padding-bottom: 16px; border-bottom: 2px solid var(--rule-strong, oklch(0.202 0.008 285.7)); font-family: Archivo, sans-serif; color: var(--foreground, oklch(0.202 0.008 285.7)); } .ds-dl-leaf { background: var(--card, oklch(1 0 0)); border: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-radius: 4px; } .ds-dl-edge { display: flex; justify-content: center; align-items: center; gap: 28rem; height: 20px; border-bottom: 2px dotted var(--border, oklch(0.887 0.007 286.3)); } .ds-dl-edge span { width: 8px; height: 8px; border-radius: 9999px; border: 1.5px solid var(--border, oklch(0.887 0.007 286.3)); } .ds-dl-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 20px 16px; } .ds-dl-month { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; } .ds-dl-muted { color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: end; column-gap: 32px; } .ds-dl-num { margin: 0 0 -4px -4px; font-size: 9.5rem; line-height: 0.8; font-weight: 900; letter-spacing: -0.02em; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-dl-week { display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--rule-strong, oklch(0.202 0.008 285.7)); } .ds-dl-day { font-size: 1.75rem; line-height: 1; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; font-variation-settings: 'wdth' 75; } .ds-dl-hi { font-family: Hind, Archivo, sans-serif; font-size: 1rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-strip { display: grid; grid-template-columns: repeat(7, 2.75rem); margin: 0; padding: 0 0 0 32px; list-style: none; align-self: stretch; align-items: end; border-left: 1px solid var(--border, oklch(0.887 0.007 286.3)); text-align: center; } .ds-dl-strip a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: inherit; text-decoration: none; border-radius: 4px; outline: none; } .ds-dl-strip a:focus-visible { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); } .ds-dl-strip small { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-strip b { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9999px; font-size: 1.125rem; font-weight: 800; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; transition: background-color 0.15s; } .ds-dl-strip a:hover b { background: var(--muted, oklch(0.965 0.004 286)); } .ds-dl-strip a[aria-current=\"date\"] b { border: 1.5px solid var(--rule-strong, oklch(0.202 0.008 285.7)); } .ds-dl-off small, .ds-dl-off b { color: var(--destructive, oklch(0.567 0.212 28.8)); } .ds-dl-times { margin: 0; padding-left: 32px; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; border-left: 1px solid var(--border, oklch(0.887 0.007 286.3)); } .ds-dl-times div { display: flex; align-items: center; gap: 10px; height: 36px; } .ds-dl-times dt { flex: 1; display: flex; align-items: center; gap: 6px; font-size: 0.8125rem; white-space: nowrap; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-times dd { margin: 0; font-size: 1.75rem; line-height: 1; font-weight: 800; white-space: nowrap; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-dl-saffron { color: var(--saffron-ink, oklch(0.52 0.13 60)); } .ds-dl-indigo { color: var(--indigo-ink, oklch(0.351 0.125 276.1)); } .ds-dl-next { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 0.75rem; font-weight: 500; color: var(--indigo-ink, oklch(0.351 0.125 276.1)); border: 1px solid color-mix(in oklch, var(--indigo-ink, oklch(0.351 0.125 276.1)) 40%, transparent); border-radius: 4px; } .ds-dl-tally { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px; margin: 0; } .ds-dl-tally div { display: flex; align-items: baseline; gap: 6px; } .ds-dl-tally dt { order: 2; font-size: 0.8125rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-tally dd { order: 1; margin: 0; font-size: 1.5rem; line-height: 1; font-weight: 800; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-dl-tally .ds-dl-zero { color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-dl-alert dt, .ds-dl-alert dd { color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; } .ds-dl-alert dd { font-weight: 800; }"
     },
     {
       "name": "Team Roster",
@@ -484,11 +492,35 @@
       "description": "Signature: the Board's register of members, attention-first, with a red alert mark in the leading column on lines that need attention now; nothing else uses that mark.",
       "html": "<div class=\"ds-roster\"><div class=\"ds-roster-row ds-roster-head\"><span></span><span>Member</span><span>Plan</span><span>EOD</span><span>Work</span></div><div class=\"ds-roster-row\"><span class=\"ds-roster-mark\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/></svg></span><a class=\"ds-roster-name\" href=\"#\">Nina</a><span><span class=\"ds-roster-tag ds-roster-ok\">Plan submitted</span></span><span><span class=\"ds-roster-tag ds-roster-red\">Missing EOD</span></span><span class=\"ds-roster-code\">WEB-8</span></div><div class=\"ds-roster-row\"><span></span><a class=\"ds-roster-name\" href=\"#\">Leo</a><span><span class=\"ds-roster-tag ds-roster-red\">Plan late</span></span><span><span class=\"ds-roster-tag ds-roster-ok\">EOD submitted</span></span><span class=\"ds-roster-code\">WEB-9</span></div></div>",
       "css": ".ds-roster { font-family: Archivo, sans-serif; color: var(--foreground, oklch(0.202 0.008 285.7)); border-top: 2px solid var(--rule-strong, oklch(0.202 0.008 285.7)); } .ds-roster-row { display: grid; grid-template-columns: 1.25rem minmax(6rem, 1.1fr) 9.5rem 9.5rem minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border, oklch(0.887 0.007 286.3)); font-size: 0.875rem; } .ds-roster-head { padding: 8px 0; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; word-spacing: 0.2em; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-roster-mark { display: flex; color: var(--destructive, oklch(0.567 0.212 28.8)); } .ds-roster-name { font-weight: 600; color: inherit; text-decoration: none; text-underline-offset: 4px; } .ds-roster-name:hover { text-decoration: underline; } .ds-roster-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 0.75rem; font-weight: 500; border: 1px solid; border-radius: 4px; } .ds-roster-red { color: var(--destructive, oklch(0.567 0.212 28.8)); border-color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; } .ds-roster-ok { color: var(--success, oklch(0.469 0.108 151.4)); border-color: color-mix(in oklch, var(--success, oklch(0.469 0.108 151.4)) 50%, transparent); } .ds-roster-code { font-weight: 600; color: var(--indigo-ink, oklch(0.351 0.125 276.1)); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Work Item File Head",
+      "kind": "custom",
+      "refersTo": "item-file-code",
+      "description": "Signature: an item's page heading, its code in heavy condensed indigo as the single focal point beside the title, the outlined stamps and byline under it, closed by a 2px ink rule.",
+      "html": "<header class=\"ds-file\"><h1 class=\"ds-file-h\"><span class=\"ds-file-code\">WEB-3</span><span class=\"ds-file-title\">Checkout button unresponsive on Safari</span></h1><div class=\"ds-file-meta\"><span class=\"ds-file-tag ds-file-indigo\">In progress</span><span class=\"ds-file-tag\">Bug</span><span class=\"ds-file-tag ds-file-red\">High</span><span class=\"ds-file-tag ds-file-red\">Over estimate</span><span class=\"ds-file-by\">Reported by Asha · Assigned to Asha</span></div></header>",
+      "css": ".ds-file { display: flex; flex-direction: column; gap: 12px; padding-bottom: 24px; border-bottom: 2px solid var(--rule-strong, oklch(0.202 0.008 285.7)); font-family: Archivo, sans-serif; color: var(--foreground, oklch(0.202 0.008 285.7)); } .ds-file-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; } .ds-file-code { font-size: 3.75rem; line-height: 0.85; font-weight: 900; letter-spacing: 0.005em; white-space: nowrap; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; color: var(--indigo-ink, oklch(0.351 0.125 276.1)); } .ds-file-title { font-size: 1.75rem; line-height: 1.25; font-weight: 800; letter-spacing: -0.015em; } .ds-file-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; } .ds-file-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 0.75rem; font-weight: 500; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); border: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-radius: 4px; } .ds-file-indigo { color: var(--indigo-ink, oklch(0.351 0.125 276.1)); border-color: color-mix(in oklch, var(--indigo-ink, oklch(0.351 0.125 276.1)) 40%, transparent); } .ds-file-red { color: var(--destructive, oklch(0.567 0.212 28.8)); border-color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; } .ds-file-by { margin-left: 6px; font-size: 0.875rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); }"
+    },
+    {
+      "name": "Row Menu",
+      "kind": "custom",
+      "refersTo": "row-menu-trigger",
+      "description": "A register row's occasional actions folded into one quiet ellipsis icon button named \"Actions for <name>\", opening a real menu with icons and red-ink destructive items.",
+      "html": "<div class=\"ds-rowmenu\"><button class=\"ds-rowmenu-btn\" aria-label=\"Actions for Asha\" aria-expanded=\"true\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/></svg></button><div class=\"ds-rowmenu-pop\" role=\"menu\"><div class=\"ds-rowmenu-item\" role=\"menuitem\">Reset password</div><div class=\"ds-rowmenu-sep\"></div><div class=\"ds-rowmenu-item ds-rowmenu-red\" role=\"menuitem\">Deactivate</div><div class=\"ds-rowmenu-item ds-rowmenu-red\" role=\"menuitem\">Remove from workspace</div></div></div>",
+      "css": ".ds-rowmenu { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 4px; font-family: Archivo, sans-serif; } .ds-rowmenu-btn { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: transparent; border: 1px solid transparent; border-radius: 6px; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); cursor: pointer; transition: background-color 0.15s, color 0.15s; } .ds-rowmenu-btn:hover, .ds-rowmenu-btn[aria-expanded=\"true\"] { color: var(--foreground, oklch(0.202 0.008 285.7)); background: var(--muted, oklch(0.965 0.004 286)); } .ds-rowmenu-btn:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); } .ds-rowmenu-pop { min-width: 13rem; padding: 4px; background: var(--popover, oklch(1 0 0)); border-radius: 8.4px; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1), 0 0 0 1px color-mix(in oklch, var(--foreground, oklch(0.202 0.008 285.7)) 10%, transparent); } .ds-rowmenu-item { padding: 4px 6px; font-size: 0.875rem; border-radius: 6px; color: var(--foreground, oklch(0.202 0.008 285.7)); cursor: default; } .ds-rowmenu-item:hover { background: var(--accent, oklch(0.955 0.012 280)); } .ds-rowmenu-red { color: var(--destructive, oklch(0.567 0.212 28.8)); } .ds-rowmenu-red:hover { background: color-mix(in oklch, var(--destructive, oklch(0.567 0.212 28.8)) 10%, transparent); } .ds-rowmenu-sep { height: 1px; margin: 4px -4px; background: var(--border, oklch(0.887 0.007 286.3)); }"
+    },
+    {
+      "name": "Working-Week Strip",
+      "kind": "custom",
+      "refersTo": "input",
+      "description": "Signature of the settings forms: seven days in a grid between hairlines, tracked-caps names over real checkboxes; an unticked day's name prints in calendar red, ink only, as an off-day.",
+      "html": "<fieldset class=\"ds-week\"><legend>Working days</legend><div class=\"ds-week-grid\"><label><span>Mon</span><input type=\"checkbox\" checked></label><label><span>Tue</span><input type=\"checkbox\" checked></label><label><span>Wed</span><input type=\"checkbox\" checked></label><label><span>Thu</span><input type=\"checkbox\" checked></label><label><span>Fri</span><input type=\"checkbox\" checked></label><label><span>Sat</span><input type=\"checkbox\"></label><label><span>Sun</span><input type=\"checkbox\"></label></div><p>Unticked days are off-days.</p></fieldset>",
+      "css": ".ds-week { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; font-family: Archivo, sans-serif; color: var(--foreground, oklch(0.202 0.008 285.7)); max-width: 36rem; } .ds-week legend { margin-bottom: 8px; padding: 0; font-size: 0.875rem; font-weight: 500; } .ds-week-grid { display: grid; grid-template-columns: repeat(7, 1fr); padding: 8px 0; border-top: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-bottom: 1px solid var(--border, oklch(0.887 0.007 286.3)); text-align: center; } .ds-week-grid label { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0; border-radius: 4px; cursor: pointer; user-select: none; } .ds-week-grid label:has(:focus-visible) { box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); } .ds-week-grid label:not(:has(:checked)) { color: var(--destructive, oklch(0.567 0.212 28.8)); } .ds-week-grid span { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; } .ds-week-grid input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary, oklch(0.351 0.125 276.1)); } .ds-week p { margin: 0; font-size: 0.75rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); }"
     }
   ],
   "narrative": {
     "northStar": "The Calendar Leaf",
-    "overview": "Each working day is a leaf of the office wall calendar. The day is printed, not displayed: a huge heavy condensed numeral, the weekday in English and Hindi, the times the plan and EOD are due, the week with its off-days in red. Below and beside it the work is done on ruled paper: project keys set in the same heavy condensed cut over a 2px ink rule, then hairline-ruled tables of entries. The project Board is the same paper read by a lead: the team's day sheet, a printed dateline and one tally line over a roster read top to bottom like a register, problems first. The system refuses the grey dashboard of stacked white cards and stat tiles.\n\nThe palette is pure white paper, near-black ink and three inks that each have a job. Saffron is the morning: the plan, its due time and the sunrise mark. Indigo is the evening: the EOD, primary actions and the app bar. Calendar red is the calendar's red: off-days, leave, late, blocked, over estimate. It is always ink (text and hairline outlines), never a filled tile. Dark mode is the same leaf at night: a night-ink ground, paper-coloured ink, the three inks lifted for contrast.\n\nDensity is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motion is a status line on the leaf settling like an ink stamp when a plan or EOD lands. Nothing is playful or gamified.",
+    "overview": "Each working day is a leaf of the office wall calendar. The day is printed, not displayed: a huge heavy condensed numeral, the weekday in English and Hindi, the times the plan and EOD are due, the week with its off-days in red. Below and beside it the work is done on ruled paper: project keys set in the same heavy condensed cut over a 2px ink rule, then hairline-ruled tables of entries. The project Board is the same paper read by a lead: the team's day sheet, a printed dateline and one tally line over a roster read top to bottom like a register, problems first. Work items are the project's register, each item a file opened from its line; settings are the workspace's registers, each with the form that adds to it printed on the same paper; the sign-in screen is the morning's first leaf. The system refuses the grey dashboard of stacked white cards and stat tiles.\n\nThe palette is pure white paper, near-black ink and three inks that each have a job. Saffron is the morning: the plan, its due time and the sunrise mark. Indigo is the evening: the EOD, primary actions and the app bar. Calendar red is the calendar's red: off-days, leave, late, blocked, over estimate. It is always ink (text and hairline outlines), never a filled tile. Dark mode is the same leaf at night: a night-ink ground, paper-coloured ink, the three inks lifted for contrast.\n\nDensity is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motion is a status line on the leaf settling like an ink stamp when a plan or EOD lands. Nothing is playful or gamified.",
     "keyCharacteristics": [
       "Pure white paper (no cream) in light; night-ink ground in dark.",
       "Three job-bound inks: saffron (morning, plan), indigo (evening, EOD, primary, app bar), red (off-days and trouble, ink only).",
@@ -516,7 +548,7 @@
       },
       {
         "name": "The Printed Numeral Rule",
-        "body": "The condensed heavy cut (`font-condensed`, `wdth` 62; `font-semicondensed`, `wdth` 75 for the weekday) is for numerals, times and project keys only. Never set sentences or buttons in it.",
+        "body": "The condensed heavy cut (`font-condensed`, `wdth` 62; `font-semicondensed`, `wdth` 75 for the weekday) is for numerals, times, project keys and the code heading an item's file only. Never set sentences or buttons in it.",
         "section": "typography"
       },
       {
@@ -536,7 +568,7 @@
       },
       {
         "name": "The Space-And-Rule Rule",
-        "body": "On the Board, sections are separated by space and rules, not boxes: every heading (dateline, Team, a member's name, a panel's list) stands on a 2px ink rule, every line below it on a hairline.",
+        "body": "Sections are separated by space and rules, not boxes: every heading (the Board's dateline, Team, a member's name, a panel's list; an item file's sections; every settings, Admin and My leave register and form) stands on a 2px ink rule, every line below it on a hairline. The one box a screen may carry is its calendar leaf: the Board's dateline leaf, Today's leaf, the sign-in leaf. Nothing is boxed inside a leaf.",
         "section": "layout"
       },
       {
@@ -553,19 +585,28 @@
         "name": "The Attention-First Rule",
         "body": "Order a register by need, not by score: lines needing attention first, the rest after, each group alphabetical. Never rank people by their numbers.",
         "section": "components"
+      },
+      {
+        "name": "The Fold-It-Away Rule",
+        "body": "A register row shows its content, not its controls: occasional actions live in the Row Menu, destructive ones in red ink inside it, and only a row's single job may stay inline.",
+        "section": "components"
       }
     ],
     "dos": [
       "Do keep the light ground pure white (`background`) and the dark ground night ink (`dark-background`).",
       "Do give each ink its job: saffron for morning and plan, indigo for evening, EOD, primary actions and the app bar, red for off-days and trouble.",
-      "Do set dates, times and project keys in Archivo's heavy condensed cut (`wdth` 62, 800 to 900) with tabular numerals, over a 2px ink rule where they head a section.",
+      "Do set dates, times, project keys and the code heading an item's file in Archivo's heavy condensed cut (`wdth` 62, 800 to 900) with tabular numerals, over a 2px ink rule where they head a section.",
       "Do mark status with hairline-outlined InkTags and coloured text.",
       "Do structure content as ruled tables with hairlines between rows.",
       "Do keep the Hindi weekday on the leaf, set in Hind.",
-      "Do carry this world into the remaining screens, Work items, then Settings and Admin, then Login, in that order (Today and the Board are done): indigo bar, ruled tables, InkTags, condensed numerals.",
+      "Do build any new screen from this world, as every screen now is (Today, the Board, Work items, Settings, Admin, My leave, Login): indigo bar, ruled tables, InkTags, condensed numerals.",
       "Do print a screen's counts as one tally line, each condensed numeral leading its label, problem counts in red only once above zero.",
       "Do list what needs attention first, as the Board's roster does, and mark it in red ink only.",
-      "Do use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus)."
+      "Do use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus, `RuledSection` and `FormClose`, `RowMenu`, `FormError`, `LeafHead` and `LeafEdge`).",
+      "Do fold a register row's occasional actions into its Row Menu, destructive ones in red ink; keep inline only a row's single job.",
+      "Do print a create form as a ruled section under its register: heading on a 2px ink rule, fields on paper, the one indigo primary closing it at right.",
+      "Do print a leaf's edge from `LeafEdge` (every leaf) and an upright leaf's head from `LeafHead` (Today, sign-in), and let a screen carry at most one leaf, its only box.",
+      "Do print days against the estimate as numerals (\"1 of 2 days\", the worked figure red once over)."
     ],
     "donts": [
       "Don't fill a status tile, badge or block with red (or any status colour) on paper; red is ink and hairline only.",
@@ -580,7 +621,13 @@
       "Don't set body text or buttons in the condensed cut.",
       "Don't use the roster's red alert mark anywhere but the roster's leading column; it is the Board's signature.",
       "Don't print counts as tiles, cards or a ranking; the Board is a team sheet, not a scorecard.",
-      "Don't box or fill a tab; tabs are text on an underline."
+      "Don't box or fill a tab; tabs are text on an underline.",
+      "Don't box a create form or a section in a card; rule it.",
+      "Don't line a register row with outline buttons for its occasional actions.",
+      "Don't stand a progress bar in for days worked against an estimate.",
+      "Don't make schedule claims on a leaf that cannot know the reader's schedule (the sign-in leaf has no due times and no off-day red).",
+      "Don't draw a sort direction as a ▲/▼ text glyph; use the arrow icon and `aria-sort`.",
+      "Don't wash a dialog footer grey; it is paper under a hairline."
     ]
   }
 }

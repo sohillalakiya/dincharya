@@ -2,7 +2,8 @@ import { CheckIcon, Clock3Icon, MoonIcon } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { SunriseMark } from "@/components/logo";
 import { LeafNow, LeafStamp } from "@/components/today/leaf-live";
-import { formatTime, hindiWeekday } from "@/lib/format";
+import { LeafEdge, LeafHead } from "@/components/leaf-head";
+import { formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { TodayProjectView, TodayView, TodayWorkspaceView } from "@/server/queries/today";
 
@@ -85,51 +86,17 @@ export function DayLeaf({ view, now }: { view: TodayView; now: Date }) {
       aria-label={`Calendar for ${format(date, "EEEE, d MMMM yyyy")}`}
       className="rounded-[0.25rem] border bg-card text-card-foreground"
     >
-      {/* The tear-off edge: two punched holes over a perforated rule. */}
-      <div aria-hidden="true" className="flex h-5 items-center justify-center gap-28 border-b-2 border-dotted">
-        <span className="size-2 rounded-full border-[1.5px] border-border" />
-        <span className="size-2 rounded-full border-[1.5px] border-border" />
-      </div>
+      <LeafEdge />
 
       <div className="flex flex-col gap-4 px-5 pt-4 pb-5">
-        <div className="grid grid-cols-[auto_1fr] items-end gap-x-5 gap-y-3 lg:grid-cols-1">
-          <div className="col-span-2 flex justify-between text-xs font-bold tracking-[0.16em] uppercase lg:col-span-1">
-            <span>{format(date, "MMMM")}</span>
-            <span className="text-muted-foreground">{format(date, "yyyy")}</span>
-          </div>
-
-          <p
-            aria-hidden="true"
-            className={cn(
-              "font-condensed -ml-1 text-[7rem] leading-[0.82] font-black tracking-[-0.02em] tabular-nums lg:text-[13.5rem]",
-              offDay && "text-destructive",
-            )}
-          >
-            {format(date, "d")}
-          </p>
-
-          <div className="flex flex-col gap-1 lg:border-b lg:border-rule-strong lg:pb-3">
-            <div className="flex items-baseline justify-between gap-3">
-              <span
-                className={cn(
-                  "font-semicondensed text-[1.75rem] leading-none font-extrabold tracking-[0.02em] uppercase",
-                  offDay && "text-destructive",
-                )}
-              >
-                {format(date, "EEEE")}
-              </span>
-              <span lang="hi" className="font-devanagari text-lg text-muted-foreground">
-                {hindiWeekday(first.date)}
-              </span>
-            </div>
-            {first.holidayName ? (
-              <p className="text-sm font-semibold text-destructive">Holiday · {first.holidayName}</p>
-            ) : (
-              offDay && <p className="text-sm font-semibold text-destructive">Not a working day</p>
-            )}
-            {first.leave && <p className="text-sm font-semibold text-destructive">On leave · {LEAVE_TEXT[first.leave]}</p>}
-          </div>
-        </div>
+        <LeafHead date={first.date} offDay={offDay}>
+          {first.holidayName ? (
+            <p className="text-sm font-semibold text-destructive">Holiday · {first.holidayName}</p>
+          ) : (
+            offDay && <p className="text-sm font-semibold text-destructive">Not a working day</p>
+          )}
+          {first.leave && <p className="text-sm font-semibold text-destructive">On leave · {LEAVE_TEXT[first.leave]}</p>}
+        </LeafHead>
 
         <dl className="flex flex-col border-b pb-3">
           {(sameClock ? [first] : view.map((v) => v.workspace)).map((ws) => (

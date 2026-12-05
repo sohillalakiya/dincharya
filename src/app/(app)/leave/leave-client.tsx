@@ -2,14 +2,17 @@
 
 import { PlaneIcon } from "lucide-react";
 import { useState } from "react";
+import { FormError } from "@/components/register/form-error";
+import { RULED_EMPTY } from "@/components/register/ruled";
 import { ConfirmAction } from "@/components/confirm-action";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { Button } from "@/components/ui/button";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { formatDay } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/use-action";
 import { addLeaveAction, removeLeaveAction } from "@/server/actions/leave";
 import type { MyLeaveRow } from "@/server/services/leave";
@@ -29,12 +32,13 @@ export function AddLeaveForm({ userId }: { userId: string }) {
     setPart("full");
   }
 
+  // Two fields, so the form is one line and Add leave closes it at right.
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end gap-3">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 pt-5">
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
         <div className="grid gap-2">
           <Label htmlFor="leave-date">Date</Label>
-          <Input id="leave-date" type="date" required className="w-44" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Input id="leave-date" type="date" required className="w-44 tabular-nums" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>
         <div className="grid gap-2">
           <Label htmlFor="leave-part">Part</Label>
@@ -44,15 +48,11 @@ export function AddLeaveForm({ userId }: { userId: string }) {
             <NativeSelectOption value="pm">Afternoon</NativeSelectOption>
           </NativeSelect>
         </div>
-        <Button type="submit" loading={submitting}>
+        <Button type="submit" loading={submitting} className="ml-auto px-4 font-semibold">
           Add leave
         </Button>
       </div>
-      {error && (
-        <p role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormError error={error} />
     </form>
   );
 }
@@ -60,7 +60,7 @@ export function AddLeaveForm({ userId }: { userId: string }) {
 export function MyLeaveList({ rows, removableFrom }: { rows: MyLeaveRow[]; removableFrom: string }) {
   if (rows.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className={RULED_EMPTY}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <PlaneIcon />
@@ -73,7 +73,7 @@ export function MyLeaveList({ rows, removableFrom }: { rows: MyLeaveRow[]; remov
   }
 
   return (
-    <ul className="flex flex-col border-t-2 border-rule-strong">
+    <ul className="flex flex-col">
       {rows.map((row) => (
         <LeaveRow key={row.id} row={row} removable={row.date >= removableFrom} />
       ))}
@@ -81,35 +81,40 @@ export function MyLeaveList({ rows, removableFrom }: { rows: MyLeaveRow[]; remov
   );
 }
 
-/** `removable` mirrors `removeLeave`'s own self-removal floor (today or later) — see `earliestOwnDate`. */
+/**
+ * `removable` mirrors `removeLeave`'s own self-removal floor (today or later) — see `earliestOwnDate`.
+ * A full day of leave is an off-day, so its date prints in calendar red as on the leaf; past leave is
+ * Pencil Grey. Remove is the line's only job, so it stays in the line as a red text action that asks first.
+ */
 function LeaveRow({ row, removable }: { row: MyLeaveRow; removable: boolean }) {
   const { run, error } = useAction();
   const day = formatDay(row.date);
 
   return (
     <li className="flex flex-col gap-2 border-b py-2.5 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <time dateTime={row.date} className={removable ? "font-medium" : "font-medium text-muted-foreground"}>
+      <div className="flex min-h-7 flex-wrap items-center gap-x-3 gap-y-1">
+        <time
+          dateTime={row.date}
+          className={cn(
+            "w-36 font-semibold tabular-nums",
+            !removable ? "text-muted-foreground" : row.part === "full" ? "text-destructive" : undefined,
+          )}
+        >
           {day}
         </time>
-        <Badge variant={row.part === "full" ? "secondary" : "outline"}>{PART_LABELS[row.part]}</Badge>
+        <InkTag className={removable ? "text-foreground" : undefined}>{PART_LABELS[row.part]}</InkTag>
         {!removable && <span className="text-xs text-muted-foreground">Past</span>}
         {removable && (
           <ConfirmAction
             label="Remove"
             title={`Remove leave on ${day}?`}
             description="You will be expected to plan and report for that day again."
-            variant="outline"
-            className="ml-auto"
+            className="ml-auto border-transparent"
             onConfirm={() => run(() => removeLeaveAction({ leaveId: row.id }), { success: "Leave removed" })}
           />
         )}
       </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormError error={error} />
     </li>
   );
 }

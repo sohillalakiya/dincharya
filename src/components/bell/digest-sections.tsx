@@ -15,11 +15,11 @@ function Section({ title, count, children }: { title: string; count: number; chi
   );
 }
 
-/** One work item's reference: its key in muted monospace, then its title. */
+/** One work item's reference: its code in indigo, as everywhere else, then its title. */
 function ItemRef({ projectKey, number, title }: { projectKey: string; number: number; title: string }) {
   return (
     <>
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="font-semibold text-indigo-ink tabular-nums">
         {projectKey}-{number}
       </span>{" "}
       {title}

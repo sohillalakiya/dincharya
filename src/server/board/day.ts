@@ -23,9 +23,10 @@ import {
 } from "@/server/db/schema";
 import { getDaysWorked } from "@/server/queries/work-items";
 import { getProjectByKey } from "@/server/queries/projects";
+import type { WeekDay } from "@/server/queries/today";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { dueAt, isLocked, isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { dueAt, isLocked, isPastDue, isoDayOfWeek, isWorkingDay, localDate, shiftDateString, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -129,6 +130,8 @@ export type BoardCalendar = {
   eodDue: Date;
   pastPlanDue: boolean;
   pastEodDue: boolean;
+  /** Monday to Sunday of `date`'s week, for the dateline's week strip (the same shape Today's leaf uses). */
+  week: WeekDay[];
 };
 
 export type BoardDay = {
@@ -180,14 +183,19 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
   const pastPlanDue = isPastDue(clock, "plan", input.now, date);
   const pastEodDue = isPastDue(clock, "eod", input.now, date);
   const locked = isLocked(clock, date, holidaySet, input.now);
-  const holidayName = holidaySet.has(date)
-    ? ((
-        await db
-          .select({ name: holidays.name })
-          .from(holidays)
-          .where(and(eq(holidays.workspaceId, project.workspaceId), eq(holidays.date, date)))
-      )[0]?.name ?? null)
-    : null;
+  const weekDates = Array.from({ length: 7 }, (_, i) => shiftDateString(date, i + 1 - isoDayOfWeek(date)));
+  const weekHolidays = weekDates.filter((d) => holidaySet.has(d));
+  const holidayNames = new Map(
+    weekHolidays.length === 0
+      ? []
+      : (
+          await db
+            .select({ date: holidays.date, name: holidays.name })
+            .from(holidays)
+            .where(and(eq(holidays.workspaceId, project.workspaceId), inArray(holidays.date, weekHolidays)))
+        ).map((h) => [h.date, h.name]),
+  );
+  const holidayName = holidayNames.get(date) ?? null;
   const calendar: BoardCalendar = {
     isToday: date === localDate(clock, input.now),
     isWorkingDay: workingDay,
@@ -197,6 +205,11 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
     eodDue: dueAt(clock, "eod", date),
     pastPlanDue,
     pastEodDue,
+    week: weekDates.map((d) => ({
+      date: d,
+      isWorkingDay: isWorkingDay(clock, d, holidaySet),
+      holidayName: holidayNames.get(d) ?? null,
+    })),
   };
 
   const assignee = alias(user, "assignee");

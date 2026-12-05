@@ -15,12 +15,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Spinner } from "@/components/ui/spinner";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import {
   OverEstimateBadge,
@@ -44,7 +42,7 @@ import { createWorkItemAction } from "@/server/actions/work-items";
 import type { ActiveProjectMember, ProjectTag, WorkItemListRow } from "@/server/queries/work-items";
 
 /** Column heads of a ruled table: small tracked capitals, no fill. */
-const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase";
+const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase [word-spacing:0.2em]";
 
 /** The search params the filters write; any of them present means the list is filtered. */
 const FILTER_PARAMS = ["type", "status", "priority", "assigneeId", "tagIds", "overEstimateOnly"] as const;
@@ -65,23 +63,46 @@ function SelectField({
   onChange,
   children,
   className,
+  wrapperClassName,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   children: React.ReactNode;
   className?: string;
+  wrapperClassName?: string;
 }) {
   const id = useId();
   return (
-    <div className="grid gap-1.5">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
-        {label}
-      </Label>
+    <div className={cn("grid min-w-0 gap-1.5", wrapperClassName)}>
+      <Label htmlFor={id}>{label}</Label>
       <NativeSelect id={id} value={value} onChange={(e) => onChange(e.target.value)} className={className ?? "w-full"}>
         {children}
       </NativeSelect>
     </div>
+  );
+}
+
+/** A checkbox printed as a hairline chip, like the Board's tag filter; tinted indigo while checked. */
+function FilterChip({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label
+      className={cn(
+        "flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm whitespace-nowrap transition-colors hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+        checked ? "border-primary/40 bg-primary/5" : "border-input",
+      )}
+    >
+      <input type="checkbox" className="size-4 accent-primary" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {children}
+    </label>
   );
 }
 
@@ -114,17 +135,10 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
   const filtered = FILTER_PARAMS.some((p) => searchParams.has(p));
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SelectField label="Type" value={searchParams.get("type") ?? ""} onChange={(v) => setParam("type", v)}>
-          <NativeSelectOption value="">All</NativeSelectOption>
-          {TYPE_OPTIONS.map((t) => (
-            <NativeSelectOption key={t} value={t}>
-              {TYPE_LABELS[t]}
-            </NativeSelectOption>
-          ))}
-        </SelectField>
-        <SelectField label="Status" value={searchParams.get("status") ?? ""} onChange={(v) => setParam("status", v)}>
+    // A plain toolbar, no box: four labelled selects, then the tag chips and "over estimate only".
+    <div role="search" aria-label="Filter work items" className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end sm:gap-x-4">
+        <SelectField label="Status" className="w-full sm:w-48" wrapperClassName="col-span-2 sm:col-span-1" value={searchParams.get("status") ?? ""} onChange={(v) => setParam("status", v)}>
           <NativeSelectOption value="">Open and in progress</NativeSelectOption>
           {STATUS_OPTIONS.map((s) => (
             <NativeSelectOption key={s} value={s}>
@@ -132,7 +146,20 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
             </NativeSelectOption>
           ))}
         </SelectField>
-        <SelectField label="Priority" value={searchParams.get("priority") ?? ""} onChange={(v) => setParam("priority", v)}>
+        <SelectField label="Type" className="w-full sm:w-36" value={searchParams.get("type") ?? ""} onChange={(v) => setParam("type", v)}>
+          <NativeSelectOption value="">All</NativeSelectOption>
+          {TYPE_OPTIONS.map((t) => (
+            <NativeSelectOption key={t} value={t}>
+              {TYPE_LABELS[t]}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+        <SelectField
+          label="Priority"
+          className="w-full sm:w-32"
+          value={searchParams.get("priority") ?? ""}
+          onChange={(v) => setParam("priority", v)}
+        >
           <NativeSelectOption value="">All</NativeSelectOption>
           {PRIORITY_OPTIONS.map((p) => (
             <NativeSelectOption key={p} value={p}>
@@ -140,7 +167,13 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
             </NativeSelectOption>
           ))}
         </SelectField>
-        <SelectField label="Assignee" value={searchParams.get("assigneeId") ?? ""} onChange={(v) => setParam("assigneeId", v)}>
+        <SelectField
+          label="Assignee"
+          className="w-full sm:w-44"
+          wrapperClassName="col-span-2 sm:col-span-1"
+          value={searchParams.get("assigneeId") ?? ""}
+          onChange={(v) => setParam("assigneeId", v)}
+        >
           <NativeSelectOption value="">All</NativeSelectOption>
           {members.map((m) => (
             <NativeSelectOption key={m.userId} value={m.userId}>
@@ -150,36 +183,28 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
         </SelectField>
       </div>
 
-      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
           {tags.length > 0 && (
-            <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <legend className="float-left mr-1 text-xs font-medium text-muted-foreground">Tags</legend>
+            <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0">
+              <legend className="float-left mr-1.5 text-sm font-medium">Tags</legend>
               {tags.map((t) => (
-                <label key={t.id} className="flex cursor-pointer items-center gap-1.5 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
-                    checked={selectedTagIds.has(t.id)}
-                    onChange={(e) => toggleTag(t.id, e.target.checked)}
-                  />
+                <FilterChip key={t.id} checked={selectedTagIds.has(t.id)} onChange={(checked) => toggleTag(t.id, checked)}>
                   <span aria-hidden="true" style={{ backgroundColor: t.color }} className="size-2 rounded-full" />
                   {t.name}
-                </label>
+                </FilterChip>
               ))}
             </fieldset>
           )}
-          <label className="flex cursor-pointer items-center gap-1.5 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={searchParams.get("overEstimateOnly") === "1"}
-              onChange={(e) => setParam("overEstimateOnly", e.target.checked ? "1" : "")}
-            />
+          {tags.length > 0 && <span aria-hidden="true" className="mx-1.5 hidden h-5 w-px bg-border sm:block" />}
+          <FilterChip
+            checked={searchParams.get("overEstimateOnly") === "1"}
+            onChange={(checked) => setParam("overEstimateOnly", checked ? "1" : "")}
+          >
             Over estimate only
-          </label>
+          </FilterChip>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 empty:hidden">
           {pending && <Spinner className="text-muted-foreground" />}
           {filtered && (
             <Link href={pathname} className={buttonVariants({ variant: "ghost", size: "sm" })}>
@@ -368,7 +393,79 @@ export function CreateWorkItemForm({
   );
 }
 
-/** Columns per screens.md: number, title, tags, type, priority, status, assignee, estimate, days worked, over-estimate badge. */
+/**
+ * The page's `<h1>`, in the Board's style: the project key in heavy condensed type beside "Work
+ * items" (read as "Work items, Website (WEB)").
+ */
+export function WorkItemsTitle({ project }: { project: { name: string; key: string } }) {
+  return (
+    <span className="flex items-baseline gap-3">
+      <span aria-hidden="true" className="font-condensed text-[2.5rem] leading-[0.9] font-black tracking-[0.01em]">
+        {project.key}
+      </span>
+      <span className="text-xl font-bold tracking-normal [word-spacing:0.06em]">
+        Work items
+        <span className="sr-only">
+          , {project.name} ({project.key})
+        </span>
+      </span>
+    </span>
+  );
+}
+
+/** "1 of 2 days": days worked against the estimate, the unit agreeing with the estimate (as on Today). */
+function DaysWorked({ worked, estimate, over }: { worked: number; estimate: number; over: boolean }) {
+  return (
+    <span className="text-[0.8125rem] whitespace-nowrap tabular-nums">
+      <b className={cn("font-bold", over && "text-destructive")}>{worked}</b> of {estimate} {estimate === 1 ? "day" : "days"}
+    </span>
+  );
+}
+
+// Desktop columns: code · title and tags · type · priority · status · assignee · days worked.
+// Below lg a line stacks: code beside the title, then the stamps, then assignee and days.
+const ROW =
+  "grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 lg:grid-cols-[4.5rem_minmax(0,1fr)_7rem_5.5rem_7rem_8rem_8.5rem] lg:items-baseline";
+
+/**
+ * The list's tally, printed like the Board's: each count's condensed numeral leads its label. It
+ * counts the lines below (so it follows the filters); over estimate turns red once above zero.
+ */
+export function WorkItemsTally({ items }: { items: WorkItemListRow[] }) {
+  const byStatus = (status: WorkItemListRow["status"]) => items.filter((i) => i.status === status).length;
+  const counts = [
+    { label: items.length === 1 ? "work item" : "work items", value: items.length, alert: false, always: true },
+    ...STATUS_OPTIONS.map((status) => ({ label: STATUS_LABELS[status], value: byStatus(status), alert: false, always: false })),
+    { label: "Over estimate", value: items.filter((i) => i.overEstimate).length, alert: true, always: true },
+  ].filter((c) => c.always || c.value > 0);
+
+  return (
+    <dl aria-label="Work items tally" className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t pt-3 pb-3">
+      {counts.map(({ label, value, alert }) => {
+        const flagged = alert && value > 0;
+        return (
+          <div key={label} className="flex items-baseline gap-1.5">
+            <dt className={cn("order-2 text-[0.8125rem]", flagged ? "font-semibold text-destructive" : "text-muted-foreground")}>{label}</dt>
+            <dd
+              className={cn(
+                "font-condensed order-1 text-[1.5rem] leading-none font-extrabold tabular-nums",
+                flagged ? "text-destructive" : value === 0 && "text-muted-foreground",
+              )}
+            >
+              {value}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
+
+/**
+ * The project's register of work: one ruled line per item under a 2px ink rule (screens.md's
+ * columns: number, title, tags, type, priority, status, assignee, estimate, days worked, over
+ * estimate). The code leads in indigo; stamps are outlined InkTags; days read "1 of 2 days".
+ */
 export function WorkItemsTable({
   items,
   wsSlug,
@@ -381,84 +478,98 @@ export function WorkItemsTable({
   /** Whether any filter is set, to word the empty state. */
   filtered: boolean;
 }) {
-  if (items.length === 0) {
-    return (
-      <Empty className="rounded-none border-y border-dashed">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <InboxIcon aria-hidden="true" />
-          </EmptyMedia>
-          <EmptyTitle>No work items</EmptyTitle>
-          <EmptyDescription>
-            {filtered
-              ? "No work items match these filters."
-              : "Nothing is open or in progress. Create one with New work item, or show done and cancelled items with the Status filter."}
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
-    );
-  }
-
   return (
-    <Table className="border-t-2 border-rule-strong">
-      <TableHeader>
-        <TableRow className="hover:bg-transparent">
-          <TableHead className={cn(HEAD, "w-20 pl-0")}>Number</TableHead>
-          <TableHead className={HEAD}>Title</TableHead>
-          <TableHead className={HEAD}>Type</TableHead>
-          <TableHead className={HEAD}>Priority</TableHead>
-          <TableHead className={HEAD}>Status</TableHead>
-          <TableHead className={HEAD}>Assignee</TableHead>
-          <TableHead className={cn(HEAD, "text-right")}>Estimate</TableHead>
-          <TableHead className={cn(HEAD, "text-right")}>Days worked</TableHead>
-          <TableHead className={cn(HEAD, "pr-0")}>Tags</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {items.map((item) => {
-          const href = workItemLink(wsSlug, projectKey, item.number);
-          return (
-            <TableRow key={item.id}>
-              <TableCell className="pl-0 font-mono text-xs text-muted-foreground">
-                <Link href={href} className="hover:text-foreground hover:underline">
-                  {projectKey}-{item.number}
-                </Link>
-              </TableCell>
-              <TableCell className="max-w-80 whitespace-normal">
-                <Link href={href} className="font-medium hover:underline">
-                  {item.title}
-                </Link>
-              </TableCell>
-              <TableCell>
-                <TypeBadge type={item.type} />
-              </TableCell>
-              <TableCell>
-                <PriorityBadge priority={item.priority} />
-              </TableCell>
-              <TableCell>
-                <StatusBadge status={item.status} />
-              </TableCell>
-              <TableCell className={item.assigneeName ? undefined : "text-muted-foreground"}>
-                {item.assigneeName ?? "Unassigned"}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">{item.estimateDays}d</TableCell>
-              <TableCell className="text-right tabular-nums">
-                <div className="flex items-center justify-end gap-2">
-                  {item.overEstimate && <OverEstimateBadge />}
-                  {item.daysWorked}d
-                </div>
-              </TableCell>
-              <TableCell className="pr-0">
-                <div className="flex flex-wrap gap-1">
-                  {item.tags.map((t) => (
-                    <TagBadge key={t.id} name={t.name} color={t.color} />
-                  ))}
-                </div>
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <div className="flex flex-col border-t-2 border-rule-strong">
+      {items.length === 0 ? (
+        <div className="mt-4 flex flex-col items-center gap-3 rounded-[0.3rem] border border-dashed px-6 py-10 text-center">
+          <InboxIcon aria-hidden="true" className="size-5 text-muted-foreground" />
+          <div className="flex max-w-sm flex-col gap-1">
+            <p className="font-semibold">No work items</p>
+            <p className="text-sm text-balance text-muted-foreground">
+              {filtered
+                ? "No work items match these filters."
+                : "Nothing is open or in progress. Create one with New work item, or show done and cancelled items with the Status filter."}
+            </p>
+          </div>
+          {filtered && <ClearFiltersLink />}
+        </div>
+      ) : (
+        <>
+          <div aria-hidden="true" className={cn(ROW, "hidden border-b py-2 lg:grid")}>
+            <span className={HEAD}>Number</span>
+            <span className={HEAD}>Title</span>
+            <span className={HEAD}>Type</span>
+            <span className={HEAD}>Priority</span>
+            <span className={HEAD}>Status</span>
+            <span className={HEAD}>Assignee</span>
+            <span className={cn(HEAD, "text-right")}>Days worked</span>
+          </div>
+          <ul aria-label="Work items" className="flex flex-col">
+            {items.map((item) => {
+              const href = workItemLink(wsSlug, projectKey, item.number);
+              const closed = item.status === "done" || item.status === "cancelled";
+              return (
+                <li key={item.id} className={cn(ROW, "gap-y-2 border-b py-3 text-sm")}>
+                  <Link
+                    href={href}
+                    className="w-fit pt-px text-[0.8125rem] font-bold whitespace-nowrap text-indigo-ink tabular-nums underline-offset-4 hover:underline"
+                  >
+                    {projectKey}-{item.number}
+                  </Link>
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5">
+                    <Link
+                      href={href}
+                      className={cn(
+                        "mr-1 text-[0.9375rem] font-semibold underline-offset-4 hover:underline",
+                        closed && "text-muted-foreground line-through decoration-1",
+                      )}
+                    >
+                      {item.title}
+                    </Link>
+                    {item.tags.map((t) => (
+                      <TagBadge key={t.id} name={t.name} color={t.color} />
+                    ))}
+                  </div>
+
+                  {/* Below lg the stamps share one line under the title; on lg each is its own column. */}
+                  <div className="col-start-2 flex flex-wrap items-center gap-1.5 lg:contents">
+                    <span className="lg:flex">
+                      <TypeBadge type={item.type} />
+                    </span>
+                    <span className="lg:flex">
+                      <PriorityBadge priority={item.priority} />
+                    </span>
+                    <span className="lg:flex">
+                      <StatusBadge status={item.status} />
+                    </span>
+                  </div>
+
+                  <div className="col-start-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 lg:contents">
+                    <span className={cn("truncate", !item.assigneeName && "text-muted-foreground")}>
+                      {item.assigneeName ?? "Unassigned"}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-2 lg:flex-col lg:items-end lg:gap-1">
+                      <DaysWorked worked={item.daysWorked} estimate={item.estimateDays} over={item.overEstimate} />
+                      {item.overEstimate && <OverEstimateBadge />}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Back to the unfiltered list, from the filtered-empty state. */
+function ClearFiltersLink() {
+  const pathname = usePathname();
+  return (
+    <Link href={pathname} className={buttonVariants({ variant: "outline", size: "sm" })}>
+      <FilterXIcon aria-hidden="true" />
+      Clear filters
+    </Link>
   );
 }

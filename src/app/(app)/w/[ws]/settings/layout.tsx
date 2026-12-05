@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { PageContainer, PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
+import { PageContainer } from "@/components/page-header";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
@@ -33,23 +32,24 @@ export default async function WorkspaceSettingsLayout({
   }
 
   // The header names the workspace on every tab, so an admin of several workspaces always knows
-  // which one they are changing. Each tab's page renders inside the same container.
+  // which one they are changing: its name as the page headline (as Today's is), "Workspace settings"
+  // and the slug beside it, then the printed tabs. Each tab's page renders inside the same container.
   return (
-    <PageContainer>
-      <div className="space-y-4">
-        <PageHeader
-          title={workspace.name}
-          description={
-            <span className="flex flex-wrap items-center gap-2">
-              Workspace settings
-              <Badge variant="outline" className="font-mono">
-                {workspace.slug}
-              </Badge>
+    <PageContainer className="space-y-8">
+      <header className="flex flex-col gap-5">
+        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="text-3xl font-extrabold tracking-[-0.015em]">{workspace.name}</h1>
+          <p className="text-[0.9375rem] text-muted-foreground">
+            Workspace settings
+            <span aria-hidden="true" className="px-2">
+              /
             </span>
-          }
-        />
+            <span className="sr-only">, slug </span>
+            <span className="font-medium text-foreground/75">{workspace.slug}</span>
+          </p>
+        </div>
         <SettingsTabs slug={ws} />
-      </div>
+      </header>
       {children}
     </PageContainer>
   );

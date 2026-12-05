@@ -6,6 +6,7 @@ import { tags, workItemTags } from "@/server/db/schema";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
+import { RuledSection } from "@/components/register/ruled-section";
 import { TagsTable } from "./tags-tab";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
@@ -33,14 +34,12 @@ export default async function TagsPage({ params }: { params: Promise<{ ws: strin
   }
 
   return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg leading-tight font-bold">Tags</h2>
-        <p className="text-sm text-muted-foreground">
-          Tags are shared by every project in this workspace. Rename, recolor or delete them here.
-        </p>
-      </div>
+    <RuledSection
+      id="tags-register"
+      title="Tags"
+      description="Tags are shared by every project in this workspace. Rename, recolor or delete them here."
+    >
       <TagsTable tags={rows.map((r) => ({ ...r, itemCount: Number(r.itemCount) }))} />
-    </section>
+    </RuledSection>
   );
 }

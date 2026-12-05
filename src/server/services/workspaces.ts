@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { DEFAULT_TIMEZONE } from "@/lib/timezones";
 import { createWorkspaceSchema, updateWorkspaceSchema } from "@/lib/validation/workspaces";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
@@ -9,7 +10,7 @@ import type { Actor } from "@/server/session";
 type Db = ReturnType<typeof createDb>;
 
 const DEFAULT_SCHEDULE = {
-  timezone: "Asia/Kolkata",
+  timezone: DEFAULT_TIMEZONE,
   workingDays: [1, 2, 3, 4, 5],
   planDueTime: "10:30",
   eodDueTime: "19:00",

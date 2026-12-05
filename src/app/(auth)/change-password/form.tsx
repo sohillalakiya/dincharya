@@ -36,6 +36,7 @@ export function ChangePasswordForm() {
           id="current-password"
           required
           autoFocus
+          className="h-9"
           autoComplete="current-password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
@@ -47,6 +48,7 @@ export function ChangePasswordForm() {
           id="new-password"
           required
           minLength={10}
+          className="h-9"
           autoComplete="new-password"
           aria-describedby="new-password-hint"
           value={newPassword}
@@ -61,6 +63,7 @@ export function ChangePasswordForm() {
         <PasswordInput
           id="confirm-password"
           required
+          className="h-9"
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
@@ -71,7 +74,7 @@ export function ChangePasswordForm() {
           {error}
         </p>
       )}
-      <Button type="submit" size="lg" className="w-full" loading={submitting}>
+      <Button type="submit" size="lg" className="mt-1 w-full" loading={submitting}>
         Change password
       </Button>
     </form>

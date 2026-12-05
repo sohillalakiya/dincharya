@@ -1,6 +1,8 @@
 import { format, parseISO } from "date-fns";
 import { MoonIcon } from "lucide-react";
+import { BoardWeek } from "@/components/board/board-week";
 import { InkTag } from "@/components/ink-tag";
+import { LeafEdge } from "@/components/leaf-head";
 import { SunriseMark } from "@/components/logo";
 import { formatTime, hindiWeekday } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -26,10 +28,27 @@ function nextDue(calendar: BoardCalendar): "plan" | "eod" | null {
   return null;
 }
 
+/** One printed due time: its mark, its label (with "Next" when it is the one being waited on), the time in its ink. */
+function DueRow({ mark, label, time, ink, next }: { mark: React.ReactNode; label: string; time: string; ink: string; next?: React.ReactNode }) {
+  return (
+    <div className="flex h-9 items-center gap-2.5">
+      {mark}
+      <dt className="flex flex-1 items-center gap-1.5 text-[0.8125rem] whitespace-nowrap text-muted-foreground">
+        {label}
+        {next}
+      </dt>
+      <dd className={cn("font-condensed text-[1.75rem] leading-none font-extrabold whitespace-nowrap tabular-nums", ink)}>{time}</dd>
+    </div>
+  );
+}
+
 /**
- * The Day tab's dateline: the board's day printed like the top of a register sheet. The date in
- * heavy condensed numerals (red when it isn't a working day), the weekday in English and Hindi, the
- * day's plan-due and EOD-due times with the next one marked, and one tally line of the day's counts.
+ * The Day tab's dateline: the board's day printed as a leaf of the wall calendar laid across the
+ * page, the same leaf Today prints at the desk (tear-off edge, punched holes, month and year in
+ * tracked capitals) but read sideways: the date in heavy condensed numerals (red when it isn't a
+ * working day) beside the weekday in English and Hindi, the week strip (each day steps the board to
+ * that date), then the day's plan-due and EOD-due times with the next one marked. Under the leaf,
+ * one tally line of the day's counts, closed by the 2px ink rule.
  */
 export function BoardDateline({ date, calendar, counts }: { date: string; calendar: BoardCalendar; counts: BoardCounts }) {
   const day = parseISO(date);
@@ -41,66 +60,76 @@ export function BoardDateline({ date, calendar, counts }: { date: string; calend
       aria-label={`Day sheet for ${format(day, "EEEE, d MMMM yyyy")}`}
       className="flex flex-col gap-4 border-b-2 border-rule-strong pb-4"
     >
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-5">
-        <div className="flex items-end gap-4">
-          <p
-            aria-hidden="true"
-            className={cn(
-              "font-condensed -mb-1 text-[5.5rem] leading-[0.8] font-black tracking-[-0.02em] tabular-nums",
-              offDay && "text-destructive",
-            )}
-          >
-            {format(day, "d")}
-          </p>
-          <div className="flex flex-col gap-1">
-            <span className="text-xs font-bold tracking-[0.16em] uppercase [word-spacing:0.2em]">{format(day, "MMMM yyyy")}</span>
-            <div className="flex items-baseline gap-3">
-              <span
-                className={cn(
-                  "font-semicondensed text-[1.75rem] leading-none font-extrabold tracking-[0.02em] uppercase",
-                  offDay && "text-destructive",
-                )}
-              >
-                {format(day, "EEEE")}
-              </span>
-              <span lang="hi" className="font-devanagari text-base text-muted-foreground">
-                {hindiWeekday(date)}
-              </span>
+      <div className="rounded-[0.25rem] border bg-card text-card-foreground">
+        <LeafEdge className="sm:gap-64 lg:gap-[28rem]" />
+
+        <div className="flex flex-col gap-3 px-4 pt-3 pb-4 sm:px-5">
+          <div className="flex justify-between text-xs font-bold tracking-[0.16em] uppercase">
+            <span>{format(day, "MMMM")}</span>
+            <span className="text-muted-foreground">{format(day, "yyyy")}</span>
+          </div>
+
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-4 gap-y-4 xl:grid-cols-[auto_minmax(0,1fr)_auto_auto] xl:gap-x-8">
+            <p
+              aria-hidden="true"
+              className={cn(
+                "font-condensed -mb-1 -ml-1 text-[7rem] leading-[0.8] font-black tracking-[-0.02em] tabular-nums sm:text-[8rem] xl:text-[9.5rem]",
+                offDay && "text-destructive",
+              )}
+            >
+              {format(day, "d")}
+            </p>
+
+            <div className="flex flex-col gap-1 border-b border-rule-strong pb-2">
+              <div className="flex flex-wrap items-baseline gap-x-3">
+                <span
+                  className={cn(
+                    "font-semicondensed text-[1.75rem] leading-none font-extrabold tracking-[0.02em] uppercase",
+                    offDay && "text-destructive",
+                  )}
+                >
+                  {format(day, "EEEE")}
+                </span>
+                <span lang="hi" className="font-devanagari text-base text-muted-foreground">
+                  {hindiWeekday(date)}
+                </span>
+              </div>
+              {calendar.holidayName ? (
+                <p className="text-sm font-semibold text-destructive">Holiday · {calendar.holidayName}</p>
+              ) : (
+                offDay && <p className="text-sm font-semibold text-destructive">Not a working day</p>
+              )}
             </div>
-            {calendar.holidayName ? (
-              <p className="text-sm font-semibold text-destructive">Holiday · {calendar.holidayName}</p>
-            ) : (
-              offDay && <p className="text-sm font-semibold text-destructive">Not a working day</p>
-            )}
+
+            {/* The week and the due times: under the date on smaller screens, its own columns from xl. */}
+            <div className="col-span-2 flex flex-col gap-3 border-t pt-3 md:flex-row md:items-end md:justify-between md:gap-8 xl:contents">
+              <div className="xl:flex xl:items-end xl:self-stretch xl:border-l xl:pl-8">
+                <BoardWeek date={date} week={calendar.week} />
+              </div>
+
+              <dl className="grid gap-x-6 border-t pt-1 sm:grid-cols-2 md:grid-cols-1 md:border-t-0 md:border-l md:pt-0 md:pl-8 xl:content-end xl:self-stretch">
+              <DueRow
+                mark={<SunriseMark className="size-5 shrink-0 text-foreground" />}
+                label="Plan due"
+                next={next === "plan" && <InkTag tone="saffron">Next</InkTag>}
+                time={formatTime(calendar.planDue, calendar.timezone)}
+                ink="text-saffron-ink"
+              />
+              <DueRow
+                mark={<MoonIcon aria-hidden="true" className="size-5 shrink-0 text-indigo-ink" strokeWidth={1.75} />}
+                label="EOD due"
+                next={next === "eod" && <InkTag tone="indigo">Next</InkTag>}
+                time={formatTime(calendar.eodDue, calendar.timezone)}
+                ink="text-indigo-ink"
+              />
+              </dl>
+            </div>
           </div>
         </div>
-
-        <dl className="flex gap-8">
-          <div className="flex flex-col gap-0.5">
-            <dt className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
-              <SunriseMark className="size-4 shrink-0 text-foreground" />
-              Plan due
-              {next === "plan" && <InkTag tone="saffron">Next</InkTag>}
-            </dt>
-            <dd className="font-condensed text-[1.75rem] leading-none font-extrabold text-saffron-ink tabular-nums">
-              {formatTime(calendar.planDue, calendar.timezone)}
-            </dd>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            <dt className="flex items-center gap-1.5 text-[0.8125rem] text-muted-foreground">
-              <MoonIcon aria-hidden="true" className="size-4 shrink-0 text-indigo-ink" strokeWidth={1.75} />
-              EOD due
-              {next === "eod" && <InkTag tone="indigo">Next</InkTag>}
-            </dt>
-            <dd className="font-condensed text-[1.75rem] leading-none font-extrabold text-indigo-ink tabular-nums">
-              {formatTime(calendar.eodDue, calendar.timezone)}
-            </dd>
-          </div>
-        </dl>
       </div>
 
       {/* One printed line: each count's numeral leads its label (dt stays first in the markup). */}
-      <dl aria-label="Day's tally" className="flex flex-wrap items-baseline gap-x-5 gap-y-2 border-t pt-3">
+      <dl aria-label="Day's tally" className="flex flex-wrap items-baseline gap-x-5 gap-y-2">
         {TALLY.map(({ key, label, alert }) => {
           const flagged = alert && counts[key] > 0;
           return (

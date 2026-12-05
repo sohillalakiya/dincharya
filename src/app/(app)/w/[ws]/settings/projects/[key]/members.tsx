@@ -1,10 +1,10 @@
 "use client";
 
-import { UsersIcon } from "lucide-react";
+import { UserMinusIcon, UserRoundCogIcon, UsersIcon } from "lucide-react";
 import { useId, useState } from "react";
-import { ConfirmAction } from "@/components/confirm-action";
-import { Badge } from "@/components/ui/badge";
+import { InkTag } from "@/components/ink-tag";
 import { Button } from "@/components/ui/button";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -13,8 +13,11 @@ import { formatDate } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import { addProjectMemberAction, removeProjectMemberAction, setProjectRoleAction } from "@/server/actions/projects";
 import type { ProjectMemberCandidate, ProjectMemberRow } from "@/server/queries/projects";
-import { FormError } from "../../form-error";
-import { RULED_HEAD, RULED_TABLE } from "../../ruled";
+import { FormError } from "@/components/register/form-error";
+import { RULED_EMPTY, RULED_HEAD, RULED_TABLE } from "@/components/register/ruled";
+import { FormClose } from "@/components/register/ruled-section";
+import { RowMenu } from "@/components/register/row-menu";
+import { ConfirmAction } from "@/components/confirm-action";
 
 /** Adds an active workspace member to the project, as a member or a lead. */
 export function AddMemberForm({ projectId, candidates }: { projectId: string; candidates: ProjectMemberCandidate[] }) {
@@ -37,12 +40,12 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
   }
 
   if (candidates.length === 0) {
-    return <p className="text-sm text-muted-foreground">Every active workspace member is already in this project.</p>;
+    return <p className="border-b border-dashed py-4 text-sm text-muted-foreground">Every active workspace member is already in this project.</p>;
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+    <form onSubmit={handleSubmit} className="flex flex-col pt-5">
+      <div className="grid gap-x-6 gap-y-5 sm:grid-cols-[minmax(0,1fr)_10rem] lg:grid-cols-[minmax(0,26rem)_10rem]">
         <div className="grid gap-2">
           <Label htmlFor={`${id}-user`}>User</Label>
           <NativeSelect id={`${id}-user`} required className="w-full" value={selectedUserId} onChange={(e) => setUserId(e.target.value)}>
@@ -67,10 +70,12 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
           </NativeSelect>
         </div>
       </div>
-      <FormError error={error} />
-      <Button type="submit" loading={submitting} className="self-start">
-        Add member
-      </Button>
+      <FormClose>
+        <FormError error={error} className="mr-auto" />
+        <Button type="submit" size="lg" loading={submitting} className="px-4 font-semibold">
+          Add member
+        </Button>
+      </FormClose>
     </form>
   );
 }
@@ -87,45 +92,49 @@ function MemberRow({
   timezone: string;
 }) {
   const { run, submitting, error } = useAction();
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const nextRole = member.role === "lead" ? "member" : "lead";
 
   return (
     <TableRow className="align-top">
-      <TableCell className="font-medium">{member.name}</TableCell>
-      <TableCell className="text-muted-foreground">{member.email}</TableCell>
-      <TableCell>
-        <Badge variant={member.role === "lead" ? "secondary" : "outline"}>{member.role === "lead" ? "Lead" : "Member"}</Badge>
+      {/* The name alone in its cell: the e2e suite finds a member by the cell's exact name. */}
+      <TableCell className="py-3 font-semibold">{member.name}</TableCell>
+      <TableCell className="hidden py-3 text-muted-foreground sm:table-cell">{member.email}</TableCell>
+      <TableCell className="py-3">
+        <InkTag className={member.role === "lead" ? "text-foreground" : undefined}>{member.role === "lead" ? "Lead" : "Member"}</InkTag>
       </TableCell>
-      <TableCell className="text-muted-foreground">{formatDate(member.joinedAt, timezone)}</TableCell>
-      <TableCell>
+      <TableCell className="hidden py-3 text-muted-foreground tabular-nums md:table-cell">{formatDate(member.joinedAt, timezone)}</TableCell>
+      <TableCell className="py-2.5">
         <div className="flex flex-col items-end gap-2">
-          <div className="flex justify-end gap-1.5">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              loading={submitting}
+          <RowMenu label={`Actions for ${member.name}`} busy={submitting}>
+            <DropdownMenuItem
               onClick={() =>
                 run(() => setProjectRoleAction({ projectId, userId: member.userId, role: nextRole }), {
                   success: `${member.name} is now a ${nextRole}`,
                 })
               }
             >
+              <UserRoundCogIcon aria-hidden="true" />
               {nextRole === "lead" ? "Make lead" : "Make member"}
-            </Button>
-            <ConfirmAction
-              label="Remove"
-              variant="outline"
-              disabled={submitting}
-              title={`Remove ${member.name} from ${projectName}?`}
-              description="They lose access to this project. You can add them back later."
-              onConfirm={() =>
-                run(() => removeProjectMemberAction({ projectId, userId: member.userId }), {
-                  success: `${member.name} removed from ${projectName}`,
-                })
-              }
-            />
-          </div>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setConfirmRemove(true)}>
+              <UserMinusIcon aria-hidden="true" />
+              Remove
+            </DropdownMenuItem>
+          </RowMenu>
+          <ConfirmAction
+            open={confirmRemove}
+            onOpenChange={setConfirmRemove}
+            title={`Remove ${member.name} from ${projectName}?`}
+            description="They lose access to this project. You can add them back later."
+            confirmLabel="Remove"
+            onConfirm={() =>
+              run(() => removeProjectMemberAction({ projectId, userId: member.userId }), {
+                success: `${member.name} removed from ${projectName}`,
+              })
+            }
+          />
           <FormError error={error} className="max-w-xs whitespace-normal" />
         </div>
       </TableCell>
@@ -147,7 +156,7 @@ export function MembersTable({
 }) {
   if (members.length === 0) {
     return (
-      <Empty className="border">
+      <Empty className={RULED_EMPTY}>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <UsersIcon />
@@ -163,10 +172,10 @@ export function MembersTable({
       <TableHeader>
         <TableRow className="hover:bg-transparent">
           <TableHead className={RULED_HEAD}>Name</TableHead>
-          <TableHead className={RULED_HEAD}>Email</TableHead>
+          <TableHead className={`${RULED_HEAD} hidden sm:table-cell`}>Email</TableHead>
           <TableHead className={RULED_HEAD}>Role</TableHead>
-          <TableHead className={RULED_HEAD}>Joined</TableHead>
-          <TableHead className={RULED_HEAD}>
+          <TableHead className={`${RULED_HEAD} hidden md:table-cell`}>Joined</TableHead>
+          <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>
