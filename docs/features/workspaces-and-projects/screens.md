@@ -4,6 +4,8 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 ## App header (every page)
 
+- The app name, **Dinacharya**, links to `/today`.
+- An **Admin** link to `/admin`, shown only to the Super Admin. Added at the pilot deploy, because `/admin` was otherwise reachable only by typing the URL.
 - A workspace and project switcher. It lists the workspaces and projects the user belongs to. For the Super Admin, it lists every workspace in the organisation (agent's call).
 - The notification bell. See [notifications](../notifications/screens.md).
 - A user menu with change password, my leave and log out (agent's call).

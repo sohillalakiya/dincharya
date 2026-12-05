@@ -12,7 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="flex min-h-screen flex-col">
-      <AppHeader switcher={switcher} />
+      <AppHeader switcher={switcher} isSuperAdmin={actor.isSuperAdmin} />
       <main className="flex-1">{children}</main>
     </div>
   );

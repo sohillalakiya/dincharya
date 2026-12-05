@@ -25,6 +25,15 @@ test("seeded Super Admin logs in and is forced to change password", async ({ pag
 
   await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+
+  // Header navigation: the Super Admin reaches /admin from the header, and the app name goes home.
+  const header = page.getByRole("banner");
+  await header.getByRole("link", { name: "Admin" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.getByRole("heading", { name: "Workspaces" })).toBeVisible();
+
+  await header.getByRole("link", { name: "Dinacharya" }).click();
+  await expect(page).toHaveURL(/\/today$/);
 });
 
 test("a wrong password shows the generic error message", async ({ page }) => {

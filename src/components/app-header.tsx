@@ -6,7 +6,8 @@ import { NotificationBell } from "@/components/bell/bell";
 import { authClient } from "@/lib/auth-client";
 import type { SwitcherWorkspace } from "@/server/queries/switcher";
 
-export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
+/** `isSuperAdmin` only shows the Admin link; `/admin` itself checks the permission on the server. */
+export function AppHeader({ switcher, isSuperAdmin }: { switcher: SwitcherWorkspace[]; isSuperAdmin: boolean }) {
   const router = useRouter();
 
   async function handleLogOut() {
@@ -17,7 +18,9 @@ export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
   return (
     <header className="flex h-12 items-center justify-between border-b px-4">
       <div className="flex items-center gap-4">
-        <span className="font-semibold">Dinacharya</span>
+        <Link href="/today" className="font-semibold">
+          Dinacharya
+        </Link>
 
         <details className="relative">
           <summary className="cursor-pointer list-none rounded px-2 py-1 text-sm hover:bg-muted">
@@ -62,6 +65,11 @@ export function AppHeader({ switcher }: { switcher: SwitcherWorkspace[] }) {
       </div>
 
       <div className="flex items-center gap-2">
+        {isSuperAdmin && (
+          <Link href="/admin" className="rounded px-2 py-1 text-sm hover:bg-muted">
+            Admin
+          </Link>
+        )}
         <NotificationBell />
 
         <details className="relative">

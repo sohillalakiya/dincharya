@@ -35,6 +35,11 @@ test("WS admin creates a user, adds them to a project, and later removes them fr
     await wendyPage.getByLabel("Password").fill(WENDY_PASSWORD);
     await wendyPage.getByRole("button", { name: "Log in" }).click();
     await expect(wendyPage).toHaveURL(/\/today$/);
+
+    // Only the Super Admin gets the header's Admin link; a workspace admin does not.
+    const header = wendyPage.getByRole("banner");
+    await expect(header.getByRole("link", { name: "Dinacharya" })).toHaveAttribute("href", "/today");
+    await expect(header.getByRole("link", { name: "Admin" })).toHaveCount(0);
   });
 
   let miraTempPassword = "";
