@@ -756,7 +756,7 @@ function WorkItemNoteItem({
     <li className="border-b py-3 text-sm">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-2">
-          <InkTag tone={note.kind === "overrun" ? "saffron" : note.kind === "re_estimate" ? "indigo" : "plain"}>{humanize(note.kind)}</InkTag>
+          <InkTag tone={note.kind === "overrun" ? "saffron" : note.kind === "re_estimate" ? "indigo" : "plain"}>{note.kind === "re_estimate" ? "Re-estimate" : humanize(note.kind)}</InkTag>
           <span className="truncate">
             <span className="font-medium text-foreground">{note.authorName}</span> · {formatDateTime(note.createdAt, timezone)}
           </span>

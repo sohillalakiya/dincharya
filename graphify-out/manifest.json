@@ -1086,9 +1086,9 @@
     "semantic_hash": ""
   },
   "src/components/work-items/work-item-detail.tsx": {
-    "mtime": 1796472560.6837645,
-    "seen": 1796472676.6644387,
-    "ast_hash": "e2cf5a6e106dd507ef77f43a8b05dcc8",
+    "mtime": 1796474049.7415078,
+    "seen": 1796474076.0804923,
+    "ast_hash": "b2fb059d83b7bfbb90d546e070f7c504",
     "semantic_hash": ""
   },
   "src/components/work-items/work-items-list.tsx": {
