@@ -16,6 +16,29 @@ Several steps need the owner's accounts and secrets (GitHub, Vercel, Neon). They
 | The production smoke test passes against the live URL | this sprint |
 | Preview deployments cannot reach the pilot database | [configuration.md](../architecture/configuration.md#environment-variables) |
 
+## Progress
+
+As of 2026-12-05. The pilot runs at https://my-dincharya.vercel.app.
+
+| Check | State |
+|---|---|
+| Tick with the secret returns a JSON summary; without it, 401 | Passed |
+| A manual run of `tick.yml` is green and logs the JSON summary | Passed |
+| The seed ran once on Neon: one organisation, one Super Admin | Passed |
+| The production smoke test passes against the live URL | Passed (5 of 5), also after the UI polish deploy |
+| Preview deployments cannot reach the pilot database | Not checked yet: the owner confirms the four Vercel variables are set for Production only |
+
+Tasks:
+- **10.1, 10.2, 10.5:** done, merged in PR #8.
+- **10.3:** done. Neon Free in Singapore (Postgres 17), Vercel Hobby with functions in `sin1`, migrated and seeded. The Production-only check above is still open.
+- **10.4:** secrets set, manual run green. Still open: the red run with a wrong secret (step 3) and the first scheduled run (step 4).
+- **10.6:** the Super Admin has logged in and created the pilot workspace. Still open: holidays, workspace admins, projects, leads and members, and each member's first login.
+
+Found during the deploy:
+- `BETTER_AUTH_URL` first held the wrong URL, so every login failed with `Invalid origin`. The smoke test now signs in with the production origin to catch this.
+- The first manual tick run was red (401): the GitHub secret was copied from `.env.local`, whose `CRON_SECRET` is a local value. The GitHub secret must be the Vercel value. [operations.md](../operations.md#rotate-cron_secret) now says so.
+- The UI polish (PR #9) shipped alongside this sprint: real menus, toasts, loading states, password visibility, confirmations, workspace timezones for times, and hiding actions the user may not use.
+
 ## Review focus
 
 - `BETTER_AUTH_URL` must be the exact production URL, or login cookies and redirects fail.
