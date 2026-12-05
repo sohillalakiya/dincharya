@@ -2,7 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { UsersIcon } from "lucide-react";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { boardLink } from "@/lib/links";
+import { cn } from "@/lib/utils";
 import type { SummaryRow } from "@/server/board/summary";
 
 type SortKey = Exclude<keyof SummaryRow, "userId" | "lastPlanDate">;
@@ -23,6 +27,9 @@ const COLUMNS: Array<{ key: SortKey; label: string }> = [
   { key: "overruns", label: "Overruns" },
   { key: "blockersRaised", label: "Blockers raised" },
 ];
+
+// Numbers right-aligned in fixed-width digits, so a column's values line up.
+const NUM = "pl-3 pr-4 text-right tabular-nums";
 
 /** `null` sorts before every number (same spirit as "-" rendering lowest in a naive read). */
 function compare(a: string | number | null, b: string | number | null): number {
@@ -59,50 +66,87 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
     }
   }
 
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">No members to show.</p>;
+  if (rows.length === 0) {
+    return (
+      <Empty className="p-8">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <UsersIcon />
+          </EmptyMedia>
+          <EmptyTitle className="font-normal text-muted-foreground">No members to show.</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
 
+  // A table of our own inside one scroll container (not `<Table>`, whose own horizontal-only wrapper
+  // would capture the sticky header): the header row sticks while scrolling down, the member column
+  // while scrolling sideways on small screens.
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b text-muted-foreground">
-          {COLUMNS.map(({ key, label }) => (
-            <th key={key} className="px-3 py-2 font-medium">
-              <button type="button" onClick={() => toggleSort(key)} className="flex items-center gap-1 font-medium">
-                {label}
-                {sortKey === key && <span aria-hidden="true">{direction === "asc" ? "▲" : "▼"}</span>}
-              </button>
-            </th>
+    <div className="relative max-h-[70vh] overflow-auto">
+      <table data-slot="table" className="w-full caption-bottom text-sm">
+        <TableHeader>
+          <TableRow className="hover:bg-transparent">
+            {COLUMNS.map(({ key, label }, index) => {
+              const isSorted = sortKey === key;
+              return (
+                <TableHead
+                  key={key}
+                  aria-sort={isSorted ? (direction === "asc" ? "ascending" : "descending") : undefined}
+                  className={cn(
+                    "sticky top-0 z-10 bg-card px-3 shadow-[inset_0_-1px_0_var(--border)]",
+                    index === 0 ? "left-0 z-20" : "text-right",
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => toggleSort(key)}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-medium transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                      isSorted ? "text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {label}
+                    {isSorted && (
+                      <span aria-hidden="true" className="text-[0.6rem]">
+                        {direction === "asc" ? "▲" : "▼"}
+                      </span>
+                    )}
+                  </button>
+                </TableHead>
+              );
+            })}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {sorted.map((row) => (
+            <TableRow key={row.userId} className="group hover:bg-muted">
+              <TableCell className="sticky left-0 bg-card px-4 font-medium group-hover:bg-muted">
+                {row.lastPlanDate ? (
+                  <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId)} className="hover:underline">
+                    {row.name}
+                  </Link>
+                ) : (
+                  row.name
+                )}
+              </TableCell>
+              <TableCell className={NUM}>{row.expectedDays}</TableCell>
+              <TableCell className={NUM}>{row.plansOnTime}</TableCell>
+              <TableCell className={NUM}>{row.onTimePercent === null ? "-" : `${row.onTimePercent}%`}</TableCell>
+              <TableCell className={NUM}>{row.latePlans}</TableCell>
+              <TableCell className={NUM}>{row.missingPlans}</TableCell>
+              <TableCell className={NUM}>{row.lateEods}</TableCell>
+              <TableCell className={NUM}>{row.missingEods}</TableCell>
+              <TableCell className={NUM}>{row.entriesDone}</TableCell>
+              <TableCell className={NUM}>{row.entriesPartial}</TableCell>
+              <TableCell className={NUM}>{row.entriesNotDone}</TableCell>
+              <TableCell className={NUM}>{row.workItemsCompleted}</TableCell>
+              <TableCell className={NUM}>{row.overruns}</TableCell>
+              <TableCell className={NUM}>{row.blockersRaised}</TableCell>
+            </TableRow>
           ))}
-        </tr>
-      </thead>
-      <tbody>
-        {sorted.map((row) => (
-          <tr key={row.userId} className="border-b align-top">
-            <td className="px-3 py-2">
-              {row.lastPlanDate ? (
-                <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId)} className="hover:underline">
-                  {row.name}
-                </Link>
-              ) : (
-                row.name
-              )}
-            </td>
-            <td className="px-3 py-2">{row.expectedDays}</td>
-            <td className="px-3 py-2">{row.plansOnTime}</td>
-            <td className="px-3 py-2">{row.onTimePercent === null ? "-" : `${row.onTimePercent}%`}</td>
-            <td className="px-3 py-2">{row.latePlans}</td>
-            <td className="px-3 py-2">{row.missingPlans}</td>
-            <td className="px-3 py-2">{row.lateEods}</td>
-            <td className="px-3 py-2">{row.missingEods}</td>
-            <td className="px-3 py-2">{row.entriesDone}</td>
-            <td className="px-3 py-2">{row.entriesPartial}</td>
-            <td className="px-3 py-2">{row.entriesNotDone}</td>
-            <td className="px-3 py-2">{row.workItemsCompleted}</td>
-            <td className="px-3 py-2">{row.overruns}</td>
-            <td className="px-3 py-2">{row.blockersRaised}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+        </TableBody>
+      </table>
+    </div>
   );
 }

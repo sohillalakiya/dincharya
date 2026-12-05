@@ -1,10 +1,15 @@
 "use client";
 
+import { FolderKanbanIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { errorMessage } from "@/lib/action-errors";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useAction } from "@/lib/use-action";
 import {
   archiveProjectAction,
   createProjectAction,
@@ -12,71 +17,58 @@ import {
   unarchiveProjectAction,
 } from "@/server/actions/projects";
 import type { ProjectRow } from "@/server/queries/projects";
-import type { ActionResult } from "@/server/result";
-
-const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
-
-/** Runs an action with a submitting flag; refreshes the page on success, keeps the error message on failure. */
-function useActionRunner() {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-    setSubmitting(true);
-    setError(null);
-    const result = await action();
-    setSubmitting(false);
-    if (result.ok) router.refresh();
-    else setError(errorMessage(result));
-    return result;
-  }
-
-  return { run, submitting, error };
-}
-
-function ErrorAlert({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  );
-}
+import { FormError } from "../form-error";
 
 /** Name and key. The key input upper-cases as you type; the server still rejects a lower-case key. */
 export function CreateProjectForm({ workspaceId }: { workspaceId: string }) {
-  const { run, submitting, error } = useActionRunner();
+  const id = useId();
+  const { run, submitting, error } = useAction();
   const [name, setName] = useState("");
   const [key, setKey] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const result = await run(() => createProjectAction({ workspaceId, name, key }));
+    const result = await run(() => createProjectAction({ workspaceId, name, key }), { success: "Project created" });
     if (!result.ok) return;
     setName("");
     setKey("");
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        Project name
-        <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Project key
-        <input
-          required
-          maxLength={6}
-          value={key}
-          onChange={(e) => setKey(e.target.value.toUpperCase())}
-          className={INPUT_CLASS}
-        />
-        <span className="text-xs text-muted-foreground">2-6 capital letters. It cannot be changed later.</span>
-      </label>
-      <ErrorAlert error={error} />
-      <Button type="submit" disabled={submitting} className="self-start">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-name`}>Project name</Label>
+          <Input
+            id={`${id}-name`}
+            required
+            maxLength={100}
+            autoComplete="off"
+            placeholder="Website"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-key`}>Project key</Label>
+          <Input
+            id={`${id}-key`}
+            required
+            maxLength={6}
+            autoComplete="off"
+            placeholder="WEB"
+            aria-describedby={`${id}-key-hint`}
+            className="font-mono uppercase"
+            value={key}
+            onChange={(e) => setKey(e.target.value.toUpperCase())}
+          />
+        </div>
+      </div>
+      <p id={`${id}-key-hint`} className="-mt-2 text-xs text-muted-foreground">
+        The key is 2-6 capital letters, used in item numbers like WEB-12. It cannot be changed later.
+      </p>
+      <FormError error={error} />
+      <Button type="submit" loading={submitting} className="self-start">
         Create project
       </Button>
     </form>
@@ -84,33 +76,34 @@ export function CreateProjectForm({ workspaceId }: { workspaceId: string }) {
 }
 
 function ProjectRowView({ project, wsSlug }: { project: ProjectRow; wsSlug: string }) {
-  const { run, submitting, error } = useActionRunner();
+  const { run, submitting, error } = useAction();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(project.name);
   const archived = project.archivedAt !== null;
 
   async function handleRename(e: React.FormEvent) {
     e.preventDefault();
-    const result = await run(() => renameProjectAction({ projectId: project.id, name }));
+    const result = await run(() => renameProjectAction({ projectId: project.id, name }), { success: "Project renamed" });
     if (result.ok) setEditing(false);
   }
 
   return (
-    <tr className="border-b align-top">
-      <td className="px-3 py-2">
+    <TableRow className="align-top">
+      <TableCell className="font-medium">
         {editing ? (
           <form onSubmit={handleRename} className="flex items-center gap-2">
-            <label className="text-sm">
+            <label className="min-w-48">
               <span className="sr-only">Name for {project.key}</span>
-              <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} />
+              <Input required autoFocus maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-            <Button type="submit" size="sm" disabled={submitting}>
+            <Button type="submit" size="sm" loading={submitting}>
               Save
             </Button>
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="ghost"
+              disabled={submitting}
               onClick={() => {
                 setEditing(false);
                 setName(project.name);
@@ -120,74 +113,94 @@ function ProjectRowView({ project, wsSlug }: { project: ProjectRow; wsSlug: stri
             </Button>
           </form>
         ) : (
-          project.name
+          <span className={archived ? "text-muted-foreground" : undefined}>{project.name}</span>
         )}
-        <ErrorAlert error={error} />
-      </td>
-      <td className="px-3 py-2 font-mono">{project.key}</td>
-      <td className="px-3 py-2">{project.leadNames.length > 0 ? project.leadNames.join(", ") : "No lead"}</td>
-      <td className="px-3 py-2">{project.memberCount}</td>
-      <td className="px-3 py-2">{archived ? "Archived" : "Active"}</td>
-      <td className="flex gap-2 px-3 py-2">
-        {!editing && (
-          <>
-            <Button type="button" size="sm" variant="outline" aria-label={`Rename ${project.key}`} onClick={() => setEditing(true)}>
-              Rename
+        <FormError error={error} className="mt-2 max-w-sm whitespace-normal" />
+      </TableCell>
+      <TableCell className="font-mono text-muted-foreground">{project.key}</TableCell>
+      <TableCell className="whitespace-normal">
+        {project.leadNames.length > 0 ? project.leadNames.join(", ") : <span className="text-muted-foreground">No lead</span>}
+      </TableCell>
+      <TableCell className="tabular-nums">{project.memberCount}</TableCell>
+      <TableCell>{archived ? <Badge variant="outline">Archived</Badge> : <Badge variant="secondary">Active</Badge>}</TableCell>
+      <TableCell>
+        <div className="flex justify-end gap-1.5">
+          {!editing && (
+            <>
+              <Button type="button" size="sm" variant="ghost" aria-label={`Rename ${project.key}`} onClick={() => setEditing(true)}>
+                Rename
+              </Button>
+              <Link
+                href={`/w/${wsSlug}/settings/projects/${project.key}`}
+                className={buttonVariants({ size: "sm", variant: "outline" })}
+              >
+                Members
+              </Link>
+            </>
+          )}
+          {/* Archiving is reversible (Un-archive), so it needs no confirmation. */}
+          {archived ? (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label={`Un-archive ${project.key}`}
+              loading={submitting}
+              onClick={() => run(() => unarchiveProjectAction({ projectId: project.id }), { success: `${project.key} un-archived` })}
+            >
+              Un-archive
             </Button>
-            <Link href={`/w/${wsSlug}/settings/projects/${project.key}`} className={buttonVariants({ variant: "outline", size: "sm" })}>
-              Members
-            </Link>
-          </>
-        )}
-        {archived ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={`Un-archive ${project.key}`}
-            disabled={submitting}
-            onClick={() => run(() => unarchiveProjectAction({ projectId: project.id }))}
-          >
-            Un-archive
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            aria-label={`Archive ${project.key}`}
-            disabled={submitting}
-            onClick={() => run(() => archiveProjectAction({ projectId: project.id }))}
-          >
-            Archive
-          </Button>
-        )}
-      </td>
-    </tr>
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-label={`Archive ${project.key}`}
+              loading={submitting}
+              onClick={() => run(() => archiveProjectAction({ projectId: project.id }), { success: `${project.key} archived` })}
+            >
+              Archive
+            </Button>
+          )}
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
 
 export function ProjectsTable({ projects, wsSlug }: { projects: ProjectRow[]; wsSlug: string }) {
-  if (projects.length === 0) return <p className="text-sm text-muted-foreground">No projects yet.</p>;
+  if (projects.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <FolderKanbanIcon />
+          </EmptyMedia>
+          <EmptyTitle>No projects yet</EmptyTitle>
+          <EmptyDescription>Create the first project below, then add its members.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b text-muted-foreground">
-          <th className="px-3 py-2 font-medium">Name</th>
-          <th className="px-3 py-2 font-medium">Key</th>
-          <th className="px-3 py-2 font-medium">Leads</th>
-          <th className="px-3 py-2 font-medium">Members</th>
-          <th className="px-3 py-2 font-medium">Status</th>
-          <th className="px-3 py-2 font-medium">
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Name</TableHead>
+          <TableHead>Key</TableHead>
+          <TableHead>Leads</TableHead>
+          <TableHead>Members</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>
             <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {projects.map((p) => (
           <ProjectRowView key={p.id} project={p} wsSlug={wsSlug} />
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

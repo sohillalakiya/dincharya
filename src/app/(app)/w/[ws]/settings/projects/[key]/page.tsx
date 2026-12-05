@@ -1,4 +1,9 @@
+import { ArrowLeftIcon } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { getProjectByKey, listProjectMemberCandidates, listProjectMembers } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
@@ -27,16 +32,45 @@ export default async function ProjectMembersPage({ params }: { params: Promise<{
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">
-        {project.name} <span className="font-mono text-base text-muted-foreground">({project.key})</span> members
-      </h1>
+    <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader>
+          <div>
+            <Link
+              href={`/w/${ws}/settings/projects`}
+              className={buttonVariants({ size: "sm", variant: "ghost", className: "-ml-2 text-muted-foreground" })}
+            >
+              <ArrowLeftIcon aria-hidden="true" />
+              All projects
+            </Link>
+          </div>
+          <CardTitle className="flex flex-wrap items-center gap-2">
+            <h2>
+              {project.name} <span className="font-mono text-sm text-muted-foreground">({project.key})</span> members
+            </h2>
+            {project.archivedAt !== null && <Badge variant="outline">Archived</Badge>}
+          </CardTitle>
+          <CardDescription>
+            {members.length} {members.length === 1 ? "person" : "people"} on this project. Leads can edit all of its work items.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <MembersTable projectId={project.id} projectName={project.name} members={members} timezone={project.workspaceTimezone} />
+        </CardContent>
+      </Card>
 
-      <MembersTable projectId={project.id} members={members} />
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Add member</h2>
-        <AddMemberForm projectId={project.id} candidates={candidates} />
+      <section>
+        <Card className="max-w-2xl">
+          <CardHeader>
+            <CardTitle>
+              <h2>Add member</h2>
+            </CardTitle>
+            <CardDescription>Only active members of this workspace can join its projects.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AddMemberForm projectId={project.id} candidates={candidates} />
+          </CardContent>
+        </Card>
       </section>
     </div>
   );

@@ -150,12 +150,9 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
     await resultRow.getByRole("button", { name: "Add" }).click();
     await expect(entriesSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE })).toBeVisible();
 
-    // `EodForm` seeds its `rows` state from `entries` only on mount (`useState(() => initialRows(entries))`,
-    // eod-form.tsx); `addEntryAction`'s `router.refresh()` re-renders with the new entry in `entries` but
-    // does not remount `EodForm`, so the new row would otherwise never appear in the EOD list (and
-    // `EodForm`'s own `if (!row) return null;` silently drops it). A full reload remounts the page's
-    // client components from scratch, picking up the new entry's row — same as a real user picking the
-    // item up in one page load and doing the EOD in a later one.
+    // `EodForm` derives its rows from `entries` on every render, so the new row is there without a
+    // reload; reloading anyway covers the common real-world path of picking the item up in one page
+    // load and doing the EOD in a later one.
     await page.reload();
   });
 
@@ -195,9 +192,11 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
 
   await test.step("Asha raises a blocker on it", async () => {
     await page.getByRole("button", { name: "Raise blocker" }).click();
-    await page.getByLabel("Description").fill(BLOCKER_DESCRIPTION);
-    await page.getByRole("button", { name: "Raise" }).click();
-    await expect(page.getByRole("button", { name: "Raise blocker" })).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: "Raise blocker" });
+    await dialog.getByLabel("Description").fill(BLOCKER_DESCRIPTION);
+    await dialog.getByRole("button", { name: "Raise", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(page.getByText(BLOCKER_DESCRIPTION)).toBeVisible();
   });
 
   await test.step("Leo's notifications table has a blocker_raised row (checked through the database — the bell comes in sprint 9)", async () => {

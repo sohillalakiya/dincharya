@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { user, workspaceMembers, workspaces } from "@/server/db/schema";
@@ -23,9 +23,28 @@ export async function getWorkspaceBySlug(db: Db, actor: Actor, slug: string) {
   return ws;
 }
 
-/** Every workspace in the actor's org, for the Super-Admin `/admin` workspace list. */
+/**
+ * Every workspace in the actor's org, for the Super-Admin `/admin` workspace list, with its number of
+ * active (not archived) projects and active (`removed_at` null) members.
+ */
 export async function listWorkspaces(db: Db, actor: Actor) {
-  return db.select().from(workspaces).where(eq(workspaces.orgId, actor.orgId)).orderBy(asc(workspaces.name));
+  return db
+    .select({
+      ...getTableColumns(workspaces),
+      // Raw, table-qualified names: inside a `sql` subquery Drizzle renders bare column names, so
+      // "workspace_id" = "id" would compare two columns of the inner table.
+      projectCount: sql<number>`(
+        select count(*)::int from "projects" p
+        where p."workspace_id" = "workspaces"."id" and p."archived_at" is null
+      )`.mapWith(Number),
+      memberCount: sql<number>`(
+        select count(*)::int from "workspace_members" m
+        where m."workspace_id" = "workspaces"."id" and m."removed_at" is null
+      )`.mapWith(Number),
+    })
+    .from(workspaces)
+    .where(eq(workspaces.orgId, actor.orgId))
+    .orderBy(asc(workspaces.name));
 }
 
 /**

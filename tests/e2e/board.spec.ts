@@ -54,8 +54,8 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
     await expect(page).toHaveURL(new RegExp(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/board$`));
   });
 
-  // The root `<div>` `MemberRow` (src/components/board/member-row.tsx) renders for each member shown.
-  const memberBoxes = page.locator("div.rounded-lg.border.border-border.p-4");
+  // The card `MemberRow` (src/components/board/member-row.tsx) renders for each member shown.
+  const memberBoxes = page.getByTestId("member-row");
 
   await test.step("Leo picks the previous working day and member Asha: only her row shows", async () => {
     await page.getByLabel("Date").fill(day1);

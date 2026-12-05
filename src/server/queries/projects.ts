@@ -31,7 +31,7 @@ export type ProjectRow = {
  */
 export async function getProjectByKey(db: Db, actor: Actor, wsSlug: string, key: string) {
   const [ws] = await db
-    .select({ id: workspaces.id })
+    .select({ id: workspaces.id, timezone: workspaces.timezone })
     .from(workspaces)
     .where(and(eq(workspaces.orgId, actor.orgId), eq(workspaces.slug, wsSlug)));
   if (!ws) throw new AppError("NOT_FOUND", "Not found");
@@ -43,7 +43,8 @@ export async function getProjectByKey(db: Db, actor: Actor, wsSlug: string, key:
   if (!project) throw new AppError("NOT_FOUND", "Not found");
 
   assertCan(actor, "project.view", { type: "project", projectId: project.id, workspaceId: ws.id });
-  return project;
+  // The workspace's timezone rides along so pages can show instants in the workspace's local time.
+  return { ...project, workspaceTimezone: ws.timezone };
 }
 
 /** Every project of a workspace (archived too), ordered by name, for the settings Projects tab (`project.manage`). */

@@ -87,6 +87,8 @@ export type TodayWorkspaceView = {
     id: string;
     name: string;
     slug: string;
+    /** IANA timezone, for showing the due times and other instants in the workspace's local time. */
+    timezone: string;
     date: string;
     planDue: Date;
     eodDue: Date;
@@ -333,6 +335,7 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
         id: ws.id,
         name: ws.name,
         slug: ws.slug,
+        timezone: ws.timezone,
         date,
         planDue: dueAt(clock, "plan", date),
         eodDue: dueAt(clock, "eod", date),

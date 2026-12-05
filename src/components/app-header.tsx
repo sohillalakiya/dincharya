@@ -1,95 +1,155 @@
 "use client";
 
+import { ChevronDownIcon, FolderKanbanIcon, LogOutIcon, PlaneIcon, KeyRoundIcon, SettingsIcon, ShieldIcon } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
 import { NotificationBell } from "@/components/bell/bell";
+import { Logo } from "@/components/logo";
+import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
 import type { SwitcherWorkspace } from "@/server/queries/switcher";
 
-/** `isSuperAdmin` only shows the Admin link; `/admin` itself checks the permission on the server. */
-export function AppHeader({ switcher, isSuperAdmin }: { switcher: SwitcherWorkspace[]; isSuperAdmin: boolean }) {
+export type HeaderUser = { name: string; email: string; isSuperAdmin: boolean };
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+/**
+ * The header on every app page. Both menus are real menus (Base UI): they close on an outside click,
+ * on Escape and after a choice, and they are keyboard navigable.
+ */
+export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; user: HeaderUser }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const [loggingOut, setLoggingOut] = useState(false);
 
   async function handleLogOut() {
+    setLoggingOut(true);
     await authClient.signOut();
     router.push("/login");
+    router.refresh();
   }
 
+  const current = switcher.find(({ workspace }) => pathname.startsWith(`/w/${workspace.slug}/`) || pathname === `/w/${workspace.slug}`);
+  const navLink = (href: string, active: boolean) =>
+    cn("rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted", active ? "text-foreground" : "text-muted-foreground");
+
   return (
-    <header className="flex h-12 items-center justify-between border-b px-4">
-      <div className="flex items-center gap-4">
-        <Link href="/today" className="font-semibold">
-          Dinacharya
-        </Link>
+    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
+          <Logo href="/today" className="mr-1 shrink-0" />
 
-        <details className="relative">
-          <summary className="cursor-pointer list-none rounded px-2 py-1 text-sm hover:bg-muted">
-            Switch workspace
-          </summary>
-          <div className="absolute left-0 z-10 mt-1 max-h-96 w-72 overflow-auto rounded-md border bg-background p-2 shadow-md">
-            {switcher.length === 0 && <p className="px-2 py-1 text-sm text-muted-foreground">No workspaces yet.</p>}
-            {switcher.map(({ workspace, projects, canManage }) => (
-              <div key={workspace.id} className="mb-2 last:mb-0">
-                <div className="flex items-center justify-between px-2 py-1">
-                  <p className="text-xs font-semibold uppercase text-muted-foreground">{workspace.name}</p>
-                  {canManage && (
-                    <Link
-                      href={`/w/${workspace.slug}/settings`}
-                      aria-label={`${workspace.name} settings`}
-                      className="rounded px-1.5 text-xs hover:bg-muted"
-                    >
-                      Settings
-                    </Link>
-                  )}
-                </div>
-                <ul>
-                  {projects.map((project) => (
-                    <li key={project.id}>
-                      <Link
-                        href={`/w/${workspace.slug}/p/${project.key}`}
-                        className="block rounded px-2 py-1 text-sm hover:bg-muted"
-                      >
-                        {project.name} ({project.key})
-                        {project.archivedAt !== null && (
-                          <span className="ml-1 text-xs text-muted-foreground">(archived)</span>
-                        )}
-                      </Link>
-                    </li>
-                  ))}
-                  {projects.length === 0 && <li className="px-2 py-1 text-sm text-muted-foreground">No projects.</li>}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </details>
-      </div>
-
-      <div className="flex items-center gap-2">
-        {isSuperAdmin && (
-          <Link href="/admin" className="rounded px-2 py-1 text-sm hover:bg-muted">
-            Admin
-          </Link>
-        )}
-        <NotificationBell />
-
-        <details className="relative">
-          <summary className="cursor-pointer list-none rounded px-2 py-1 text-sm hover:bg-muted">Account</summary>
-          <div className="absolute right-0 z-10 mt-1 w-48 rounded-md border bg-background p-1 shadow-md">
-            <Link href="/leave" className="block rounded px-2 py-1.5 text-sm hover:bg-muted">
-              My leave
+          <nav aria-label="Main" className="hidden items-center sm:flex">
+            <Link href="/today" className={navLink("/today", pathname === "/today")} aria-current={pathname === "/today" ? "page" : undefined}>
+              Today
             </Link>
-            <a href="/change-password" className="block rounded px-2 py-1.5 text-sm hover:bg-muted">
-              Change password
-            </a>
-            <button
-              type="button"
-              onClick={handleLogOut}
-              className="block w-full rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+          </nav>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" className="min-w-0 max-w-56 text-muted-foreground" aria-label="Switch workspace" />}
             >
-              Log out
-            </button>
-          </div>
-        </details>
+              <span className="truncate">{current ? current.workspace.name : "Switch workspace"}</span>
+              <ChevronDownIcon data-icon="inline-end" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-72" aria-label="Switch workspace">
+              {switcher.length === 0 && (
+                <p className="px-2 py-1.5 text-sm text-muted-foreground">No workspaces yet.</p>
+              )}
+              {switcher.map(({ workspace, projects, canManage }, index) => (
+                <DropdownMenuGroup key={workspace.id}>
+                  {index > 0 && <DropdownMenuSeparator />}
+                  <DropdownMenuLabel className="flex items-center justify-between">
+                    <span className="truncate">{workspace.name}</span>
+                  </DropdownMenuLabel>
+                  {projects.map((project) => (
+                    <DropdownMenuItem key={project.id} render={<Link href={`/w/${workspace.slug}/p/${project.key}`} />}>
+                      <FolderKanbanIcon />
+                      <span className="truncate">
+                        {project.name} ({project.key})
+                      </span>
+                      {project.archivedAt !== null && <span className="ml-auto text-xs text-muted-foreground">archived</span>}
+                    </DropdownMenuItem>
+                  ))}
+                  {projects.length === 0 && <p className="px-2 py-1.5 text-sm text-muted-foreground">No projects.</p>}
+                  {canManage && (
+                    <DropdownMenuItem
+                      render={<Link href={`/w/${workspace.slug}/settings`} aria-label={`${workspace.name} settings`} />}
+                    >
+                      <SettingsIcon />
+                      Settings
+                    </DropdownMenuItem>
+                  )}
+                </DropdownMenuGroup>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1">
+          {user.isSuperAdmin && (
+            <Link
+              href="/admin"
+              className={cn(navLink("/admin", pathname.startsWith("/admin")), "flex items-center gap-1.5")}
+              aria-current={pathname.startsWith("/admin") ? "page" : undefined}
+            >
+              <ShieldIcon className="size-4" aria-hidden="true" />
+              Admin
+            </Link>
+          )}
+          <NotificationBell />
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={<Button variant="ghost" className="gap-2 px-1.5" aria-label="Account" />}
+            >
+              <span
+                aria-hidden="true"
+                className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+              >
+                {initials(user.name)}
+              </span>
+              <span className="hidden max-w-32 truncate text-sm md:inline">{user.name}</span>
+              <ChevronDownIcon aria-hidden="true" className="hidden md:block" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-60">
+              <DropdownMenuGroup>
+                <DropdownMenuLabel className="font-normal">
+                  <p className="truncate text-sm font-medium text-foreground">{user.name}</p>
+                  <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+                </DropdownMenuLabel>
+              </DropdownMenuGroup>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link href="/leave" />}>
+                <PlaneIcon />
+                My leave
+              </DropdownMenuItem>
+              <DropdownMenuItem render={<Link href="/change-password" />}>
+                <KeyRoundIcon />
+                Change password
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive" disabled={loggingOut} onClick={handleLogOut}>
+                <LogOutIcon />
+                Log out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </header>
   );

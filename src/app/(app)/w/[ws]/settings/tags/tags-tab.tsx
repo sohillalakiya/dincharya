@@ -1,73 +1,59 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { CheckIcon, TagIcon } from "lucide-react";
 import { useState } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/action-errors";
-import { TAG_COLORS } from "@/lib/tags";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TAG_COLORS, type TagColor } from "@/lib/tags";
+import { useAction } from "@/lib/use-action";
 import { deleteTagAction, recolorTagAction, renameTagAction } from "@/server/actions/tags";
-import type { ActionResult } from "@/server/result";
+import { FormError } from "../form-error";
 
 export type TagRow = { id: string; name: string; color: string; itemCount: number };
 
-const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
-
-/** Runs an action with a submitting flag; refreshes the page on success, keeps the error message on failure. Same pattern as `settings/projects/projects-tab.tsx`. */
-function useActionRunner() {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-    setSubmitting(true);
-    setError(null);
-    const result = await action();
-    setSubmitting(false);
-    if (result.ok) router.refresh();
-    else setError(errorMessage(result));
-    return result;
-  }
-
-  return { run, submitting, error };
-}
-
-function ErrorAlert({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  );
-}
+// Names for the preset colors, for the swatches' accessible names (a hex code means nothing read aloud).
+const COLOR_NAMES: Record<TagColor, string> = {
+  "#64748b": "Slate",
+  "#ef4444": "Red",
+  "#f97316": "Orange",
+  "#f59e0b": "Amber",
+  "#22c55e": "Green",
+  "#14b8a6": "Teal",
+  "#3b82f6": "Blue",
+  "#a855f7": "Purple",
+};
 
 function TagRowView({ tag }: { tag: TagRow }) {
-  const { run, submitting, error } = useActionRunner();
+  const { run, submitting, error } = useAction();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(tag.name);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   async function handleRename(e: React.FormEvent) {
     e.preventDefault();
-    const result = await run(() => renameTagAction({ tagId: tag.id, name }));
+    const result = await run(() => renameTagAction({ tagId: tag.id, name }), { success: "Tag renamed" });
     if (result.ok) setEditing(false);
   }
 
   return (
-    <tr className="border-b align-top">
-      <td className="px-3 py-2">
+    <TableRow className="align-top">
+      <TableCell>
         {editing ? (
           <form onSubmit={handleRename} className="flex items-center gap-2">
-            <label className="text-sm">
+            <label className="min-w-40">
               <span className="sr-only">Name for {tag.name}</span>
-              <input required maxLength={30} value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} />
+              <Input required autoFocus maxLength={30} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
-            <Button type="submit" size="sm" disabled={submitting}>
+            <Button type="submit" size="sm" loading={submitting}>
               Save
             </Button>
             <Button
               type="button"
               size="sm"
-              variant="outline"
+              variant="ghost"
+              disabled={submitting}
               onClick={() => {
                 setEditing(false);
                 setName(tag.name);
@@ -77,92 +63,97 @@ function TagRowView({ tag }: { tag: TagRow }) {
             </Button>
           </form>
         ) : (
-          <span style={{ backgroundColor: tag.color }} className="rounded-full px-2.5 py-1 text-xs text-white">
+          <span
+            style={{ backgroundColor: tag.color }}
+            className="inline-flex h-6 items-center rounded-full px-2.5 text-xs font-medium text-white"
+          >
             {tag.name}
           </span>
         )}
-      </td>
-      <td className="px-3 py-2">
-        <div className="flex gap-1">
-          {TAG_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              aria-label={`Set color ${c}`}
-              aria-pressed={tag.color === c}
-              disabled={submitting}
-              onClick={() => run(() => recolorTagAction({ tagId: tag.id, color: c }))}
-              style={{ backgroundColor: c }}
-              className={`size-5 rounded-full ${tag.color === c ? "ring-2 ring-foreground ring-offset-1" : ""}`}
-            />
-          ))}
+        <FormError error={error} className="mt-2 max-w-sm whitespace-normal" />
+      </TableCell>
+      <TableCell>
+        <div role="group" aria-label={`Color of ${tag.name}`} className="flex gap-1.5">
+          {TAG_COLORS.map((c) => {
+            const selected = tag.color === c;
+            return (
+              <button
+                key={c}
+                type="button"
+                aria-label={COLOR_NAMES[c]}
+                title={COLOR_NAMES[c]}
+                aria-pressed={selected}
+                disabled={submitting}
+                onClick={() => !selected && run(() => recolorTagAction({ tagId: tag.id, color: c }), { success: "Tag color changed" })}
+                style={{ backgroundColor: c }}
+                className={`flex size-6 items-center justify-center rounded-full text-white transition-transform outline-none hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60 ${
+                  selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-background" : ""
+                }`}
+              >
+                {selected && <CheckIcon aria-hidden="true" className="size-3.5" />}
+              </button>
+            );
+          })}
         </div>
-      </td>
-      <td className="px-3 py-2">{tag.itemCount}</td>
-      <td className="px-3 py-2">
-        {!editing && !confirmingDelete && (
-          <div className="flex gap-2">
-            <Button type="button" size="sm" variant="outline" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
+      </TableCell>
+      <TableCell className="tabular-nums text-muted-foreground">{tag.itemCount}</TableCell>
+      <TableCell>
+        {!editing && (
+          <div className="flex justify-end gap-1.5">
+            <Button type="button" size="sm" variant="ghost" aria-label={`Rename ${tag.name}`} onClick={() => setEditing(true)}>
               Rename
             </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="destructive"
-              aria-label={`Delete ${tag.name}`}
+            <ConfirmAction
+              label="Delete"
+              ariaLabel={`Delete ${tag.name}`}
+              variant="outline"
               disabled={submitting}
-              onClick={() => setConfirmingDelete(true)}
-            >
-              Delete
-            </Button>
+              title={`Delete the tag ${tag.name}?`}
+              description={
+                tag.itemCount === 0
+                  ? "No items use it. This cannot be undone."
+                  : `It is used by ${tag.itemCount} ${tag.itemCount === 1 ? "item" : "items"} and will be removed from them. This cannot be undone.`
+              }
+              onConfirm={() => run(() => deleteTagAction({ tagId: tag.id }), { success: "Tag deleted" })}
+            />
           </div>
         )}
-        {confirmingDelete && (
-          <div className="flex flex-col gap-2 rounded-lg border border-destructive/50 p-2">
-            <p>
-              Delete {tag.name}? {tag.itemCount === 0 ? "No items use it." : `Used by ${tag.itemCount} item(s); it will be removed from them.`}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                type="button"
-                size="sm"
-                variant="destructive"
-                disabled={submitting}
-                onClick={() => run(() => deleteTagAction({ tagId: tag.id }))}
-              >
-                Confirm delete
-              </Button>
-              <Button type="button" size="sm" variant="outline" disabled={submitting} onClick={() => setConfirmingDelete(false)}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        )}
-        <ErrorAlert error={error} />
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
 export function TagsTable({ tags }: { tags: TagRow[] }) {
-  if (tags.length === 0) return <p className="text-sm text-muted-foreground">No tags yet.</p>;
+  if (tags.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <TagIcon />
+          </EmptyMedia>
+          <EmptyTitle>No tags yet</EmptyTitle>
+          <EmptyDescription>Tags appear here once someone adds one to a work item.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b text-muted-foreground">
-          <th className="px-3 py-2 font-medium">Name</th>
-          <th className="px-3 py-2 font-medium">Color</th>
-          <th className="px-3 py-2 font-medium">Items</th>
-          <th className="px-3 py-2 font-medium">
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Name</TableHead>
+          <TableHead>Color</TableHead>
+          <TableHead>Items</TableHead>
+          <TableHead>
             <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {tags.map((t) => (
           <TagRowView key={t.id} tag={t} />
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

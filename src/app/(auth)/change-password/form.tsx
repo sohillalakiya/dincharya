@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { PasswordInput } from "@/components/password-input";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { errorMessage } from "@/lib/action-errors";
 import { changePassword } from "@/server/actions/auth";
 
@@ -17,55 +19,59 @@ export function ChangePasswordForm() {
     setSubmitting(true);
     setError(null);
 
+    // On success the action redirects to /today, so the spinner stays on until the page changes.
     const result = await changePassword({ currentPassword, newPassword, confirm });
 
-    setSubmitting(false);
     if (!result.ok) {
+      setSubmitting(false);
       setError(errorMessage(result));
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        Current password
-        <input
-          type="password"
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="grid gap-2">
+        <Label htmlFor="current-password">Current password</Label>
+        <PasswordInput
+          id="current-password"
           required
+          autoFocus
           autoComplete="current-password"
           value={currentPassword}
           onChange={(e) => setCurrentPassword(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        New password
-        <input
-          type="password"
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="new-password">New password</Label>
+        <PasswordInput
+          id="new-password"
           required
+          minLength={10}
           autoComplete="new-password"
+          aria-describedby="new-password-hint"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
         />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Confirm new password
-        <input
-          type="password"
+        <p id="new-password-hint" className="text-xs text-muted-foreground">
+          At least 10 characters.
+        </p>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="confirm-password">Confirm new password</Label>
+        <PasswordInput
+          id="confirm-password"
           required
           autoComplete="new-password"
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
         />
-      </label>
+      </div>
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {error}
         </p>
       )}
-      <Button type="submit" disabled={submitting}>
+      <Button type="submit" size="lg" className="w-full" loading={submitting}>
         Change password
       </Button>
     </form>

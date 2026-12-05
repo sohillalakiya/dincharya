@@ -27,14 +27,16 @@ Rules behind these screens: [functionality.md](functionality.md).
   - current estimate
   - days worked
   - an "over estimate" badge when days worked pass the estimate
-  - a **Re-estimate** action, which asks for a new estimate (not below days worked) and a reason
+  - a **Re-estimate** action, which asks for a new estimate (not below days worked) and a reason. Shown only to the reporter, the assignee, leads and admins.
 - **Quick change** of status (in progress, done, or reopen) and assignee. Any project member can use it, including to assign the item to themselves. Reopen sets `in_progress` if the item has plan entries, otherwise `open`.
-- **Cancel** and **Un-cancel** actions, for the reporter, leads and admins.
+- **Edit**, **Cancel** and **Un-cancel** actions, shown only to the reporter, leads and admins.
 - **Daily log:** every date the item was in a submitted plan, with date, member, today's note, EOD status, EOD note and whether the item was marked complete.
 - **Blockers:** open and resolved blockers on this item. Open blockers have a resolve action, and there is a "Raise blocker" action. See [blockers](../blockers/screens.md).
 - **Notes:**
   - A list of notes, newest first. Each is tagged as comment, progress, overrun or re-estimate. Overrun and re-estimate notes show the old and new estimate.
   - A box to add a comment or progress note.
+  - A delete action on comment and progress notes, shown only to the note's author, leads and admins. Overrun and re-estimate notes are permanent and have none.
+  - Times show in the workspace's timezone.
 - **Delete** button, shown only when the item has no plan entries and the user is allowed to delete it.
 
 ## `/w/[ws]/settings`: Tags tab (workspace admins)

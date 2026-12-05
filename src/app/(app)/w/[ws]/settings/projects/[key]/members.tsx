@@ -1,46 +1,24 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { UsersIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/action-errors";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDate } from "@/lib/format";
+import { useAction } from "@/lib/use-action";
 import { addProjectMemberAction, removeProjectMemberAction, setProjectRoleAction } from "@/server/actions/projects";
 import type { ProjectMemberCandidate, ProjectMemberRow } from "@/server/queries/projects";
-import type { ActionResult } from "@/server/result";
-
-const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
-
-/** Runs an action with a submitting flag; refreshes the page on success, keeps the error message on failure. */
-function useActionRunner() {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-    setSubmitting(true);
-    setError(null);
-    const result = await action();
-    setSubmitting(false);
-    if (result.ok) router.refresh();
-    else setError(errorMessage(result));
-    return result;
-  }
-
-  return { run, submitting, error };
-}
-
-function ErrorAlert({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  );
-}
+import { FormError } from "../../form-error";
 
 /** Adds an active workspace member to the project, as a member or a lead. */
 export function AddMemberForm({ projectId, candidates }: { projectId: string; candidates: ProjectMemberCandidate[] }) {
-  const { run, submitting, error } = useActionRunner();
+  const id = useId();
+  const { run, submitting, error } = useAction();
   const [userId, setUserId] = useState(candidates[0]?.userId ?? "");
   const [role, setRole] = useState<"lead" | "member">("member");
 
@@ -51,7 +29,10 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await run(() => addProjectMemberAction({ projectId, userId: selectedUserId, role }));
+    const name = candidates.find((c) => c.userId === selectedUserId)?.name ?? "Member";
+    await run(() => addProjectMemberAction({ projectId, userId: selectedUserId, role }), {
+      success: `${name} added as ${role === "lead" ? "lead" : "member"}`,
+    });
   }
 
   if (candidates.length === 0) {
@@ -59,103 +40,141 @@ export function AddMemberForm({ projectId, candidates }: { projectId: string; ca
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        User
-        <select required value={selectedUserId} onChange={(e) => setUserId(e.target.value)} className={INPUT_CLASS}>
-          {candidates.map((c) => (
-            <option key={c.userId} value={c.userId}>
-              {c.name} ({c.email})
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Role
-        <select
-          required
-          value={role}
-          onChange={(e) => setRole(e.target.value as "lead" | "member")}
-          className={INPUT_CLASS}
-        >
-          <option value="member">Member</option>
-          <option value="lead">Lead</option>
-        </select>
-      </label>
-      <ErrorAlert error={error} />
-      <Button type="submit" disabled={submitting} className="self-start">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-user`}>User</Label>
+          <NativeSelect id={`${id}-user`} required className="w-full" value={selectedUserId} onChange={(e) => setUserId(e.target.value)}>
+            {candidates.map((c) => (
+              <NativeSelectOption key={c.userId} value={c.userId}>
+                {c.name} ({c.email})
+              </NativeSelectOption>
+            ))}
+          </NativeSelect>
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-role`}>Role</Label>
+          <NativeSelect
+            id={`${id}-role`}
+            required
+            className="w-full"
+            value={role}
+            onChange={(e) => setRole(e.target.value as "lead" | "member")}
+          >
+            <NativeSelectOption value="member">Member</NativeSelectOption>
+            <NativeSelectOption value="lead">Lead</NativeSelectOption>
+          </NativeSelect>
+        </div>
+      </div>
+      <FormError error={error} />
+      <Button type="submit" loading={submitting} className="self-start">
         Add member
       </Button>
     </form>
   );
 }
 
-function MemberRow({ projectId, member }: { projectId: string; member: ProjectMemberRow }) {
-  const { run, submitting, error } = useActionRunner();
+function MemberRow({
+  projectId,
+  projectName,
+  member,
+  timezone,
+}: {
+  projectId: string;
+  projectName: string;
+  member: ProjectMemberRow;
+  timezone: string;
+}) {
+  const { run, submitting, error } = useAction();
+  const nextRole = member.role === "lead" ? "member" : "lead";
 
   return (
-    <tr className="border-b align-top">
-      <td className="px-3 py-2">{member.name}</td>
-      <td className="px-3 py-2">{member.email}</td>
-      <td className="px-3 py-2">{member.role === "lead" ? "Lead" : "Member"}</td>
-      <td className="px-3 py-2">{member.joinedAt.toLocaleDateString()}</td>
-      <td className="flex flex-wrap gap-2 px-3 py-2">
-        {member.role === "lead" ? (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={submitting}
-            onClick={() => run(() => setProjectRoleAction({ projectId, userId: member.userId, role: "member" }))}
-          >
-            Make member
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            disabled={submitting}
-            onClick={() => run(() => setProjectRoleAction({ projectId, userId: member.userId, role: "lead" }))}
-          >
-            Make lead
-          </Button>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="destructive"
-          disabled={submitting}
-          onClick={() => run(() => removeProjectMemberAction({ projectId, userId: member.userId }))}
-        >
-          Remove
-        </Button>
-        <ErrorAlert error={error} />
-      </td>
-    </tr>
+    <TableRow className="align-top">
+      <TableCell className="font-medium">{member.name}</TableCell>
+      <TableCell className="text-muted-foreground">{member.email}</TableCell>
+      <TableCell>
+        <Badge variant={member.role === "lead" ? "secondary" : "outline"}>{member.role === "lead" ? "Lead" : "Member"}</Badge>
+      </TableCell>
+      <TableCell className="text-muted-foreground">{formatDate(member.joinedAt, timezone)}</TableCell>
+      <TableCell>
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex justify-end gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              loading={submitting}
+              onClick={() =>
+                run(() => setProjectRoleAction({ projectId, userId: member.userId, role: nextRole }), {
+                  success: `${member.name} is now a ${nextRole}`,
+                })
+              }
+            >
+              {nextRole === "lead" ? "Make lead" : "Make member"}
+            </Button>
+            <ConfirmAction
+              label="Remove"
+              variant="outline"
+              disabled={submitting}
+              title={`Remove ${member.name} from ${projectName}?`}
+              description="They lose access to this project. You can add them back later."
+              onConfirm={() =>
+                run(() => removeProjectMemberAction({ projectId, userId: member.userId }), {
+                  success: `${member.name} removed from ${projectName}`,
+                })
+              }
+            />
+          </div>
+          <FormError error={error} className="max-w-xs whitespace-normal" />
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
 
-export function MembersTable({ projectId, members }: { projectId: string; members: ProjectMemberRow[] }) {
-  if (members.length === 0) return <p className="text-sm text-muted-foreground">No members yet.</p>;
+export function MembersTable({
+  projectId,
+  projectName,
+  members,
+  timezone,
+}: {
+  projectId: string;
+  projectName: string;
+  members: ProjectMemberRow[];
+  /** The workspace's timezone, for the joined date. */
+  timezone: string;
+}) {
+  if (members.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <UsersIcon />
+          </EmptyMedia>
+          <EmptyTitle>No members yet</EmptyTitle>
+          <EmptyDescription>Add workspace members below to give them access to this project.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b text-muted-foreground">
-          <th className="px-3 py-2 font-medium">Name</th>
-          <th className="px-3 py-2 font-medium">Email</th>
-          <th className="px-3 py-2 font-medium">Role</th>
-          <th className="px-3 py-2 font-medium">Joined</th>
-          <th className="px-3 py-2 font-medium">
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Name</TableHead>
+          <TableHead>Email</TableHead>
+          <TableHead>Role</TableHead>
+          <TableHead>Joined</TableHead>
+          <TableHead>
             <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {members.map((m) => (
-          <MemberRow key={m.userId} projectId={projectId} member={m} />
+          <MemberRow key={m.userId} projectId={projectId} projectName={projectName} member={m} timezone={timezone} />
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }

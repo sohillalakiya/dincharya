@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { PageContainer, PageHeader } from "@/components/page-header";
 import { CreateWorkItemForm, WorkItemFilters, WorkItemsTable } from "@/components/work-items/work-items-list";
 import { db } from "@/server/db";
 import { workItemPriorityEnum, workItemStatusEnum, workItemTypeEnum } from "@/server/db/schema";
@@ -74,15 +75,20 @@ export default async function WorkItemsPage({
     throw error;
   }
 
+  // Same keys `parseFilters` reads: any of them in the URL means the list is narrowed, which words the empty state.
+  const filtered = ["type", "status", "priority", "tagIds", "assigneeId", "overEstimateOnly"].some((k) => sp[k] !== undefined);
+
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">Work items</h1>
+    <PageContainer>
+      <PageHeader
+        title="Work items"
+        description={`Tasks, bugs and features in ${project.name}. Open and in-progress items show unless you pick a status.`}
+        actions={<CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />}
+      />
 
       <WorkItemFilters members={members} tags={tags} />
 
-      <WorkItemsTable items={rows} wsSlug={ws} projectKey={key} />
-
-      <CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />
-    </div>
+      <WorkItemsTable items={rows} wsSlug={ws} projectKey={key} filtered={filtered} />
+    </PageContainer>
   );
 }

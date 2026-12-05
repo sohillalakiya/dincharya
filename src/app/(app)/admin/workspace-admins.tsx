@@ -1,17 +1,32 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
+import { PasswordInput } from "@/components/password-input";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/action-errors";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { generateTempPassword } from "@/lib/password";
+import { useAction } from "@/lib/use-action";
 import {
   createWsAdminAction,
   deactivateUserAction,
   reactivateUserAction,
+  removeFromWorkspaceAction,
   resetPasswordAction,
   setWorkspaceRoleAction,
 } from "@/server/actions/users";
-import type { ActionResult } from "@/server/result";
+
+function ErrorAlert({ error }: { error: string | null }) {
+  if (!error) return null;
+  return (
+    <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+      {error}
+    </p>
+  );
+}
 
 /**
  * Lets the Super Admin make someone a workspace admin: an existing account (matched by email) gets
@@ -19,85 +34,70 @@ import type { ActionResult } from "@/server/result";
  * Rendered on `/admin` below the workspace list.
  */
 export function WorkspaceAdminsForm({ workspaces }: { workspaces: { id: string; name: string }[] }) {
-  const router = useRouter();
+  const { run, submitting, error } = useAction();
   const [workspaceId, setWorkspaceId] = useState(workspaces[0]?.id ?? "");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [tempPassword, setTempPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
-    setError(null);
-
-    const result = await createWsAdminAction({ workspaceId, name, email, tempPassword });
-
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(errorMessage(result));
-      return;
-    }
+    const result = await run(() => createWsAdminAction({ workspaceId, name, email, tempPassword }), {
+      success: "Workspace admin added",
+    });
+    if (!result.ok) return;
     setName("");
     setEmail("");
     setTempPassword("");
-    router.refresh();
   }
 
-  if (workspaces.length === 0) return null;
+  if (workspaces.length === 0) {
+    return <p className="text-sm text-muted-foreground">Create a workspace first, then add its admins here.</p>;
+  }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-      <label className="flex flex-col gap-1 text-sm">
-        Workspace
-        <select
-          required
-          value={workspaceId}
-          onChange={(e) => setWorkspaceId(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-        >
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="grid gap-2">
+        <Label htmlFor="wsadmin-workspace">Workspace</Label>
+        <NativeSelect id="wsadmin-workspace" className="w-full" required value={workspaceId} onChange={(e) => setWorkspaceId(e.target.value)}>
           {workspaces.map((ws) => (
-            <option key={ws.id} value={ws.id}>
+            <NativeSelectOption key={ws.id} value={ws.id}>
               {ws.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Name
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Email
-        <input
-          required
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-        />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Temporary password
-        <input
-          required
-          value={tempPassword}
-          onChange={(e) => setTempPassword(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-        />
-      </label>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+        </NativeSelect>
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="wsadmin-name">Name</Label>
+        <Input id="wsadmin-name" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="wsadmin-email">Email</Label>
+        <Input id="wsadmin-email" required type="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="wsadmin-password">Temporary password</Label>
+        <div className="flex gap-2">
+          <PasswordInput
+            id="wsadmin-password"
+            required
+            minLength={10}
+            autoComplete="new-password"
+            aria-describedby="wsadmin-password-hint"
+            value={tempPassword}
+            onChange={(e) => setTempPassword(e.target.value)}
+          />
+          <Button type="button" variant="outline" onClick={() => setTempPassword(generateTempPassword())}>
+            Generate
+          </Button>
+        </div>
+        <p id="wsadmin-password-hint" className="text-xs text-muted-foreground">
+          At least 10 characters; they must change it when they first log in. If the email already has an
+          account, it is made admin and its password is left unchanged.
         </p>
-      )}
-      <Button type="submit" disabled={submitting} className="self-start">
+      </div>
+      <ErrorAlert error={error} />
+      <Button type="submit" loading={submitting} className="self-start">
         Make workspace admin
       </Button>
     </form>
@@ -113,8 +113,8 @@ type WsAdminRow = {
 };
 
 /**
- * The roster of a workspace's admins, so the Super Admin can demote, deactivate/reactivate, or
- * reset the password of any of them. Rendered on `/admin`, once per workspace with at least one.
+ * The roster of a workspace's admins, so the Super Admin can demote, remove, deactivate/reactivate,
+ * or reset the password of any of them. Rendered on `/admin`, once per workspace.
  */
 export function WorkspaceAdminsRoster({
   workspaceId,
@@ -125,55 +125,49 @@ export function WorkspaceAdminsRoster({
   workspaceName: string;
   admins: WsAdminRow[];
 }) {
-  if (admins.length === 0) return null;
-
   return (
-    <div className="flex flex-col gap-2">
+    <section className="flex flex-col gap-2">
       <h3 className="text-sm font-semibold">{workspaceName}</h3>
-      <ul className="flex flex-col gap-2">
-        {admins.map((admin) => (
-          <AdminRow key={admin.userId} workspaceId={workspaceId} admin={admin} />
-        ))}
-      </ul>
-    </div>
+      {admins.length === 0 ? (
+        <p className="rounded-lg border border-dashed px-3 py-2.5 text-sm text-muted-foreground">No admins yet.</p>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {admins.map((admin) => (
+            <AdminRow key={admin.userId} workspaceId={workspaceId} workspaceName={workspaceName} admin={admin} />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
-function AdminRow({ workspaceId, admin }: { workspaceId: string; admin: WsAdminRow }) {
-  const router = useRouter();
+function AdminRow({ workspaceId, workspaceName, admin }: { workspaceId: string; workspaceName: string; admin: WsAdminRow }) {
+  const { run, submitting, error } = useAction();
+  const passwordId = useId();
+  const [resetOpen, setResetOpen] = useState(false);
   const [newPassword, setNewPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(action: () => Promise<ActionResult<unknown>>): Promise<boolean> {
-    setSubmitting(true);
-    setError(null);
-    const result = await action();
-    setSubmitting(false);
-    if (!result.ok) {
-      setError(errorMessage(result));
-      return false;
-    }
-    router.refresh();
-    return true;
-  }
+  // Shown once after a reset, so the Super Admin can pass it on (the MVP sends no email).
+  const [shownPassword, setShownPassword] = useState<string | null>(null);
 
   async function handleResetPassword(e: React.FormEvent) {
     e.preventDefault();
-    const succeeded = await run(() => resetPasswordAction({ userId: admin.userId, newPassword }));
-    if (succeeded) setNewPassword("");
+    const result = await run(() => resetPasswordAction({ userId: admin.userId, newPassword }), { success: "Password reset" });
+    if (!result.ok) return;
+    setShownPassword(newPassword);
+    setNewPassword("");
+    setResetOpen(false);
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border p-3 text-sm">
-      <div className="flex items-center justify-between gap-2">
-        <div>
+    <li className="flex flex-col gap-3 p-3 text-sm">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
           <p className="font-medium">{admin.name}</p>
-          <p className="text-muted-foreground">{admin.email}</p>
+          <p className="truncate text-muted-foreground">{admin.email}</p>
         </div>
-        <div className="flex flex-col items-end gap-0.5 text-xs text-muted-foreground">
-          {admin.banned && <span className="text-destructive">Deactivated</span>}
-          {admin.mustChangePassword && <span>Password change pending</span>}
+        <div className="flex flex-wrap gap-1">
+          {admin.banned ? <Badge variant="destructive">Deactivated</Badge> : <Badge variant="secondary">Active</Badge>}
+          {admin.mustChangePassword && <Badge variant="outline">Password change pending</Badge>}
         </div>
       </div>
 
@@ -181,50 +175,92 @@ function AdminRow({ workspaceId, admin }: { workspaceId: string; admin: WsAdminR
         <Button
           type="button"
           variant="outline"
+          size="sm"
           disabled={submitting}
-          onClick={() => run(() => setWorkspaceRoleAction({ workspaceId, userId: admin.userId, role: "member" }))}
+          aria-expanded={resetOpen}
+          onClick={() => {
+            setResetOpen((open) => !open);
+            setShownPassword(null);
+          }}
         >
-          Demote to member
+          Reset password
         </Button>
+        <ConfirmAction
+          label="Demote to member"
+          title={`Demote ${admin.name} to member?`}
+          description={`${admin.name} stays in ${workspaceName} as a member but can no longer manage it.`}
+          variant="outline"
+          disabled={submitting}
+          onConfirm={() =>
+            run(() => setWorkspaceRoleAction({ workspaceId, userId: admin.userId, role: "member" }), { success: "Demoted to member" })
+          }
+        />
         {admin.banned ? (
           <Button
             type="button"
             variant="outline"
-            disabled={submitting}
-            onClick={() => run(() => reactivateUserAction({ userId: admin.userId }))}
+            size="sm"
+            loading={submitting}
+            onClick={() => run(() => reactivateUserAction({ userId: admin.userId }), { success: "Account reactivated" })}
           >
             Reactivate
           </Button>
         ) : (
-          <Button
-            type="button"
-            variant="destructive"
+          <ConfirmAction
+            label="Deactivate"
+            title={`Deactivate ${admin.name}?`}
+            description={`${admin.name} can't log in until the account is reactivated.`}
             disabled={submitting}
-            onClick={() => run(() => deactivateUserAction({ userId: admin.userId }))}
-          >
-            Deactivate
-          </Button>
+            onConfirm={() => run(() => deactivateUserAction({ userId: admin.userId }), { success: "Account deactivated" })}
+          />
         )}
+        <ConfirmAction
+          label="Remove from workspace"
+          title={`Remove ${admin.name} from ${workspaceName}?`}
+          description={`${admin.name} loses access to ${workspaceName}. Their account and other workspaces are unaffected.`}
+          confirmLabel="Remove"
+          disabled={submitting}
+          onConfirm={() =>
+            run(() => removeFromWorkspaceAction({ workspaceId, userId: admin.userId }), { success: "Removed from workspace" })
+          }
+        />
       </div>
 
-      <form onSubmit={handleResetPassword} className="flex flex-wrap items-center gap-2">
-        <input
-          required
-          placeholder="New temporary password"
-          value={newPassword}
-          onChange={(e) => setNewPassword(e.target.value)}
-          className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm"
-        />
-        <Button type="submit" variant="outline" disabled={submitting}>
-          Reset password
-        </Button>
-      </form>
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
+      {resetOpen && (
+        <form onSubmit={handleResetPassword} className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3">
+          <Label htmlFor={passwordId}>New temporary password</Label>
+          <div className="flex flex-wrap gap-2">
+            <PasswordInput
+              id={passwordId}
+              required
+              minLength={10}
+              autoComplete="new-password"
+              className="w-64"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <Button type="button" variant="outline" onClick={() => setNewPassword(generateTempPassword())}>
+              Generate
+            </Button>
+            <Button type="submit" loading={submitting}>
+              Set password
+            </Button>
+            <Button type="button" variant="ghost" disabled={submitting} onClick={() => setResetOpen(false)}>
+              Cancel
+            </Button>
+          </div>
+        </form>
+      )}
+      {shownPassword && (
+        <p className="text-sm">
+          New password, shown only once:{" "}
+          <output aria-label={`New password for ${admin.name}`} className="font-mono font-semibold select-all">
+            {shownPassword}
+          </output>
         </p>
       )}
+
+      <ErrorAlert error={error} />
     </li>
   );
 }

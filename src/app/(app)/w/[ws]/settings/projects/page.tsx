@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { listProjects } from "@/server/queries/projects";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
@@ -23,15 +24,37 @@ export default async function ProjectsPage({ params }: { params: Promise<{ ws: s
     throw error;
   }
 
+  const archivedCount = rows.filter((r) => r.archivedAt !== null).length;
+
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">Projects</h1>
+    <div className="flex flex-col gap-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <h2>Projects</h2>
+          </CardTitle>
+          <CardDescription>
+            {rows.length === 0
+              ? "Projects group work items and the people who work on them."
+              : `${rows.length} ${rows.length === 1 ? "project" : "projects"}${archivedCount > 0 ? `, ${archivedCount} archived` : ""}. Open Members to choose who works on each one.`}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ProjectsTable projects={rows} wsSlug={ws} />
+        </CardContent>
+      </Card>
 
-      <ProjectsTable projects={rows} wsSlug={ws} />
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Create project</h2>
-        <CreateProjectForm workspaceId={workspace.id} />
+      <section>
+        <Card className="max-w-2xl">
+          <CardHeader>
+            <CardTitle>
+              <h2>Create project</h2>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CreateProjectForm workspaceId={workspace.id} />
+          </CardContent>
+        </Card>
       </section>
     </div>
   );

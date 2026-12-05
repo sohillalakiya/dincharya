@@ -63,12 +63,14 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
   await test.step("Asha creates 'Fix footer links' through + New work item", async () => {
     await projectLi.getByRole("button", { name: "+ New work item" }).click();
 
-    const createForm = projectLi.locator("form").filter({ hasText: "Create" });
+    // A modal dialog, rendered outside the project's card (in a portal), so it isn't scoped to projectLi.
+    const createForm = ashaPage.getByRole("dialog", { name: "New work item" });
     await createForm.getByLabel("Title").fill(NEW_ITEM_TITLE);
     await createForm.getByLabel("Description").fill("The footer links point at the old marketing site.");
     await createForm.getByLabel("Estimate (days)").fill("1");
     await createForm.getByRole("button", { name: "Create" }).click();
 
+    await expect(createForm).toHaveCount(0);
     await expect(entriesSection.locator("li").filter({ hasText: NEW_ITEM_TITLE })).toBeVisible();
   });
 
@@ -82,7 +84,9 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
 
   await test.step("Asha submits the plan", async () => {
     await projectLi.getByRole("button", { name: "Submit plan" }).click();
-    await expect(projectLi.getByText("Submitted", { exact: false })).toBeVisible();
+    // The project card's status badge; the button itself goes away once the plan is submitted.
+    await expect(projectLi.getByText("Plan submitted", { exact: true })).toBeVisible();
+    await expect(projectLi.getByRole("button", { name: "Submit plan" })).toHaveCount(0);
   });
 
   await test.step("The section shows 3 entries", async () => {
@@ -102,7 +106,8 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     await raviPage.getByRole("button", { name: "Log in" }).click();
     await expect(raviPage).toHaveURL(/\/today$/);
 
-    await expect(raviPage.getByRole("heading", { name: "Web Team" })).toBeVisible();
-    await expect(raviPage.getByRole("heading", { name: "Ops" })).toBeVisible();
+    // exact: project names are headings too, and "Operations (OPS)" contains "ops".
+    await expect(raviPage.getByRole("heading", { name: "Web Team", exact: true })).toBeVisible();
+    await expect(raviPage.getByRole("heading", { name: "Ops", exact: true })).toBeVisible();
   });
 });

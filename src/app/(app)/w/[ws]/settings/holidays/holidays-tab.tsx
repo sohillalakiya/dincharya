@@ -1,115 +1,118 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { CalendarOffIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { ConfirmAction } from "@/components/confirm-action";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/action-errors";
+import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { formatDay } from "@/lib/format";
+import { useAction } from "@/lib/use-action";
 import { addHolidayAction, removeHolidayAction } from "@/server/actions/holidays";
 import type { HolidayRow } from "@/server/queries/holidays";
-import type { ActionResult } from "@/server/result";
-
-const INPUT_CLASS = "rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm";
-
-/** Runs an action with a submitting flag; refreshes the page on success, keeps the error message on failure. Same pattern as `settings/tags/tags-tab.tsx`. */
-function useActionRunner() {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run<T>(action: () => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
-    setSubmitting(true);
-    setError(null);
-    const result = await action();
-    setSubmitting(false);
-    if (result.ok) router.refresh();
-    else setError(errorMessage(result));
-    return result;
-  }
-
-  return { run, submitting, error };
-}
+import { FormError } from "../form-error";
 
 export function AddHolidayForm({ workspaceId }: { workspaceId: string }) {
-  const { run, submitting, error } = useActionRunner();
+  const id = useId();
+  const { run, submitting, error } = useAction();
   const [date, setDate] = useState("");
   const [name, setName] = useState("");
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const result = await run(() => addHolidayAction({ workspaceId, date, name }));
+    const result = await run(() => addHolidayAction({ workspaceId, date, name }), { success: "Holiday added" });
     if (!result.ok) return;
     setDate("");
     setName("");
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-2">
-      <label className="flex flex-col gap-1 text-sm">
-        Date
-        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} className={INPUT_CLASS} />
-      </label>
-      <label className="flex flex-col gap-1 text-sm">
-        Name
-        <input required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} className={INPUT_CLASS} />
-      </label>
-      <Button type="submit" disabled={submitting}>
-        Add holiday
-      </Button>
-      {error && (
-        <p role="alert" className="w-full text-sm text-destructive">
-          {error}
-        </p>
-      )}
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="grid gap-2">
+          <Label htmlFor={`${id}-date`}>Date</Label>
+          <Input id={`${id}-date`} type="date" required className="w-44" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+        <div className="grid min-w-56 flex-1 gap-2">
+          <Label htmlFor={`${id}-name`}>Name</Label>
+          <Input
+            id={`${id}-name`}
+            required
+            maxLength={100}
+            autoComplete="off"
+            placeholder="New Year's Day"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+        <Button type="submit" loading={submitting}>
+          Add holiday
+        </Button>
+      </div>
+      <FormError error={error} />
     </form>
   );
 }
 
 export function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) {
-  if (holidays.length === 0) return <p className="text-sm text-muted-foreground">No holidays yet.</p>;
+  if (holidays.length === 0) {
+    return (
+      <Empty className="border">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <CalendarOffIcon />
+          </EmptyMedia>
+          <EmptyTitle>No holidays yet</EmptyTitle>
+          <EmptyDescription>Add the first one above.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
+    );
+  }
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="border-b text-muted-foreground">
-          <th className="px-3 py-2 font-medium">Date</th>
-          <th className="px-3 py-2 font-medium">Name</th>
-          <th className="px-3 py-2 font-medium">
+    <Table>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead>Date</TableHead>
+          <TableHead>Name</TableHead>
+          <TableHead>
             <span className="sr-only">Actions</span>
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
         {holidays.map((h) => (
           <HolidayRowView key={h.id} holiday={h} />
         ))}
-      </tbody>
-    </table>
+      </TableBody>
+    </Table>
   );
 }
 
 function HolidayRowView({ holiday }: { holiday: HolidayRow }) {
-  const { run, submitting, error } = useActionRunner();
+  const { run, submitting, error } = useAction();
 
   return (
-    <tr className="border-b align-top">
-      <td className="px-3 py-2">{holiday.date}</td>
-      <td className="px-3 py-2">{holiday.name}</td>
-      <td className="px-3 py-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="destructive"
-          aria-label={`Remove ${holiday.name}`}
-          disabled={submitting}
-          onClick={() => run(() => removeHolidayAction({ holidayId: holiday.id }))}
-        >
-          Remove
-        </Button>
-        {error && (
-          <p role="alert" className="mt-1 text-sm text-destructive">
-            {error}
-          </p>
-        )}
-      </td>
-    </tr>
+    <TableRow className="align-top">
+      <TableCell className="tabular-nums">
+        <time dateTime={holiday.date}>{formatDay(holiday.date)}</time>
+      </TableCell>
+      <TableCell className="font-medium whitespace-normal">{holiday.name}</TableCell>
+      <TableCell>
+        <div className="flex flex-col items-end gap-2">
+          <ConfirmAction
+            label="Remove"
+            ariaLabel={`Remove ${holiday.name}`}
+            variant="outline"
+            disabled={submitting}
+            title={`Remove ${holiday.name}?`}
+            description={`${formatDay(holiday.date)} stops being a day off. If it is a working day, day plans and EODs are expected on it again.`}
+            onConfirm={() => run(() => removeHolidayAction({ holidayId: holiday.id }), { success: "Holiday removed" })}
+          />
+          <FormError error={error} className="max-w-xs whitespace-normal" />
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }
