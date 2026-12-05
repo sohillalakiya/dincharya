@@ -48,3 +48,6 @@ next-env.d.ts
 
 # godmode run ledger (process tracking, not product code)
 /.godmode/
+
+# Claude Code personal settings (hooks, permissions): local to each machine
+/.claude/settings.local.json

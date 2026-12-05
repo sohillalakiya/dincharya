@@ -2,11 +2,21 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
-import { blockers, dayPlans, holidays, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { blockers, dayPlans, holidays, leaves, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { getSuggestions } from "@/server/queries/plannable";
 import { getDaysWorked } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
-import { dueAt, isLocked, isPastDue, isWorkingDay, localDate, previousWorkingDay, type WsClock } from "@/server/time";
+import {
+  dueAt,
+  isLocked,
+  isoDayOfWeek,
+  isPastDue,
+  isWorkingDay,
+  localDate,
+  previousWorkingDay,
+  shiftDateString,
+  type WsClock,
+} from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -14,6 +24,9 @@ type Db = ReturnType<typeof createDb>;
 type PlanEntryRow = {
   id: string;
   workItemId: string;
+  number: number;
+  type: string;
+  priority: string;
   title: string;
   position: number;
   status: string;
@@ -41,6 +54,10 @@ export type DayPlanSummary = {
 export type EntryView = {
   id: string;
   workItemId: string;
+  /** The work item's number within its project, shown as `KEY-number`. */
+  number: number;
+  type: string;
+  priority: string;
   title: string;
   position: number;
   status: string;
@@ -93,9 +110,18 @@ export type TodayWorkspaceView = {
     planDue: Date;
     eodDue: Date;
     isWorkingDay: boolean;
+    /** The holiday's name when `date` is a workspace holiday. */
+    holidayName: string | null;
+    /** The actor's leave on `date`, if any: a full day or one half. */
+    leave: "full" | "am" | "pm" | null;
+    /** Monday to Sunday of `date`'s week, for the calendar leaf's week strip. */
+    week: WeekDay[];
   };
   projects: TodayProjectView[];
 };
+
+/** One day of the calendar leaf's week strip. */
+export type WeekDay = { date: string; isWorkingDay: boolean; holidayName: string | null };
 
 export type TodayView = TodayWorkspaceView[];
 
@@ -108,6 +134,9 @@ function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blo
   return {
     id: row.id,
     workItemId: row.workItemId,
+    number: row.number,
+    type: row.type,
+    priority: row.priority,
     title: row.title,
     position: row.position,
     status: effectiveEntryStatus(row.status, locked),
@@ -166,6 +195,9 @@ async function loadYesterday(
     .select({
       id: planEntries.id,
       workItemId: planEntries.workItemId,
+      number: workItems.number,
+      type: workItems.type,
+      priority: workItems.priority,
       title: workItems.title,
       position: planEntries.position,
       status: planEntries.status,
@@ -228,11 +260,21 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
   ]);
 
   const holidaysByWorkspace = new Map<string, Set<string>>();
+  const holidayNames = new Map<string, string>();
   for (const row of holidayRows) {
     const set = holidaysByWorkspace.get(row.workspaceId) ?? new Set<string>();
     set.add(row.date);
     holidaysByWorkspace.set(row.workspaceId, set);
+    holidayNames.set(`${row.workspaceId}:${row.date}`, row.name);
   }
+
+  // The actor's own leave on each workspace's local date (at most two distinct dates in practice).
+  const localDates = [...new Set(workspaceRows.map((ws) => localDate(ws, now)))];
+  const leaveRows = await db
+    .select({ date: leaves.date, part: leaves.part })
+    .from(leaves)
+    .where(and(eq(leaves.userId, actor.userId), eq(leaves.orgId, actor.orgId), inArray(leaves.date, localDates)));
+  const leaveByDate = new Map(leaveRows.map((row) => [row.date, row.part]));
 
   const projectsByWorkspace = new Map<string, typeof projectRows>();
   for (const p of projectRows) {
@@ -277,6 +319,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
               id: planEntries.id,
               dayPlanId: planEntries.dayPlanId,
               workItemId: planEntries.workItemId,
+              number: workItems.number,
+              type: workItems.type,
+              priority: workItems.priority,
               title: workItems.title,
               position: planEntries.position,
               status: planEntries.status,
@@ -340,6 +385,16 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
         planDue: dueAt(clock, "plan", date),
         eodDue: dueAt(clock, "eod", date),
         isWorkingDay: isWorkingDay(clock, date, holidaySet),
+        holidayName: holidayNames.get(`${ws.id}:${date}`) ?? null,
+        leave: leaveByDate.get(date) ?? null,
+        week: Array.from({ length: 7 }, (_, i) => {
+          const day = shiftDateString(date, i + 1 - isoDayOfWeek(date));
+          return {
+            date: day,
+            isWorkingDay: isWorkingDay(clock, day, holidaySet),
+            holidayName: holidayNames.get(`${ws.id}:${day}`) ?? null,
+          };
+        }),
       },
       projects: projectViews,
     });

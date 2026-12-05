@@ -1,8 +1,20 @@
 "use client";
 
-import { ChevronDownIcon, FolderKanbanIcon, LogOutIcon, PlaneIcon, KeyRoundIcon, SettingsIcon, ShieldIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  FolderKanbanIcon,
+  KeyRoundIcon,
+  LogOutIcon,
+  MonitorIcon,
+  MoonIcon,
+  PlaneIcon,
+  SettingsIcon,
+  ShieldIcon,
+  SunIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 import { useState } from "react";
 import { NotificationBell } from "@/components/bell/bell";
 import { Logo } from "@/components/logo";
@@ -13,6 +25,8 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -43,25 +57,38 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
     router.refresh();
   }
 
+  const { theme, setTheme } = useTheme();
   const current = switcher.find(({ workspace }) => pathname.startsWith(`/w/${workspace.slug}/`) || pathname === `/w/${workspace.slug}`);
-  const navLink = (href: string, active: boolean) =>
-    cn("rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors hover:bg-muted", active ? "text-foreground" : "text-muted-foreground");
+  // Full-height items on the indigo bar; the current page carries a saffron underline.
+  const navLink = (active: boolean) =>
+    cn(
+      "flex h-full items-center px-3 text-sm font-semibold transition-colors hover:bg-shell-hover hover:text-shell-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-saffron",
+      active ? "text-shell-foreground shadow-[inset_0_-3px_0_var(--saffron)]" : "text-shell-muted",
+    );
+  // Ghost buttons on the bar hover in the bar's own tint instead of the paper `muted`.
+  const onShell = "text-shell-foreground hover:bg-shell-hover hover:text-shell-foreground aria-expanded:bg-shell-hover aria-expanded:text-shell-foreground";
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <div className="flex min-w-0 items-center gap-1 sm:gap-3">
-          <Logo href="/today" className="mr-1 shrink-0" />
+    <header className="sticky top-0 z-30 bg-shell text-shell-foreground">
+      <div className="mx-auto flex h-14 w-full max-w-[90rem] items-center justify-between gap-2 px-4 sm:px-6">
+        <div className="flex h-full min-w-0 items-center gap-1 sm:gap-4">
+          <Logo href="/today" tone="shell" compact className="mr-1 shrink-0 sm:mr-2" />
 
-          <nav aria-label="Main" className="hidden items-center sm:flex">
-            <Link href="/today" className={navLink("/today", pathname === "/today")} aria-current={pathname === "/today" ? "page" : undefined}>
+          <nav aria-label="Main" className="hidden h-full items-stretch sm:flex">
+            <Link href="/today" className={navLink(pathname === "/today")} aria-current={pathname === "/today" ? "page" : undefined}>
               Today
             </Link>
           </nav>
 
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="ghost" className="min-w-0 max-w-56 text-muted-foreground" aria-label="Switch workspace" />}
+              render={
+                <Button
+                  variant="ghost"
+                  className={cn("min-w-0 max-w-40 border-white/35 sm:max-w-56 font-semibold hover:border-white/60", onShell)}
+                  aria-label="Switch workspace"
+                />
+              }
             >
               <span className="truncate">{current ? current.workspace.name : "Switch workspace"}</span>
               <ChevronDownIcon data-icon="inline-end" />
@@ -100,26 +127,26 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
           </DropdownMenu>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex h-full shrink-0 items-center gap-1">
           {user.isSuperAdmin && (
             <Link
               href="/admin"
-              className={cn(navLink("/admin", pathname.startsWith("/admin")), "flex items-center gap-1.5")}
+              className={cn(navLink(pathname.startsWith("/admin")), "gap-1.5")}
               aria-current={pathname.startsWith("/admin") ? "page" : undefined}
             >
               <ShieldIcon className="size-4" aria-hidden="true" />
               Admin
             </Link>
           )}
-          <NotificationBell />
+          <NotificationBell className={onShell} />
 
           <DropdownMenu>
             <DropdownMenuTrigger
-              render={<Button variant="ghost" className="gap-2 px-1.5" aria-label="Account" />}
+              render={<Button variant="ghost" className={cn("gap-2 px-1.5", onShell)} aria-label="Account" />}
             >
               <span
                 aria-hidden="true"
-                className="flex size-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+                className="flex size-7 items-center justify-center rounded-full bg-saffron text-xs font-extrabold text-saffron-foreground"
               >
                 {initials(user.name)}
               </span>
@@ -142,6 +169,24 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
                 <KeyRoundIcon />
                 Change password
               </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuGroup>
+                <DropdownMenuLabel>Theme</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={theme ?? "system"} onValueChange={(value) => setTheme(String(value))}>
+                  <DropdownMenuRadioItem value="light">
+                    <SunIcon />
+                    Light
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="dark">
+                    <MoonIcon />
+                    Dark
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="system">
+                    <MonitorIcon />
+                    System
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem variant="destructive" disabled={loggingOut} onClick={handleLogOut}>
                 <LogOutIcon />

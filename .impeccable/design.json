@@ -1,0 +1,516 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: Dinacharya",
+  "extensions": {
+    "colorMeta": {
+      "background": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "oklch(1 0 0)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 286)",
+          "oklch(0.202 0.008 285.7)",
+          "oklch(0.33 0.012 286)",
+          "oklch(0.48 0.016 285.7)",
+          "oklch(0.65 0.012 286)",
+          "oklch(0.8 0.009 286)",
+          "oklch(0.887 0.007 286.3)",
+          "oklch(0.965 0.004 286)"
+        ]
+      },
+      "foreground": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "oklch(0.202 0.008 285.7)",
+        "tonalRamp": [
+          "oklch(0.15 0.006 286)",
+          "oklch(0.202 0.008 285.7)",
+          "oklch(0.33 0.012 286)",
+          "oklch(0.48 0.016 285.7)",
+          "oklch(0.65 0.012 286)",
+          "oklch(0.8 0.009 286)",
+          "oklch(0.887 0.007 286.3)",
+          "oklch(0.965 0.004 286)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Evening Indigo",
+        "canonical": "oklch(0.351 0.125 276.1)",
+        "tonalRamp": [
+          "oklch(0.15 0.05 276)",
+          "oklch(0.25 0.09 276)",
+          "oklch(0.351 0.125 276.1)",
+          "oklch(0.45 0.13 276)",
+          "oklch(0.58 0.11 276)",
+          "oklch(0.72 0.08 276)",
+          "oklch(0.85 0.04 276)",
+          "oklch(0.95 0.015 276)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "Paper on Indigo",
+        "canonical": "oklch(1 0 0)"
+      },
+      "indigo-ink": {
+        "role": "primary",
+        "displayName": "Evening Indigo (ink)",
+        "canonical": "oklch(0.351 0.125 276.1)",
+        "tonalRamp": [
+          "oklch(0.15 0.05 276)",
+          "oklch(0.25 0.09 276)",
+          "oklch(0.351 0.125 276.1)",
+          "oklch(0.45 0.13 276)",
+          "oklch(0.58 0.11 276)",
+          "oklch(0.72 0.08 276)",
+          "oklch(0.85 0.04 276)",
+          "oklch(0.95 0.015 276)"
+        ]
+      },
+      "shell": {
+        "role": "primary",
+        "displayName": "App Bar Indigo",
+        "canonical": "oklch(0.351 0.125 276.1)"
+      },
+      "shell-foreground": {
+        "role": "neutral",
+        "displayName": "Paper on Bar",
+        "canonical": "oklch(1 0 0)"
+      },
+      "shell-muted": {
+        "role": "neutral",
+        "displayName": "Shell Muted",
+        "canonical": "oklch(0.84 0.04 276)"
+      },
+      "shell-hover": {
+        "role": "neutral",
+        "displayName": "Shell Hover",
+        "canonical": "oklch(1 0 0 / 12%)"
+      },
+      "saffron": {
+        "role": "secondary",
+        "displayName": "Morning Saffron",
+        "canonical": "oklch(0.758 0.159 67.6)",
+        "tonalRamp": [
+          "oklch(0.25 0.06 65)",
+          "oklch(0.38 0.09 62)",
+          "oklch(0.52 0.13 60)",
+          "oklch(0.65 0.15 64)",
+          "oklch(0.758 0.159 67.6)",
+          "oklch(0.84 0.12 72)",
+          "oklch(0.91 0.07 74)",
+          "oklch(0.97 0.03 75)"
+        ]
+      },
+      "saffron-ink": {
+        "role": "secondary",
+        "displayName": "Saffron Ink",
+        "canonical": "oklch(0.52 0.13 60)"
+      },
+      "saffron-wash": {
+        "role": "secondary",
+        "displayName": "Saffron Wash",
+        "canonical": "oklch(0.97 0.03 75)"
+      },
+      "destructive": {
+        "role": "tertiary",
+        "displayName": "Calendar Red",
+        "canonical": "oklch(0.567 0.212 28.8)",
+        "tonalRamp": [
+          "oklch(0.22 0.08 29)",
+          "oklch(0.33 0.13 29)",
+          "oklch(0.45 0.18 29)",
+          "oklch(0.567 0.212 28.8)",
+          "oklch(0.66 0.17 27)",
+          "oklch(0.76 0.11 26)",
+          "oklch(0.87 0.05 25)",
+          "oklch(0.95 0.02 25)"
+        ]
+      },
+      "success": {
+        "role": "tertiary",
+        "displayName": "Leaf Green",
+        "canonical": "oklch(0.469 0.108 151.4)",
+        "tonalRamp": [
+          "oklch(0.2 0.05 151)",
+          "oklch(0.32 0.08 151)",
+          "oklch(0.469 0.108 151.4)",
+          "oklch(0.58 0.12 151)",
+          "oklch(0.68 0.12 150)",
+          "oklch(0.78 0.09 150)",
+          "oklch(0.88 0.05 150)",
+          "oklch(0.96 0.02 150)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Pencil Grey",
+        "canonical": "oklch(0.48 0.016 285.7)"
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Paper Wash",
+        "canonical": "oklch(0.965 0.004 286)"
+      },
+      "accent": {
+        "role": "neutral",
+        "displayName": "Indigo Wash",
+        "canonical": "oklch(0.955 0.012 280)"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.887 0.007 286.3)"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Ink Rule",
+        "canonical": "oklch(0.202 0.008 285.7)"
+      },
+      "ring": {
+        "role": "primary",
+        "displayName": "Focus Indigo",
+        "canonical": "oklch(0.55 0.12 276)"
+      },
+      "dark-background": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "oklch(0.17 0.014 280)",
+        "tonalRamp": [
+          "oklch(0.12 0.012 280)",
+          "oklch(0.17 0.014 280)",
+          "oklch(0.205 0.016 280)",
+          "oklch(0.235 0.016 280)",
+          "oklch(0.27 0.03 278)",
+          "oklch(0.4 0.02 280)",
+          "oklch(0.72 0.015 285)",
+          "oklch(0.955 0.005 285)"
+        ]
+      },
+      "dark-card": {
+        "role": "neutral",
+        "displayName": "Night Leaf",
+        "canonical": "oklch(0.205 0.016 280)"
+      },
+      "dark-popover": {
+        "role": "neutral",
+        "displayName": "Night Popover",
+        "canonical": "oklch(0.225 0.018 280)"
+      },
+      "dark-secondary": {
+        "role": "neutral",
+        "displayName": "Night Wash",
+        "canonical": "oklch(0.255 0.018 280)"
+      },
+      "dark-foreground": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "oklch(0.955 0.005 285)"
+      },
+      "dark-muted-foreground": {
+        "role": "neutral",
+        "displayName": "Night Pencil",
+        "canonical": "oklch(0.72 0.015 285)"
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Lifted Indigo",
+        "canonical": "oklch(0.74 0.1 277)"
+      },
+      "dark-shell": {
+        "role": "primary",
+        "displayName": "Night Bar Indigo",
+        "canonical": "oklch(0.27 0.085 277)"
+      },
+      "dark-shell-muted": {
+        "role": "neutral",
+        "displayName": "Night Shell Muted",
+        "canonical": "oklch(0.8 0.035 277)"
+      },
+      "dark-saffron": {
+        "role": "secondary",
+        "displayName": "Lifted Saffron",
+        "canonical": "oklch(0.8 0.15 70)"
+      },
+      "dark-destructive": {
+        "role": "tertiary",
+        "displayName": "Lifted Red",
+        "canonical": "oklch(0.7 0.17 26)"
+      },
+      "dark-success": {
+        "role": "tertiary",
+        "displayName": "Lifted Green",
+        "canonical": "oklch(0.74 0.13 150)"
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Night Hairline",
+        "canonical": "oklch(1 0 0 / 12%)"
+      },
+      "dark-rule-strong": {
+        "role": "neutral",
+        "displayName": "Night Ink Rule",
+        "canonical": "oklch(0.955 0.005 285 / 85%)"
+      },
+      "saffron-foreground": {
+        "role": "secondary",
+        "displayName": "Ink on Saffron",
+        "canonical": "oklch(0.202 0.008 285.7)"
+      },
+      "shell-tile": {
+        "role": "neutral",
+        "displayName": "Logo Tile on Bar",
+        "canonical": "oklch(1 0 0)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Leaf Numeral",
+        "purpose": "The calendar leaf's day numeral only; 7rem below lg. Red on off-days."
+      },
+      "weekday": {
+        "displayName": "Weekday",
+        "purpose": "The leaf's English weekday in semi-condensed capitals, paired with the Hindi weekday."
+      },
+      "project-key": {
+        "displayName": "Project Key",
+        "purpose": "The key heading each project section, over a 2px ink rule."
+      },
+      "leaf-time": {
+        "displayName": "Leaf Time",
+        "purpose": "Plan due, EOD due and Now on the leaf; week-strip dates at 1.125rem."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Project name beside its key."
+      },
+      "row-title": {
+        "displayName": "Row Title",
+        "purpose": "Work item titles in table rows."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Prose and controls."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Table cells and leaf status rows."
+      },
+      "item-code": {
+        "displayName": "Item Code",
+        "purpose": "KEY-number in indigo ink, first table column."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase sub-section headings and column heads; the heading itself, never an eyebrow."
+      },
+      "label-small": {
+        "displayName": "Label Small",
+        "purpose": "Month/year and PLAN/EOD on the leaf, column heads."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "Primary and nav labels."
+      },
+      "devanagari": {
+        "displayName": "Devanagari",
+        "purpose": "The Hindi weekday on the leaf."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Carried by pre-redesign screens; not used on Today."
+      }
+    },
+    "shadows": [
+      {
+        "name": "floating-layer",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1), 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent)",
+        "purpose": "Dropdown menus, popovers and dialogs only. Page content is flat."
+      },
+      {
+        "name": "active-tab-underline",
+        "value": "inset 0 -3px 0 var(--saffron)",
+        "purpose": "The current page's item on the indigo app bar; reads as an underline, not elevation."
+      }
+    ],
+    "motion": [
+      {
+        "name": "leaf-stamp",
+        "value": "320ms cubic-bezier(0.16, 1, 0.3, 1) both; from opacity 0, scale(1.18), blur(1.5px) to rest",
+        "purpose": "A leaf status line settling like an ink stamp when a plan or EOD lands. Never on first render; defined only under prefers-reduced-motion: no-preference. The only authored animation."
+      },
+      {
+        "name": "theme-switch",
+        "value": "transitions disabled during theme change",
+        "purpose": "Switching light/dark is instant (next-themes disableTransitionOnChange)."
+      },
+      {
+        "name": "button-press",
+        "value": "translateY(1px) on :active",
+        "purpose": "Tactile press on buttons that do not open a popup."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Submit plan / Submit EOD: the one indigo action closing each project section.",
+      "html": "<button class=\"ds-btn-primary\">Submit plan</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; height: 36px; padding: 0 16px; background: var(--primary, oklch(0.351 0.125 276.1)); color: var(--primary-foreground, oklch(1 0 0)); font-family: Archivo, sans-serif; font-size: 0.875rem; font-weight: 600; border: 1px solid transparent; border-radius: 6px; cursor: pointer; transition: background-color 0.15s, transform 0.1s; } .ds-btn-primary:hover { background: color-mix(in oklch, var(--primary, oklch(0.351 0.125 276.1)) 80%, transparent); } .ds-btn-primary:focus-visible { outline: none; border-color: var(--ring, oklch(0.55 0.12 276)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); } .ds-btn-primary:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary row actions: Keep, Raise blocker, + New work item.",
+      "html": "<button class=\"ds-btn-outline\">Raise blocker</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; background: var(--background, oklch(1 0 0)); color: var(--foreground, oklch(0.202 0.008 285.7)); font-family: Archivo, sans-serif; font-size: 0.8rem; font-weight: 500; border: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-radius: 6px; cursor: pointer; transition: background-color 0.15s; } .ds-btn-outline:hover { background: var(--secondary, oklch(0.965 0.004 286)); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring, oklch(0.55 0.12 276)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); } .ds-btn-outline:active { transform: translateY(1px); }"
+    },
+    {
+      "name": "Ghost Destructive Button",
+      "kind": "button",
+      "refersTo": "button-ghost-destructive",
+      "description": "Remove: red ink, no fill at rest, a 10% red tint on hover.",
+      "html": "<button class=\"ds-btn-ghost-red\">Remove</button>",
+      "css": ".ds-btn-ghost-red { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; background: transparent; color: var(--destructive, oklch(0.567 0.212 28.8)); font-family: Archivo, sans-serif; font-size: 0.8rem; font-weight: 500; border: 1px solid transparent; border-radius: 6px; cursor: pointer; transition: background-color 0.15s; } .ds-btn-ghost-red:hover { background: color-mix(in oklch, var(--destructive, oklch(0.567 0.212 28.8)) 10%, transparent); } .ds-btn-ghost-red:focus-visible { outline: none; box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Hairline field with an inline search icon; indigo focus ring.",
+      "html": "<label class=\"ds-input-wrap\"><svg class=\"ds-input-icon\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-input\" placeholder=\"Search by number, title or tag\"></label>",
+      "css": ".ds-input-wrap { position: relative; display: block; max-width: 28rem; } .ds-input-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted-foreground, oklch(0.48 0.016 285.7)); pointer-events: none; } .ds-input { width: 100%; height: 32px; padding: 4px 10px 4px 32px; background: transparent; color: var(--foreground, oklch(0.202 0.008 285.7)); font-family: Archivo, sans-serif; font-size: 0.875rem; border: 1px solid var(--input, oklch(0.887 0.007 286.3)); border-radius: 6px; outline: none; caret-color: var(--primary, oklch(0.351 0.125 276.1)); transition: border-color 0.15s, box-shadow 0.15s; } .ds-input::placeholder { color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-input:focus-visible { border-color: var(--ring, oklch(0.55 0.12 276)); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring, oklch(0.55 0.12 276)) 50%, transparent); }"
+    },
+    {
+      "name": "InkTag",
+      "kind": "chip",
+      "refersTo": "ink-tag-red",
+      "description": "Hairline-outlined printed label; red, green and plain tones. Never filled.",
+      "html": "<span class=\"ds-ink-tag ds-ink-tag-red\">Late</span> <span class=\"ds-ink-tag ds-ink-tag-success\">On time</span> <span class=\"ds-ink-tag\">No work today</span>",
+      "css": ".ds-ink-tag { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; font-family: Archivo, sans-serif; font-size: 0.75rem; font-weight: 500; white-space: nowrap; background: transparent; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); border: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-radius: 4px; } .ds-ink-tag-red { color: var(--destructive, oklch(0.567 0.212 28.8)); border-color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; } .ds-ink-tag-success { color: var(--success, oklch(0.469 0.108 151.4)); border-color: color-mix(in oklch, var(--success, oklch(0.469 0.108 151.4)) 50%, transparent); }"
+    },
+    {
+      "name": "App Bar",
+      "kind": "nav",
+      "refersTo": "app-bar",
+      "description": "Indigo bar with the sunrise mark, full-height nav items and a saffron underline on the current page.",
+      "html": "<header class=\"ds-bar\"><a class=\"ds-bar-logo\" href=\"#\"><span class=\"ds-bar-tile\"><svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" aria-hidden=\"true\"><path d=\"M5.5 15.5a6.5 6.5 0 0 1 13 0Z\" fill=\"oklch(0.758 0.159 67.6)\"/><path d=\"M3 15.5h18\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><path d=\"M7.5 19h9\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" opacity=\"0.45\"/></svg></span>Dinacharya</a><nav class=\"ds-bar-nav\"><a class=\"ds-bar-link ds-bar-link-active\" href=\"#\" aria-current=\"page\">Today</a><a class=\"ds-bar-link\" href=\"#\">Board</a></nav></header>",
+      "css": ".ds-bar { display: flex; align-items: center; gap: 16px; height: 56px; padding: 0 24px; background: var(--shell, oklch(0.351 0.125 276.1)); color: var(--shell-foreground, oklch(1 0 0)); font-family: Archivo, sans-serif; } .ds-bar-logo { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; } .ds-bar-tile { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 4.8px; background: #fff; color: var(--shell, oklch(0.351 0.125 276.1)); } .ds-bar-nav { display: flex; align-self: stretch; } .ds-bar-link { display: flex; align-items: center; padding: 0 12px; font-size: 0.875rem; font-weight: 600; color: var(--shell-muted, oklch(0.84 0.04 276)); text-decoration: none; transition: background-color 0.15s, color 0.15s; } .ds-bar-link:hover { background: var(--shell-hover, oklch(1 0 0 / 12%)); color: var(--shell-foreground, oklch(1 0 0)); } .ds-bar-link:focus-visible { outline: 2px solid var(--saffron, oklch(0.758 0.159 67.6)); outline-offset: -2px; } .ds-bar-link-active { color: var(--shell-foreground, oklch(1 0 0)); box-shadow: inset 0 -3px 0 var(--saffron, oklch(0.758 0.159 67.6)); }"
+    },
+    {
+      "name": "Calendar Leaf",
+      "kind": "custom",
+      "refersTo": "day-leaf",
+      "description": "Signature: the day printed as a wall-calendar leaf, with tear-off edge, condensed numeral, bilingual weekday and printed due times.",
+      "html": "<section class=\"ds-leaf\"><div class=\"ds-leaf-edge\"><span></span><span></span></div><div class=\"ds-leaf-body\"><div class=\"ds-leaf-month\"><span>December</span><span class=\"ds-leaf-muted\">2026</span></div><p class=\"ds-leaf-num\">5</p><div class=\"ds-leaf-week\"><span class=\"ds-leaf-day\">Saturday</span><span class=\"ds-leaf-hi\" lang=\"hi\">शनिवार</span></div><dl class=\"ds-leaf-times\"><div><dt>Plan due</dt><dd class=\"ds-leaf-saffron\">10:30 AM</dd></div><div><dt>EOD due</dt><dd class=\"ds-leaf-indigo\">7:00 PM</dd></div></dl><div class=\"ds-leaf-status\"><span>Website</span><span class=\"ds-leaf-red ds-leaf-stamp\">3:20 PM · late</span></div></div></section>",
+      "css": ".ds-leaf { width: 300px; background: var(--card, oklch(1 0 0)); color: var(--card-foreground, oklch(0.202 0.008 285.7)); border: 1px solid var(--border, oklch(0.887 0.007 286.3)); border-radius: 4px; font-family: Archivo, sans-serif; } .ds-leaf-edge { display: flex; justify-content: center; align-items: center; gap: 112px; height: 20px; border-bottom: 2px dotted var(--border, oklch(0.887 0.007 286.3)); } .ds-leaf-edge span { width: 8px; height: 8px; border-radius: 9999px; border: 1.5px solid var(--border, oklch(0.887 0.007 286.3)); } .ds-leaf-body { display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; } .ds-leaf-month { display: flex; justify-content: space-between; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; } .ds-leaf-muted { color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-leaf-num { margin: 0 0 0 -4px; font-size: 13.5rem; line-height: 0.82; font-weight: 900; letter-spacing: -0.02em; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; color: var(--destructive, oklch(0.567 0.212 28.8)); } .ds-leaf-week { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--rule-strong, oklch(0.202 0.008 285.7)); } .ds-leaf-day { font-size: 1.75rem; line-height: 1; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase; font-variation-settings: 'wdth' 75; color: var(--destructive, oklch(0.567 0.212 28.8)); } .ds-leaf-hi { font-family: Hind, Archivo, sans-serif; font-size: 1.125rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-leaf-times { margin: 0; padding-bottom: 12px; border-bottom: 1px solid var(--border, oklch(0.887 0.007 286.3)); } .ds-leaf-times div { display: flex; align-items: center; height: 36px; } .ds-leaf-times dt { flex: 1; font-size: 0.8125rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-leaf-times dd { margin: 0; font-size: 1.5rem; font-weight: 800; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; } .ds-leaf-saffron { color: var(--saffron-ink, oklch(0.52 0.13 60)); } .ds-leaf-indigo { color: var(--indigo-ink, oklch(0.351 0.125 276.1)); } .ds-leaf-status { display: flex; justify-content: space-between; font-size: 0.8125rem; } .ds-leaf-red { color: var(--destructive, oklch(0.567 0.212 28.8)); font-weight: 600; font-variant-numeric: tabular-nums; } @media (prefers-reduced-motion: no-preference) { @keyframes ds-leaf-stamp { from { opacity: 0; transform: scale(1.18); filter: blur(1.5px); } to { opacity: 1; transform: none; filter: none; } } .ds-leaf-stamp { display: inline-block; animation: ds-leaf-stamp 320ms cubic-bezier(0.16, 1, 0.3, 1) both; } }"
+    },
+    {
+      "name": "Project Section Head",
+      "kind": "custom",
+      "refersTo": "project-key",
+      "description": "Project key in the heavy condensed cut, name and status over a 2px ink rule; tables follow, not cards.",
+      "html": "<div class=\"ds-proj\"><span class=\"ds-proj-key\" aria-hidden=\"true\">WEB</span><h3 class=\"ds-proj-name\">Website</h3><span class=\"ds-proj-status\">Plan submitted 3:20 PM <span class=\"ds-proj-tag\">Late</span></span></div><div class=\"ds-proj-row\"><span class=\"ds-proj-code\">WEB-1</span><span class=\"ds-proj-title\">Set up CI pipeline for web project</span></div>",
+      "css": ".ds-proj { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-bottom: 10px; border-bottom: 2px solid var(--rule-strong, oklch(0.202 0.008 285.7)); font-family: Archivo, sans-serif; color: var(--foreground, oklch(0.202 0.008 285.7)); } .ds-proj-key { font-size: 2.5rem; line-height: 0.9; font-weight: 900; letter-spacing: 0.01em; font-variation-settings: 'wdth' 62; } .ds-proj-name { margin: 0 auto 0 0; font-size: 1.125rem; font-weight: 700; } .ds-proj-status { display: flex; align-items: center; gap: 12px; font-size: 0.8125rem; color: var(--muted-foreground, oklch(0.48 0.016 285.7)); } .ds-proj-tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 0.75rem; font-weight: 600; color: var(--destructive, oklch(0.567 0.212 28.8)); border: 1px solid var(--destructive, oklch(0.567 0.212 28.8)); border-radius: 4px; } .ds-proj-row { display: grid; grid-template-columns: 4.5rem 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--border, oklch(0.887 0.007 286.3)); font-family: Archivo, sans-serif; } .ds-proj-code { font-size: 0.8125rem; font-weight: 700; color: var(--indigo-ink, oklch(0.351 0.125 276.1)); font-variant-numeric: tabular-nums; } .ds-proj-title { font-size: 0.9375rem; font-weight: 600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Calendar Leaf",
+    "overview": "Each working day is a leaf of the office wall calendar. The day is printed, not displayed: a huge heavy condensed numeral, the weekday in English and Hindi, the times the plan and EOD are due, the week with its off-days in red. Below and beside it the work is done on ruled paper: project keys set in the same heavy condensed cut over a 2px ink rule, then hairline-ruled tables of entries. The system refuses the grey dashboard of stacked white cards and stat tiles.\n\nThe palette is pure white paper, near-black ink and three inks that each have a job. Saffron is the morning: the plan, its due time and the sunrise mark. Indigo is the evening: the EOD, primary actions and the app bar. Calendar red is the calendar's red: off-days, leave, late, blocked, over estimate. It is always ink (text and hairline outlines), never a filled tile. Dark mode is the same leaf at night: a night-ink ground, paper-coloured ink, the three inks lifted for contrast.\n\nDensity is that of a working tool used twice a day at a desk. Posting is never slowed by decoration; the only authored motion is a status line on the leaf settling like an ink stamp when a plan or EOD lands. Nothing is playful or gamified.",
+    "keyCharacteristics": [
+      "Pure white paper (no cream) in light; night-ink ground in dark.",
+      "Three job-bound inks: saffron (morning, plan), indigo (evening, EOD, primary, app bar), red (off-days and trouble, ink only).",
+      "Archivo throughout, its width axis giving a heavy condensed cut for numerals, times and project keys; Hind for Devanagari.",
+      "Hairline and 2px ink rules; tables, not cards; small radii (4 to 6px).",
+      "Flat paper: no shadows on content, no gradients.",
+      "One motion: the leaf-stamp settle, guarded by reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Ink-Not-Tile Rule",
+        "body": "Calendar red is ink: text, a hairline outline, the numeral. It never fills a status block, tile or badge on paper. The one filled red is the bell's unread-count dot on the indigo bar, an alert signal, not a status.",
+        "section": "colors"
+      },
+      {
+        "name": "The Three Inks Rule",
+        "body": "Saffron means morning and the plan; indigo means evening, the EOD and \"act here\"; red means off-day or trouble. Do not use an ink outside its job for decoration.",
+        "section": "colors"
+      },
+      {
+        "name": "The White Paper Rule",
+        "body": "Light mode ground is pure white `oklch(1 0 0)`. No cream, no warm tint. Dark mode is night ink, a deep indigo-black, not neutral grey.",
+        "section": "colors"
+      },
+      {
+        "name": "The Printed Numeral Rule",
+        "body": "The condensed heavy cut (`font-condensed`, `wdth` 62; `font-semicondensed`, `wdth` 75 for the weekday) is for numerals, times and project keys only. Never set sentences or buttons in it.",
+        "section": "typography"
+      },
+      {
+        "name": "The Heading-Not-Kicker Rule",
+        "body": "Small tracked uppercase is the heading itself (a calendar label, a sub-section heading, a column head). It never sits as an eyebrow above another heading.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every time, date, count and days-worked figure uses tabular numerals so columns and the leaf stay aligned as values change.",
+        "section": "typography"
+      },
+      {
+        "name": "The Ruled Table Rule",
+        "body": "Project content is ruled paper: a 2px ink rule under the project head, hairlines between rows, dashed hairlines around empty states. Tables, not cards. No card inside a card.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Paper Rule",
+        "body": "Nothing on the page surface casts a shadow. If a block needs separating, rule it.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep the light ground pure white (`background`) and the dark ground night ink (`dark-background`).",
+      "Do give each ink its job: saffron for morning and plan, indigo for evening, EOD, primary actions and the app bar, red for off-days and trouble.",
+      "Do set dates, times and project keys in Archivo's heavy condensed cut (`wdth` 62, 800 to 900) with tabular numerals, over a 2px ink rule where they head a section.",
+      "Do mark status with hairline-outlined InkTags and coloured text.",
+      "Do structure content as ruled tables with hairlines between rows.",
+      "Do keep the Hindi weekday on the leaf, set in Hind.",
+      "Do carry this world into Board, then Work items, then Settings and Admin, then Login, in that order: indigo bar, ruled tables, InkTags, condensed numerals.",
+      "Do use the shared UI pieces (`useAction` toasts, `Button loading`, `ConfirmAction`, `PasswordInput`, real dropdown menus)."
+    ],
+    "donts": [
+      "Don't fill a status tile, badge or block with red (or any status colour) on paper; red is ink and hairline only.",
+      "Don't tint the paper cream or warm.",
+      "Don't nest cards in cards, or wrap tables in cards.",
+      "Don't use gradients, anywhere.",
+      "Don't put an eyebrow (a small tracked uppercase label) above a heading; the tracked capitals are the heading.",
+      "Don't add playful or gamified touches: streaks, confetti, badges for posting, mascots.",
+      "Don't draw rays on the sunrise mark; it must never read as a sunburst emblem.",
+      "Don't animate anything except the leaf-stamp settle, and never without the reduced-motion guard.",
+      "Don't shadow content on the page; shadows belong to floating menus and popovers only.",
+      "Don't set body text or buttons in the condensed cut."
+    ]
+  }
+}

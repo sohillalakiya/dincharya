@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, SearchIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { EodForm } from "@/components/today/eod-form";
+import { InkTag } from "@/components/today/ink-tag";
 import { NewItemDialog } from "@/components/today/new-item-dialog";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/use-action";
 import {
@@ -33,16 +34,42 @@ function ErrorAlert({ error }: { error: string | null }) {
   );
 }
 
-/** A sub-section heading inside a project card, with optional actions on the right. */
+/** A sub-section heading inside a project, printed small and tracked like the leaf's labels. */
 function SectionHeading({ title, hint, actions }: { title: string; hint?: React.ReactNode; actions?: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-2">
-      <div className="flex flex-col gap-0.5">
-        <h4 className="text-sm font-semibold">{title}</h4>
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <h4 className="text-xs font-bold tracking-[0.08em] text-muted-foreground uppercase [word-spacing:0.2em]">{title}</h4>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>
       {actions}
     </div>
+  );
+}
+
+const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1).replace(/_/g, " ");
+
+/** "2 of 1 day", "0.5 of 4 days": days worked against the estimate, the estimate's unit agreeing with it. */
+function daysText(worked: number, estimate: number): string {
+  return `${worked} of ${estimate} ${estimate === 1 ? "day" : "days"}`;
+}
+
+/** The item's code, `KEY-number`, in the leaf's indigo ink. */
+function ItemCode({ projectKey, number }: { projectKey: string; number: number }) {
+  return (
+    <span className="text-[0.8125rem] font-bold whitespace-nowrap text-indigo-ink tabular-nums">
+      {projectKey}-{number}
+    </span>
+  );
+}
+
+/** Type over priority, the second line quiet. */
+function TypeCell({ type, priority }: { type: string; priority?: string }) {
+  return (
+    <span className="flex flex-col text-[0.8125rem] leading-snug">
+      {capitalize(type)}
+      {priority && <span className="text-xs text-muted-foreground">{capitalize(priority)} priority</span>}
+    </span>
   );
 }
 
@@ -56,22 +83,31 @@ const ADDED = "Added to today's plan";
  * longer eligible, and if it's still eligible it's fine for it to reappear after a refresh (same as
  * leaving a browser tab and coming back the next day).
  */
-function SuggestionRow({ item, projectId, onDropped }: { item: WorkItemSummary; projectId: string; onDropped: () => void }) {
+function SuggestionRow({
+  item,
+  projectId,
+  projectKey,
+  onDropped,
+}: {
+  item: WorkItemSummary;
+  projectId: string;
+  projectKey: string;
+  onDropped: () => void;
+}) {
   const { run, submitting, error } = useAction();
 
   return (
-    <li className="flex flex-col gap-1 rounded-lg border bg-card px-3 py-2">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="flex min-w-0 items-center gap-2 text-sm">
-          <span className="font-mono text-xs text-muted-foreground">#{item.number}</span>
-          <span className="min-w-0">{item.title}</span>
-          <Badge variant="outline" className="capitalize">
-            {item.type}
-          </Badge>
+    <li className="flex flex-col gap-1 border-b py-2.5">
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_8rem_auto]">
+        <ItemCode projectKey={projectKey} number={item.number} />
+        <span className="min-w-0 text-[0.9375rem] font-semibold">{item.title}</span>
+        <span className="hidden sm:block">
+          <TypeCell type={item.type} />
         </span>
         <div className="flex gap-1.5">
           <Button
             type="button"
+            variant="outline"
             size="sm"
             loading={submitting}
             onClick={() => run(() => addEntryAction({ projectId, workItemId: item.id }), { success: ADDED })}
@@ -92,41 +128,41 @@ function SuggestionRow({ item, projectId, onDropped }: { item: WorkItemSummary; 
 function SearchResultRow({
   item,
   projectId,
+  projectKey,
   onAdded,
 }: {
   item: PlannableItemSummary;
   projectId: string;
+  projectKey: string;
   onAdded: (id: string) => void;
 }) {
   const { run, submitting, error } = useAction();
 
   return (
-    <li className="flex flex-col gap-1 rounded-lg border bg-card px-3 py-2">
-      <div className="flex items-start justify-between gap-2">
+    <li className="flex flex-col gap-1 border-b py-2.5">
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-start gap-x-4 gap-y-1">
+        <span className="pt-0.5">
+          <ItemCode projectKey={projectKey} number={item.number} />
+        </span>
         <div className="flex min-w-0 flex-col gap-1.5">
-          <span className="text-sm">
-            <span className="font-mono text-xs text-muted-foreground">#{item.number}</span> {item.title}
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <Badge variant="outline" className="capitalize">
-              {item.type}
-            </Badge>
-            <Badge variant="outline" className="capitalize">
-              {item.priority}
-            </Badge>
-            <span className="tabular-nums">
-              {item.daysWorked}/{item.estimateDays} days
+          <span className="text-[0.9375rem] font-semibold">{item.title}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+            <span>
+              {capitalize(item.type)} · {capitalize(item.priority)} priority
             </span>
+            <span className="tabular-nums">{daysText(item.daysWorked, item.estimateDays)}</span>
             {item.tags.map((t) => (
-              <span key={t.id} style={{ backgroundColor: t.color }} className="rounded-full px-2 py-0.5 text-white">
+              <span key={t.id} className="inline-flex items-center gap-1.5 rounded-[0.25rem] border px-1.5 py-px text-foreground">
+                <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: t.color }} />
                 {t.name}
               </span>
             ))}
-            {item.overEstimate && <Badge variant="destructive">Over estimate</Badge>}
+            {item.overEstimate && <InkTag tone="red">Over estimate</InkTag>}
           </div>
         </div>
         <Button
           type="button"
+          variant="outline"
           size="sm"
           loading={submitting}
           onClick={async () => {
@@ -149,7 +185,18 @@ function SearchResultRow({
  * second one just for this read. `refresh: false`: a search must not re-fetch and re-render the
  * whole page on every query, and it needs no success toast either.
  */
-function SearchBox({ projectId, date }: { projectId: string; date: string }) {
+function SearchBox({
+  projectId,
+  projectKey,
+  date,
+  trailing,
+}: {
+  projectId: string;
+  projectKey: string;
+  date: string;
+  /** Shown at the end of the search row, for "+ New work item". */
+  trailing?: React.ReactNode;
+}) {
   const { run, submitting, error } = useAction();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlannableItemSummary[]>([]);
@@ -172,8 +219,8 @@ function SearchBox({ projectId, date }: { projectId: string; date: string }) {
         void search();
       }}
     >
-      <div className="flex gap-2">
-        <div className="relative flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-48 flex-1 sm:max-w-md">
           <SearchIcon aria-hidden="true" className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             type="search"
@@ -187,15 +234,17 @@ function SearchBox({ projectId, date }: { projectId: string; date: string }) {
         <Button type="submit" variant="secondary" loading={submitting} disabled={query.trim().length === 0}>
           Search
         </Button>
+        {trailing}
       </div>
       <ErrorAlert error={error} />
       {results.length > 0 ? (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="flex flex-col border-t">
           {results.map((item) => (
             <SearchResultRow
               key={item.id}
               item={item}
               projectId={projectId}
+              projectKey={projectKey}
               onAdded={(id) => setResults((prev) => prev.filter((r) => r.id !== id))}
             />
           ))}
@@ -214,12 +263,14 @@ function SearchBox({ projectId, date }: { projectId: string; date: string }) {
 /** One today's-entries row: a done toggle, title, today-note (saved when it loses focus), remove, up/down reordering and "Raise blocker". */
 function EntryRow({
   entry,
+  projectKey,
   closed,
   reorderBusy,
   onMoveUp,
   onMoveDown,
 }: {
   entry: EntryView;
+  projectKey: string;
   closed: boolean;
   reorderBusy: boolean;
   onMoveUp?: () => void;
@@ -238,12 +289,61 @@ function EntryRow({
   }
 
   return (
-    <li className="flex flex-col gap-2.5 rounded-lg border bg-card p-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2.5 pt-1">
+    <li className="flex flex-col gap-1 border-b py-3">
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 lg:grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_8rem_7rem_16.5rem]">
+        <span className="pt-0.5">
+          <ItemCode projectKey={projectKey} number={entry.number} />
+        </span>
+
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <span className={cn("text-[0.9375rem] font-semibold", done && "text-muted-foreground line-through decoration-1")}>{entry.title}</span>
+          <label htmlFor={`${id}-note`} className="mt-1 text-[0.6875rem] font-semibold text-muted-foreground">
+            Today&apos;s note
+          </label>
+          {/* Grows with its text; a dashed edge at rest says it can be edited, solid on hover and focus. */}
+          <Textarea
+            id={`${id}-note`}
+            rows={1}
+            className="min-h-8 resize-none rounded-md border-dashed px-2 py-1 text-[0.8125rem] leading-snug shadow-none hover:border-solid focus-visible:border-solid disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:px-0 disabled:opacity-100 md:text-[0.8125rem] dark:bg-transparent"
+            placeholder={closed ? undefined : "What you plan to get done (optional)"}
+            value={note}
+            disabled={closed}
+            onChange={(e) => setNote(e.target.value)}
+            onKeyDown={(e) => {
+              // One line of intent: Enter saves rather than starting a new line.
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                e.currentTarget.blur();
+              }
+            }}
+            onBlur={saveNote}
+          />
+        </div>
+
+        {/* Below desktop width, type and days sit side by side; on desktop each is its own column. */}
+        <div className="col-start-2 flex gap-8 lg:contents">
+          <span className="lg:pt-0.5">
+            <TypeCell type={entry.type} priority={entry.priority} />
+          </span>
+
+          <span className="flex flex-col text-[0.8125rem] leading-snug lg:pt-0.5">
+            <span className="tabular-nums">
+              <b className="font-bold">{entry.daysWorked}</b> of {entry.estimateDays} {entry.estimateDays === 1 ? "day" : "days"}
+            </span>
+            {entry.overEstimate ? (
+              <span className="text-xs font-bold text-destructive">Over estimate</span>
+            ) : (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {Math.max(entry.estimateDays - entry.daysWorked, 0)} {entry.estimateDays - entry.daysWorked === 1 ? "day" : "days"} left
+              </span>
+            )}
+          </span>
+        </div>
+
+        <label className="col-start-2 flex w-fit items-center gap-2 text-[0.8125rem] lg:col-start-auto lg:pt-1">
           <input
             type="checkbox"
-            className="size-4 shrink-0 accent-primary"
+            className="size-4 shrink-0"
             aria-label={`Done: ${entry.title}`}
             checked={done}
             disabled={closed || edit.submitting}
@@ -253,10 +353,16 @@ function EntryRow({
               })
             }
           />
-          <span className={cn("min-w-0 text-sm font-medium", done && "text-muted-foreground line-through")}>{entry.title}</span>
-          {entry.blocked && <Badge variant="destructive">Blocked</Badge>}
-        </div>
-        <div className="flex items-center gap-1">
+          Goal done
+        </label>
+
+        <div className="col-start-2 flex flex-wrap items-center gap-1 lg:col-start-auto lg:justify-end">
+          {entry.blocked && (
+            <span className="mr-1 flex items-center gap-1 text-[0.8125rem] font-bold text-destructive">
+              <CircleAlertIcon aria-hidden="true" className="size-4" />
+              Blocked
+            </span>
+          )}
           {!closed && (
             <>
               <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={reorderBusy || !onMoveUp} onClick={onMoveUp}>
@@ -274,7 +380,7 @@ function EntryRow({
               </Button>
             </>
           )}
-          <RaiseBlockerDialog workItemId={entry.workItemId} itemTitle={entry.title} triggerVariant="ghost" />
+          <RaiseBlockerDialog workItemId={entry.workItemId} itemTitle={entry.title} triggerVariant="outline" />
           {!closed && (
             <Button
               type="button"
@@ -289,23 +395,6 @@ function EntryRow({
           )}
         </div>
       </div>
-      <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-        <label htmlFor={`${id}-note`} className="shrink-0 text-xs text-muted-foreground">
-          Today&apos;s note
-        </label>
-        <Input
-          id={`${id}-note`}
-          className="h-7"
-          placeholder={closed ? undefined : "What you plan to get done (optional)"}
-          value={note}
-          disabled={closed}
-          onChange={(e) => setNote(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          onBlur={saveNote}
-        />
-      </div>
       <ErrorAlert error={edit.error ?? remove.error} />
     </li>
   );
@@ -318,10 +407,12 @@ function EntryRow({
  */
 function EntriesList({
   entries,
+  projectKey,
   dayPlanId,
   closed,
 }: {
   entries: EntryView[];
+  projectKey: string;
   dayPlanId: string | null;
   closed: boolean;
 }) {
@@ -338,7 +429,7 @@ function EntriesList({
 
   if (entries.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+      <p className="border-y border-dashed px-3 py-5 text-center text-sm text-muted-foreground">
         No entries yet. Keep a suggestion, search for a work item, or create a new one.
       </p>
     );
@@ -346,11 +437,24 @@ function EntriesList({
 
   return (
     <div className="flex flex-col gap-2">
-      <ul className="flex flex-col gap-2">
+      {/* Column heads for wide screens; each row's cells carry their own meaning for screen readers. */}
+      <div
+        aria-hidden="true"
+        className="hidden h-8 grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_8rem_7rem_16.5rem] items-center gap-x-4 border-b text-[0.6875rem] font-bold tracking-[0.08em] text-muted-foreground uppercase [word-spacing:0.2em] lg:grid"
+      >
+        <span>Item</span>
+        <span>Work and today&apos;s note</span>
+        <span>Type</span>
+        <span>Days worked</span>
+        <span>Goal</span>
+        <span />
+      </div>
+      <ul className="-mt-2 flex flex-col">
         {entries.map((entry, i) => (
           <EntryRow
             key={entry.id}
             entry={entry}
+            projectKey={projectKey}
             closed={closed}
             reorderBusy={submitting}
             onMoveUp={i > 0 ? () => move(i, -1) : undefined}
@@ -374,12 +478,14 @@ function EntriesList({
  */
 export function ItemPicker({
   projectId,
+  projectKey,
   date,
   dayPlan,
   entries,
   suggestions,
 }: {
   projectId: string;
+  projectKey: string;
   date: string;
   dayPlan: DayPlanSummary | null;
   entries: EntryView[];
@@ -400,17 +506,66 @@ export function ItemPicker({
   // `markNoWork` refuses a plan that already has entries, so say so up front instead of failing.
   const noWorkBlocked = !noWork && (entries.length > 0 || closed);
 
+  const showEod = !!dayPlan && planSubmitted && !noWork;
+  const planFooter = (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <label className={cn("flex w-fit items-center gap-2 text-sm", noWorkBlocked && "text-muted-foreground")}>
+            <input
+              type="checkbox"
+              className="size-4"
+              checked={noWork}
+              disabled={noWorkAction.submitting || noWorkBlocked}
+              onChange={(e) => {
+                const checked = e.target.checked;
+                noWorkAction.run(
+                  () => (checked ? markNoWorkAction({ projectId }) : undoNoWorkAction({ projectId })),
+                  { success: checked ? "Marked as no work today" : "No work today undone" },
+                );
+              }}
+            />
+            No work on this project today
+          </label>
+          {noWorkBlocked && !closed && (
+            <p className="text-xs text-muted-foreground">Remove today&apos;s entries first to mark no work.</p>
+          )}
+        </div>
+
+        {/* Hidden once submitted: entry changes save as they are made, and submitting again after
+            plan-due would mark an on-time plan late. */}
+        {!noWork && !planSubmitted && (
+          <Button
+            type="button"
+            size="lg"
+            className="px-4 font-semibold"
+            loading={submitAction.submitting}
+            onClick={() => submitAction.run(() => submitPlanAction({ projectId }), { success: "Plan submitted" })}
+          >
+            Submit plan
+          </Button>
+        )}
+        {!noWork && planSubmitted && !closed && (
+          <p className="text-xs text-muted-foreground">Changes to your entries save as you make them.</p>
+        )}
+      </div>
+      <ErrorAlert error={noWorkAction.error} />
+      <ErrorAlert error={submitAction.error} />
+    </div>
+  );
+
   return (
     <div className="flex flex-col gap-6">
       {!noWork && !closed && visibleSuggestions.length > 0 && (
         <section className="flex flex-col gap-2">
           <SectionHeading title="Suggestions" hint="Still in progress from your earlier days." />
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col border-t">
             {visibleSuggestions.map((item) => (
               <SuggestionRow
                 key={item.id}
                 item={item}
                 projectId={projectId}
+                projectKey={projectKey}
                 onDropped={() => setDroppedIds((prev) => new Set(prev).add(item.id))}
               />
             ))}
@@ -420,8 +575,8 @@ export function ItemPicker({
 
       {!noWork && !closed && (
         <section className="flex flex-col gap-2">
-          <SectionHeading title="Pick work item" actions={<NewItemDialog projectId={projectId} />} />
-          <SearchBox projectId={projectId} date={date} />
+          <SectionHeading title="Pick work item" />
+          <SearchBox projectId={projectId} projectKey={projectKey} date={date} trailing={<NewItemDialog projectId={projectId} />} />
         </section>
       )}
 
@@ -438,59 +593,26 @@ export function ItemPicker({
           }
         />
         {noWork ? (
-          <p className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+          <p className="border-y border-dashed px-3 py-5 text-center text-sm text-muted-foreground">
             No work on this project today.
           </p>
         ) : (
-          <EntriesList entries={entries} dayPlanId={dayPlan?.id ?? null} closed={closed} />
+          <EntriesList entries={entries} projectKey={projectKey} dayPlanId={dayPlan?.id ?? null} closed={closed} />
         )}
       </section>
 
-      {dayPlan && planSubmitted && !noWork && (
-        <section className="flex flex-col gap-2 border-t pt-5">
+      {/* Once the plan is in, the EOD form follows and its Submit EOD closes the project, so this row moves up. */}
+      {showEod && planFooter}
+
+      {dayPlan && showEod && (
+        <section className="flex flex-col gap-2 pt-2">
           <SectionHeading title="End of day" hint="How did each entry go? A note is required for Partial and Not done." />
-          <EodForm dayPlanId={dayPlan.id} eodSubmittedAt={dayPlan.eodSubmittedAt} entries={entries} />
+          <EodForm dayPlanId={dayPlan.id} eodSubmittedAt={dayPlan.eodSubmittedAt} entries={entries} projectKey={projectKey} />
         </section>
       )}
 
-      <div className="flex flex-col gap-2 border-t pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <label className={cn("flex w-fit items-center gap-2 text-sm", noWorkBlocked && "text-muted-foreground")}>
-              <input
-                type="checkbox"
-                className="size-4 accent-primary"
-                checked={noWork}
-                disabled={noWorkAction.submitting || noWorkBlocked}
-                onChange={(e) => {
-                  const checked = e.target.checked;
-                  noWorkAction.run(
-                    () => (checked ? markNoWorkAction({ projectId }) : undoNoWorkAction({ projectId })),
-                    { success: checked ? "Marked as no work today" : "No work today undone" },
-                  );
-                }}
-              />
-              No work on this project today
-            </label>
-            {noWorkBlocked && !closed && (
-              <p className="text-xs text-muted-foreground">Remove today&apos;s entries first to mark no work.</p>
-            )}
-          </div>
+      {!showEod && planFooter}
 
-          {/* Hidden once submitted: entry changes save as they are made, and submitting again after
-              plan-due would mark an on-time plan late. */}
-          {!noWork && !planSubmitted && (
-            <Button type="button" loading={submitAction.submitting} onClick={() => submitAction.run(() => submitPlanAction({ projectId }), { success: "Plan submitted" })}>
-              Submit plan
-            </Button>
-          )}
-          {!noWork && planSubmitted && !closed && (
-            <p className="text-xs text-muted-foreground">Changes to your entries save as you make them.</p>
-          )}
-        </div>
-        <ErrorAlert error={noWorkAction.error} />
-        <ErrorAlert error={submitAction.error} />
-      </div>
     </div>
   );
 }
