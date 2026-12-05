@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
-import { can } from "@/server/authz";
+import { assertCan, can } from "@/server/authz";
 import { db } from "@/server/db";
 import { projectMembers, user, workspaceMembers } from "@/server/db/schema";
 import { AppError } from "@/server/result";
@@ -108,6 +108,10 @@ describe("ws-admins", () => {
       const targetActor = await actorFor(db, target.id);
       expect(targetActor.workspaceRoles[ws.id]).toBe("member");
       expect(can(targetActor, "workspace.manage", { type: "workspace", workspaceId: ws.id })).toBe(false);
+      // The settings layout runs this same check, so the demoted user's settings pages give NOT_FOUND.
+      expect(() => assertCan(targetActor, "workspace.manage", { type: "workspace", workspaceId: ws.id })).toThrow(
+        expect.objectContaining({ code: "NOT_FOUND" }),
+      );
 
       const [projectMembership] = await db
         .select()

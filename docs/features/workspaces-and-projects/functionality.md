@@ -73,7 +73,7 @@ Each workspace has its own timezone, working days, plan-due time and EOD-due tim
 ## Acceptance criteria
 
 - [x] A WS admin can create a project and assign a lead; a member trying the same gets `NOT_FOUND`.
-- [ ] A workspace created with the name `Web Team` gets the slug `web-team`, its pages load at `/w/web-team/...`, and no action can change the slug afterwards.
+- [x] A workspace created with the name `Web Team` gets the slug `web-team`, its pages load at `/w/web-team/...`, and no action can change the slug afterwards.
 - [x] A member removed from a project is left out of scheduled checks and of the board for dates after `removed_at`, their earlier plans still show on earlier dates, and adding them again restores the membership.
 - [x] A WS admin can rename and un-archive a project. After un-archiving, the project shows on `/today` again and the next run checks it.
-- [ ] The Super Admin can demote a WS admin to member. The demoted user loses access to workspace settings (`NOT_FOUND`) but keeps their project memberships.
+- [x] The Super Admin can demote a WS admin to member. The demoted user loses access to workspace settings (`NOT_FOUND`) but keeps their project memberships.
