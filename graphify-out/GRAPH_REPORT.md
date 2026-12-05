@@ -1,7 +1,7 @@
 # Graph Report - dinacharya  (2026-12-05)
 
 ## Corpus Check
-- 361 files · ~193,423 words
+- 361 files · ~193,493 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c6c1057c`
+- Built from commit: `0ea77244`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -143,16 +143,16 @@
 10. `makeUser()` - 56 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Do:` --references--> `useAction()`  [INFERRED]
-  DESIGN.md → src/lib/use-action.ts
-- `Agent's calls` --references--> `useAction()`  [INFERRED]
-  docs/architecture/decisions.md → src/lib/use-action.ts
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → tests/helpers/db.ts
 - `Task 6.4: Blockers` --references--> `leadRecipients()`  [INFERRED]
   docs/sprints/sprint-06-eod-and-blockers.md → src/server/notify.ts
 - `Acceptance criteria` --references--> `runDueChecks()`  [INFERRED]
   docs/architecture/scheduler.md → src/server/scheduler/run-due-checks.ts
+- `Acceptance criteria` --references--> `runDueChecks()`  [INFERRED]
+  docs/features/leave-and-holidays/functionality.md → src/server/scheduler/run-due-checks.ts
+- `Acceptance criteria` --references--> `runDueChecks()`  [INFERRED]
+  docs/features/notifications/functionality.md → src/server/scheduler/run-due-checks.ts
 
 ## Import Cycles
 - None detected.
@@ -574,15 +574,15 @@ Nodes (3): logError(), logInfo(), serializeError()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `useAction()` connect `item-picker.tsx` to `button.tsx`, `Button`, `pending.ts`, `services/work-items.ts`, `bell.tsx`, `Product`, `react`, `react`, `Button`, `Decisions and sources`, `work-items-list.tsx`, `create-workspace-form.tsx`, `members.tsx`, `member-row.tsx`, `Design System: Dinacharya`?**
-  _High betweenness centrality (0.065) - this node is a cross-community bridge._
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **Should `schema/index.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.10304789550072568 - nodes in this community are weakly interconnected._
 - **Why does `runDueChecks()` connect `time.ts` to `Notifications: functionality`, `server/seed-demo.ts`, `Leave and holidays: functionality`, `Scheduler: `runDueChecks(now)` and the tick`, `run-due-checks.ts`, `run-due-checks.test.ts`, `logError`, `Configuration and deploy`, `Implementation sprints`, `env.ts`, `Sprint 9: Scheduler and bell`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `Daily plan and EOD: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 - **Why does `drizzle-orm` connect `schema/index.ts` to `db/index.ts`, `server/seed-demo.ts`, `run-due-checks.test.ts`, `run-due-checks.ts`, `plannable.ts`, `lib/notifications.ts`, `queries/work-items.ts`, `board/page.tsx`, `services/workspaces.ts`, `services/tags.ts`, `summary.ts`, `result.ts`, `services/day-plans.ts`, `notifications.test.ts`, `package.json`, `dependencies`, `fixtures.ts`, `AppError`, `day.ts`, `services/leave.ts`, `actions/projects.ts`, `services/work-items.ts`, `server/seed.ts`, `run-due-checks.test.ts`, `ok`, `db/index.ts`, `db/index.ts`?**
-  _High betweenness centrality (0.036) - this node is a cross-community bridge._
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Should `Work items: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 - **Should `server/seed-demo.ts` be split into smaller, more focused modules?**

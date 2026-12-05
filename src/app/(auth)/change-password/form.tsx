@@ -15,15 +15,13 @@ export function ChangePasswordForm() {
   const [submitting, setSubmitting] = useState(false);
 
   // Next keeps a page you leave alive in the background (cacheComponents) and shows it again as it
-  // was: without this, opening Change password a second time finds the form still "submitting" (a
-  // spinner on a disabled button) with the old passwords typed in. The cleanup runs when the page is
-  // set aside, so it comes back empty.
+  // was: without this, a form left mid-submit would come back still "submitting" (a spinner on a
+  // disabled button). The cleanup runs when the page is set aside. It must never clear the fields:
+  // React's development Strict Mode also runs it once right after the page becomes interactive, so
+  // clearing them here wiped whatever was typed in that moment (it failed the e2e test in CI).
   useEffect(
     () => () => {
       setSubmitting(false);
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirm("");
       setError(null);
     },
     [],
