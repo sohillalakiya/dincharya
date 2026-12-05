@@ -24,6 +24,17 @@ test("a wrong login shows the generic message", async ({ page }) => {
   await expect(page).toHaveURL(/\/login$/);
 });
 
+// The login form shows the same generic message for every failure, so the test above cannot tell a
+// wrong password from a misconfigured `BETTER_AUTH_URL`. Better Auth answers a request from an origin
+// other than `BETTER_AUTH_URL` with 403 INVALID_ORIGIN; from the right origin, a wrong login is a 401.
+test("the app's own origin is trusted by Better Auth (BETTER_AUTH_URL matches BASE_URL)", async ({ request, baseURL }) => {
+  const response = await request.post("/api/auth/sign-in/email", {
+    headers: { Origin: new URL(baseURL!).origin },
+    data: { email: "smoke-test@example.invalid", password: "not-a-real-password" },
+  });
+  expect(response.status(), await response.text()).toBe(401);
+});
+
 test("POST /api/cron/tick without the secret returns 401", async ({ request }) => {
   const response = await request.post("/api/cron/tick");
   expect(response.status()).toBe(401);
