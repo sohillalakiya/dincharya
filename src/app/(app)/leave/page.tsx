@@ -19,25 +19,25 @@ export default async function LeavePage() {
         description="Full-day leave excuses you from that day's plan and EOD checks; half-day leave still counts as a working day."
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Add leave</CardTitle>
-          <CardDescription>A full day, or the morning or afternoon only.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <AddLeaveForm userId={actor.userId} />
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-10">
+        <Card>
+          <CardHeader>
+            <CardTitle>Add leave</CardTitle>
+            <CardDescription>A full day, or the morning or afternoon only.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AddLeaveForm userId={actor.userId} />
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Recorded leave</CardTitle>
-          <CardDescription>Latest first. Leave from today onward can be removed.</CardDescription>
-        </CardHeader>
-        <CardContent>
+        <section className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-lg leading-tight font-bold">Recorded leave</h2>
+            <p className="text-sm text-muted-foreground">Latest first. Leave from today onward can be removed.</p>
+          </div>
           <MyLeaveList rows={rows} removableFrom={removableFrom} />
-        </CardContent>
-      </Card>
+        </section>
+      </div>
     </PageContainer>
   );
 }

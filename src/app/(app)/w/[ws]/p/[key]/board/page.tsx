@@ -115,38 +115,43 @@ export default async function BoardPage({
           <DayFilters date={board.date} members={members} tags={tags} />
           <BoardSummaryCounts counts={board.counts} />
 
-          <section aria-labelledby="board-members" className="flex flex-col gap-3">
-            <h2 id="board-members" className="text-base font-semibold">
-              Team
-            </h2>
-            {board.members.length === 0 ? (
-              <Empty className="border bg-card">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <UsersIcon />
-                  </EmptyMedia>
-                  <EmptyTitle className="font-normal text-muted-foreground">No members to show for this date.</EmptyTitle>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              board.members.map((member) => (
-                <MemberRow
-                  key={member.userId}
-                  member={member}
-                  wsSlug={ws}
-                  projectKey={key}
-                  date={board.date}
-                  canManageLeave={canManageLeave}
-                  timezone={project.workspaceTimezone}
-                  resolvableIds={resolvableIds}
-                />
-              ))
-            )}
-          </section>
+          {/* The Day tab reads as one ruled page: sections separated by space, not boxes. */}
+          <div className="flex flex-col gap-10 pt-4">
+            <section aria-labelledby="board-members" className="flex flex-col gap-3">
+              <h2 id="board-members" className="text-lg leading-tight font-bold">
+                Team
+              </h2>
+              {board.members.length === 0 ? (
+                <Empty className="rounded-none border-y">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <UsersIcon />
+                    </EmptyMedia>
+                    <EmptyTitle className="font-normal text-muted-foreground">No members to show for this date.</EmptyTitle>
+                  </EmptyHeader>
+                </Empty>
+              ) : (
+                <div className="flex flex-col gap-8">
+                  {board.members.map((member) => (
+                    <MemberRow
+                      key={member.userId}
+                      member={member}
+                      wsSlug={ws}
+                      projectKey={key}
+                      date={board.date}
+                      canManageLeave={canManageLeave}
+                      timezone={project.workspaceTimezone}
+                      resolvableIds={resolvableIds}
+                    />
+                  ))}
+                </div>
+              )}
+            </section>
 
-          <div className="grid gap-6 lg:grid-cols-2">
-            <OverEstimatePanel items={board.overEstimate} wsSlug={ws} projectKey={key} />
-            <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} timezone={project.workspaceTimezone} resolvableIds={resolvableIds} />
+            <div className="grid gap-10 lg:grid-cols-2">
+              <OverEstimatePanel items={board.overEstimate} wsSlug={ws} projectKey={key} />
+              <OpenBlockersPanel blockers={board.openBlockers} wsSlug={ws} projectKey={key} timezone={project.workspaceTimezone} resolvableIds={resolvableIds} />
+            </div>
           </div>
         </>
       )}

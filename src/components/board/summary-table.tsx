@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { UsersIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowRightIcon, UsersIcon } from "lucide-react";
 import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { boardLink } from "@/lib/links";
@@ -11,31 +11,65 @@ import type { SummaryRow } from "@/server/board/summary";
 
 type SortKey = Exclude<keyof SummaryRow, "userId" | "lastPlanDate">;
 
+// Each head is set on at most two lines (`label` split at `|`), so all fourteen columns fit a
+// desktop width without a head breaking word by word; the visible text still reads as `label`.
 const COLUMNS: Array<{ key: SortKey; label: string }> = [
   { key: "name", label: "Member" },
-  { key: "expectedDays", label: "Expected days" },
-  { key: "plansOnTime", label: "Plans on time" },
-  { key: "onTimePercent", label: "On time %" },
-  { key: "latePlans", label: "Late plans" },
-  { key: "missingPlans", label: "Missing plans" },
-  { key: "lateEods", label: "Late EODs" },
-  { key: "missingEods", label: "Missing EODs" },
-  { key: "entriesDone", label: "Entries done" },
-  { key: "entriesPartial", label: "Entries partial" },
-  { key: "entriesNotDone", label: "Entries not done" },
-  { key: "workItemsCompleted", label: "Work items completed" },
+  { key: "expectedDays", label: "Expected|days" },
+  { key: "plansOnTime", label: "Plans|on time" },
+  { key: "onTimePercent", label: "On time|%" },
+  { key: "latePlans", label: "Late|plans" },
+  { key: "missingPlans", label: "Missing|plans" },
+  { key: "lateEods", label: "Late|EODs" },
+  { key: "missingEods", label: "Missing|EODs" },
+  { key: "entriesDone", label: "Entries|done" },
+  { key: "entriesPartial", label: "Entries|partial" },
+  { key: "entriesNotDone", label: "Entries|not done" },
+  { key: "workItemsCompleted", label: "Work items|completed" },
   { key: "overruns", label: "Overruns" },
-  { key: "blockersRaised", label: "Blockers raised" },
+  { key: "blockersRaised", label: "Blockers|raised" },
 ];
 
 // Numbers right-aligned in fixed-width digits, so a column's values line up.
-const NUM = "pl-3 pr-4 text-right tabular-nums";
+const NUM = "px-1.5 text-right tabular-nums last:pr-0";
 
 /** `null` sorts before every number (same spirit as "-" rendering lowest in a naive read). */
 function compare(a: string | number | null, b: string | number | null): number {
   if (a === null || b === null) return (a === null ? 0 : 1) - (b === null ? 0 : 1);
   if (typeof a === "string" && typeof b === "string") return a.localeCompare(b);
   return (a as number) - (b as number);
+}
+
+/**
+ * Whether the scroll container is wider inside than out (`overflows`) and, if so, whether columns
+ * are still hidden past its right edge (`moreRight`). Re-measured on resize and on scroll.
+ */
+function useSidewaysOverflow() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [state, setState] = useState({ overflows: false, moreRight: false });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    function measure() {
+      if (!el) return;
+      const hidden = el.scrollWidth - el.clientWidth;
+      const overflows = hidden > 1;
+      const moreRight = overflows && el.scrollLeft < hidden - 1;
+      setState((prev) => (prev.overflows === overflows && prev.moreRight === moreRight ? prev : { overflows, moreRight }));
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      observer.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, []);
+
+  return { ref, ...state };
 }
 
 /**
@@ -48,6 +82,7 @@ function compare(a: string | number | null, b: string | number | null): number {
 export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[]; wsSlug: string; projectKey: string }) {
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [direction, setDirection] = useState<"asc" | "desc">("asc");
+  const { ref: scrollRef, overflows, moreRight } = useSidewaysOverflow();
 
   const sorted = useMemo(() => {
     const copy = [...rows];
@@ -68,7 +103,7 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
 
   if (rows.length === 0) {
     return (
-      <Empty className="p-8">
+      <Empty className="rounded-none border-y p-8">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <UsersIcon />
@@ -81,72 +116,97 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
 
   // A table of our own inside one scroll container (not `<Table>`, whose own horizontal-only wrapper
   // would capture the sticky header): the header row sticks while scrolling down, the member column
-  // while scrolling sideways on small screens.
+  // while scrolling sideways on small screens. Column heads wrap to two lines so all fourteen columns
+  // fit a desktop width; where they still don't, a hint line and an ink hairline on the right edge
+  // say more columns lie to the right, until the table is scrolled to its end.
   return (
-    <div className="relative max-h-[70vh] overflow-auto">
-      <table data-slot="table" className="w-full caption-bottom text-sm">
-        <TableHeader>
-          <TableRow className="hover:bg-transparent">
-            {COLUMNS.map(({ key, label }, index) => {
-              const isSorted = sortKey === key;
-              return (
-                <TableHead
-                  key={key}
-                  aria-sort={isSorted ? (direction === "asc" ? "ascending" : "descending") : undefined}
-                  className={cn(
-                    "sticky top-0 z-10 bg-card px-3 shadow-[inset_0_-1px_0_var(--border)]",
-                    index === 0 ? "left-0 z-20" : "text-right",
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => toggleSort(key)}
+    <div className="flex flex-col gap-2">
+      {overflows && (
+        <p
+          aria-hidden="true"
+          className={cn("flex items-center gap-1.5 text-xs text-muted-foreground", !moreRight && "invisible")}
+        >
+          <ArrowRightIcon className="size-3.5" />
+          Scroll sideways for more columns
+        </p>
+      )}
+      <div
+        ref={scrollRef}
+        className={cn(
+          "relative max-h-[70vh] overflow-auto border-t-2 border-r border-t-rule-strong border-r-transparent",
+          moreRight && "border-r-rule-strong",
+        )}
+      >
+        <table data-slot="table" className="w-full caption-bottom text-sm">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              {COLUMNS.map(({ key, label }, index) => {
+                const isSorted = sortKey === key;
+                return (
+                  <TableHead
+                    key={key}
+                    aria-sort={isSorted ? (direction === "asc" ? "ascending" : "descending") : undefined}
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-medium transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
-                      isSorted ? "text-foreground" : "text-muted-foreground",
+                      "sticky top-0 z-10 h-auto bg-background px-1.5 py-2 align-bottom last:pr-0 whitespace-normal shadow-[inset_0_-1px_0_var(--border)]",
+                      index === 0 ? "left-0 z-20 min-w-24 pl-0" : "text-right",
                     )}
                   >
-                    {label}
-                    {isSorted && (
-                      <span aria-hidden="true" className="text-[0.6rem]">
-                        {direction === "asc" ? "▲" : "▼"}
-                      </span>
-                    )}
-                  </button>
-                </TableHead>
-              );
-            })}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {sorted.map((row) => (
-            <TableRow key={row.userId} className="group hover:bg-muted">
-              <TableCell className="sticky left-0 bg-card px-4 font-medium group-hover:bg-muted">
-                {row.lastPlanDate ? (
-                  <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId)} className="hover:underline">
-                    {row.name}
-                  </Link>
-                ) : (
-                  row.name
-                )}
-              </TableCell>
-              <TableCell className={NUM}>{row.expectedDays}</TableCell>
-              <TableCell className={NUM}>{row.plansOnTime}</TableCell>
-              <TableCell className={NUM}>{row.onTimePercent === null ? "-" : `${row.onTimePercent}%`}</TableCell>
-              <TableCell className={NUM}>{row.latePlans}</TableCell>
-              <TableCell className={NUM}>{row.missingPlans}</TableCell>
-              <TableCell className={NUM}>{row.lateEods}</TableCell>
-              <TableCell className={NUM}>{row.missingEods}</TableCell>
-              <TableCell className={NUM}>{row.entriesDone}</TableCell>
-              <TableCell className={NUM}>{row.entriesPartial}</TableCell>
-              <TableCell className={NUM}>{row.entriesNotDone}</TableCell>
-              <TableCell className={NUM}>{row.workItemsCompleted}</TableCell>
-              <TableCell className={NUM}>{row.overruns}</TableCell>
-              <TableCell className={NUM}>{row.blockersRaised}</TableCell>
+                    <button
+                      type="button"
+                      onClick={() => toggleSort(key)}
+                      className={cn(
+                        "rounded-sm text-[0.6875rem] leading-snug font-bold tracking-[0.12em] uppercase transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50",
+                        index === 0 ? "text-left" : "text-right",
+                        isSorted ? "text-foreground" : "text-muted-foreground",
+                      )}
+                    >
+                      {label.split("|").map((line, i, lines) => (
+                        <span key={line} className="block whitespace-nowrap">
+                          {i > 0 && " "}
+                          {line}
+                          {isSorted && i === lines.length - 1 && (
+                            <span aria-hidden="true" className="ml-1 text-[0.6rem]">
+                              {direction === "asc" ? "▲" : "▼"}
+                            </span>
+                          )}
+                        </span>
+                      ))}
+                    </button>
+                  </TableHead>
+                );
+              })}
             </TableRow>
-          ))}
-        </TableBody>
-      </table>
+          </TableHeader>
+          <TableBody className="[&_tr:last-child]:border-b">
+            {sorted.map((row) => (
+              <TableRow key={row.userId} className="group hover:bg-muted">
+                <TableCell className="sticky left-0 bg-background py-2.5 pr-1.5 pl-0 font-medium group-hover:bg-muted">
+                  {row.lastPlanDate ? (
+                    <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId)} className="hover:underline">
+                      {row.name}
+                    </Link>
+                  ) : (
+                    row.name
+                  )}
+                </TableCell>
+                <TableCell className={NUM}>{row.expectedDays}</TableCell>
+                <TableCell className={NUM}>{row.plansOnTime}</TableCell>
+                <TableCell className={NUM}>{row.onTimePercent === null ? "-" : `${row.onTimePercent}%`}</TableCell>
+                <TableCell className={NUM}>{row.latePlans}</TableCell>
+                <TableCell className={NUM}>{row.missingPlans}</TableCell>
+                <TableCell className={NUM}>{row.lateEods}</TableCell>
+                <TableCell className={NUM}>{row.missingEods}</TableCell>
+                <TableCell className={NUM}>{row.entriesDone}</TableCell>
+                <TableCell className={NUM}>{row.entriesPartial}</TableCell>
+                <TableCell className={NUM}>{row.entriesNotDone}</TableCell>
+                <TableCell className={NUM}>{row.workItemsCompleted}</TableCell>
+                <TableCell className={NUM}>{row.overruns}</TableCell>
+                <TableCell className={NUM}>{row.blockersRaised}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -30,6 +30,7 @@ import {
 } from "@/server/actions/users";
 import type { WorkspaceMemberRow } from "@/server/queries/workspace-members";
 import { FormError } from "../form-error";
+import { RULED_HEAD, RULED_TABLE } from "../ruled";
 
 const LINKED_MESSAGE = "Existing account linked; password unchanged.";
 
@@ -193,15 +194,15 @@ export function AddExistingUserForm({ workspaceId }: { workspaceId: string }) {
 /** The workspace's active members. Each row shows only the buttons its `canManage` / `canRemove` flags allow. */
 export function MembersTable({ workspaceId, members }: { workspaceId: string; members: WorkspaceMemberRow[] }) {
   return (
-    <Table>
+    <Table className={RULED_TABLE}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Name</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Role</TableHead>
-          <TableHead>Projects</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead className="text-right">Actions</TableHead>
+          <TableHead className={RULED_HEAD}>Name</TableHead>
+          <TableHead className={RULED_HEAD}>Email</TableHead>
+          <TableHead className={RULED_HEAD}>Role</TableHead>
+          <TableHead className={RULED_HEAD}>Projects</TableHead>
+          <TableHead className={RULED_HEAD}>Status</TableHead>
+          <TableHead className={`${RULED_HEAD} text-right`}>Actions</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>

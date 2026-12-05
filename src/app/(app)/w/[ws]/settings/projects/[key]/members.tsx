@@ -14,6 +14,7 @@ import { useAction } from "@/lib/use-action";
 import { addProjectMemberAction, removeProjectMemberAction, setProjectRoleAction } from "@/server/actions/projects";
 import type { ProjectMemberCandidate, ProjectMemberRow } from "@/server/queries/projects";
 import { FormError } from "../../form-error";
+import { RULED_HEAD, RULED_TABLE } from "../../ruled";
 
 /** Adds an active workspace member to the project, as a member or a lead. */
 export function AddMemberForm({ projectId, candidates }: { projectId: string; candidates: ProjectMemberCandidate[] }) {
@@ -158,14 +159,14 @@ export function MembersTable({
     );
   }
   return (
-    <Table>
+    <Table className={RULED_TABLE}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Name</TableHead>
-          <TableHead>Email</TableHead>
-          <TableHead>Role</TableHead>
-          <TableHead>Joined</TableHead>
-          <TableHead>
+          <TableHead className={RULED_HEAD}>Name</TableHead>
+          <TableHead className={RULED_HEAD}>Email</TableHead>
+          <TableHead className={RULED_HEAD}>Role</TableHead>
+          <TableHead className={RULED_HEAD}>Joined</TableHead>
+          <TableHead className={RULED_HEAD}>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>

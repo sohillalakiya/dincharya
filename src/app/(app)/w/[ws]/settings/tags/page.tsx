@@ -1,6 +1,5 @@
 import { count, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
 import { tags, workItemTags } from "@/server/db/schema";
@@ -34,18 +33,14 @@ export default async function TagsPage({ params }: { params: Promise<{ ws: strin
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Tags</h2>
-        </CardTitle>
-        <CardDescription>
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg leading-tight font-bold">Tags</h2>
+        <p className="text-sm text-muted-foreground">
           Tags are shared by every project in this workspace. Rename, recolor or delete them here.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <TagsTable tags={rows.map((r) => ({ ...r, itemCount: Number(r.itemCount) }))} />
-      </CardContent>
-    </Card>
+        </p>
+      </div>
+      <TagsTable tags={rows.map((r) => ({ ...r, itemCount: Number(r.itemCount) }))} />
+    </section>
   );
 }

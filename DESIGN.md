@@ -323,6 +323,7 @@ Quiet and printed; one indigo action per project section.
 - **Primary:** indigo ground, white text, 600 weight, 36px tall with 16px side padding for Submit plan / Submit EOD. Hover drops to 80% indigo; press nudges down 1px.
 - **Outline:** paper ground with a hairline stroke, 28px (Keep, Raise blocker, + New work item); hover fills Paper Wash.
 - **Ghost:** no stroke (Drop, Move up/down); Remove is a ghost in calendar red with a 10% red hover tint.
+- **Destructive:** the confirm-dialog and row actions that delete or take away (Deactivate, Remove from workspace, Delete, Demote) are outlined in red at 60% with red text on a transparent ground; only hover adds a faint red wash. Never a red-filled block.
 - **Focus:** border shifts to the indigo ring with a 3px ring at 50%.
 - **Loading:** a spinner precedes the label and the button disables, keeping its accessible name.
 
@@ -331,12 +332,14 @@ A small printed label with a hairline outline, never a filled chip.
 - **Style:** 22px tall, 4px corners, 8px padding, 0.75rem 500 weight, transparent ground.
 - **Tones:** plain (hairline, Pencil Grey), red (red outline and red 600 text: Late, Plan overdue, EOD overdue, EOD pending, Not a working day), success (green at 50% outline: On time, EOD sent), indigo (indigo at 40% outline).
 - Work item tags reuse the shape with a colour dot (the tag's own colour) and ink text.
+- Late means red on every screen: Today's Late tag and the Board's Plan late / EOD late are both outlined red. Saffron wash is kept for caution that is not lateness (Partial, the overrun callout). The High priority chip and the shared destructive Badge are outlined red too.
 
 ### Inputs / Fields
 - **Style:** hairline stroke, transparent ground, 6px corners, 32px tall.
 - **Focus:** border turns indigo ring with a 3px 50% ring; caret is indigo.
 - **Today's note:** an inline textarea with a dashed hairline that turns solid on hover and focus, and loses its border when the day is closed.
 - **Error:** red border and red 20% ring; error text in red below.
+- **Error message (form or row alert):** red text beside a 2px red margin rule on the left, no box and no fill, like a correction in the margin. Every form uses the same one.
 - Checkboxes use indigo accent; the EOD status is a native select.
 
 ### Navigation (app bar)

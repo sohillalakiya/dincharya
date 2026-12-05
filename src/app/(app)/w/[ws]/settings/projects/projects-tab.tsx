@@ -18,6 +18,7 @@ import {
 } from "@/server/actions/projects";
 import type { ProjectRow } from "@/server/queries/projects";
 import { FormError } from "../form-error";
+import { RULED_HEAD, RULED_TABLE } from "../ruled";
 
 /** Name and key. The key input upper-cases as you type; the server still rejects a lower-case key. */
 export function CreateProjectForm({ workspaceId }: { workspaceId: string }) {
@@ -121,7 +122,7 @@ function ProjectRowView({ project, wsSlug }: { project: ProjectRow; wsSlug: stri
       <TableCell className="whitespace-normal">
         {project.leadNames.length > 0 ? project.leadNames.join(", ") : <span className="text-muted-foreground">No lead</span>}
       </TableCell>
-      <TableCell className="tabular-nums">{project.memberCount}</TableCell>
+      <TableCell className="text-right tabular-nums">{project.memberCount}</TableCell>
       <TableCell>{archived ? <Badge variant="outline">Archived</Badge> : <Badge variant="secondary">Active</Badge>}</TableCell>
       <TableCell>
         <div className="flex justify-end gap-1.5">
@@ -183,15 +184,15 @@ export function ProjectsTable({ projects, wsSlug }: { projects: ProjectRow[]; ws
     );
   }
   return (
-    <Table>
+    <Table className={RULED_TABLE}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Name</TableHead>
-          <TableHead>Key</TableHead>
-          <TableHead>Leads</TableHead>
-          <TableHead>Members</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>
+          <TableHead className={RULED_HEAD}>Name</TableHead>
+          <TableHead className={RULED_HEAD}>Key</TableHead>
+          <TableHead className={RULED_HEAD}>Leads</TableHead>
+          <TableHead className={`${RULED_HEAD} text-right`}>Members</TableHead>
+          <TableHead className={RULED_HEAD}>Status</TableHead>
+          <TableHead className={RULED_HEAD}>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>

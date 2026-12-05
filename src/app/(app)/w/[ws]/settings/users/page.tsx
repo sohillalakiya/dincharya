@@ -27,20 +27,16 @@ export default async function UsersPage({ params }: { params: Promise<{ ws: stri
   const activeCount = members.filter((m) => m.status === "active").length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Users</h2>
-          </CardTitle>
-          <CardDescription>
+    <div className="flex flex-col gap-10">
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg leading-tight font-bold">Users</h2>
+          <p className="text-sm text-muted-foreground">
             {members.length} {members.length === 1 ? "person" : "people"} in this workspace, {activeCount} active.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <MembersTable workspaceId={workspace.id} members={members} />
-        </CardContent>
-      </Card>
+          </p>
+        </div>
+        <MembersTable workspaceId={workspace.id} members={members} />
+      </section>
 
       <div className="grid items-start gap-6 md:grid-cols-2">
         <section>

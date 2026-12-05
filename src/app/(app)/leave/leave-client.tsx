@@ -49,7 +49,7 @@ export function AddLeaveForm({ userId }: { userId: string }) {
         </Button>
       </div>
       {error && (
-        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+        <p role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm text-destructive">
           {error}
         </p>
       )}
@@ -73,7 +73,7 @@ export function MyLeaveList({ rows, removableFrom }: { rows: MyLeaveRow[]; remov
   }
 
   return (
-    <ul className="flex flex-col divide-y rounded-lg border">
+    <ul className="flex flex-col border-t-2 border-rule-strong">
       {rows.map((row) => (
         <LeaveRow key={row.id} row={row} removable={row.date >= removableFrom} />
       ))}
@@ -87,7 +87,7 @@ function LeaveRow({ row, removable }: { row: MyLeaveRow; removable: boolean }) {
   const day = formatDay(row.date);
 
   return (
-    <li className="flex flex-col gap-2 px-3 py-2.5 text-sm">
+    <li className="flex flex-col gap-2 border-b py-2.5 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <time dateTime={row.date} className={removable ? "font-medium" : "font-medium text-muted-foreground"}>
           {day}

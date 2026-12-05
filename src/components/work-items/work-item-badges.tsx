@@ -44,7 +44,7 @@ const STATUS_CLASS: Record<WorkItemStatus, string> = {
 };
 
 const PRIORITY_CLASS: Record<WorkItemPriority, string> = {
-  high: "bg-destructive/10 text-destructive",
+  high: "border-destructive/70 bg-transparent text-destructive",
   medium: "bg-saffron-wash text-saffron-ink",
   low: "bg-muted text-muted-foreground",
 };

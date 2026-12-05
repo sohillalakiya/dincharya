@@ -1,6 +1,5 @@
 import { CalendarRangeIcon } from "lucide-react";
 import { SummaryTable } from "@/components/board/summary-table";
-import { Card, CardContent } from "@/components/ui/card";
 import { formatDay } from "@/lib/format";
 import { summaryRange, type SummaryRow } from "@/server/board/summary";
 import type { WsClock } from "@/server/time";
@@ -26,17 +25,15 @@ export function BoardSummary({
   const { rangeStart, rangeEnd, includesToday } = summaryRange(ws, now);
 
   return (
-    <Card className="gap-0 py-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-3 text-sm">
-        <span className="flex items-center gap-1.5 font-medium">
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span className="flex items-center gap-1.5 font-medium tabular-nums">
           <CalendarRangeIcon aria-hidden="true" className="size-4 text-muted-foreground" />
           {formatDay(rangeStart)} – {formatDay(rangeEnd)}
         </span>
         {!includesToday && <span className="text-muted-foreground">Today is counted after {ws.eodDueTime}.</span>}
       </div>
-      <CardContent className="px-0">
-        <SummaryTable rows={rows} wsSlug={wsSlug} projectKey={projectKey} />
-      </CardContent>
-    </Card>
+      <SummaryTable rows={rows} wsSlug={wsSlug} projectKey={projectKey} />
+    </section>
   );
 }

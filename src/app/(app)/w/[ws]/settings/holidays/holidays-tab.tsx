@@ -13,6 +13,7 @@ import { useAction } from "@/lib/use-action";
 import { addHolidayAction, removeHolidayAction } from "@/server/actions/holidays";
 import type { HolidayRow } from "@/server/queries/holidays";
 import { FormError } from "../form-error";
+import { RULED_HEAD, RULED_TABLE } from "../ruled";
 
 export function AddHolidayForm({ workspaceId }: { workspaceId: string }) {
   const id = useId();
@@ -71,12 +72,12 @@ export function HolidaysTable({ holidays }: { holidays: HolidayRow[] }) {
     );
   }
   return (
-    <Table>
+    <Table className={RULED_TABLE}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Date</TableHead>
-          <TableHead>Name</TableHead>
-          <TableHead>
+          <TableHead className={RULED_HEAD}>Date</TableHead>
+          <TableHead className={RULED_HEAD}>Name</TableHead>
+          <TableHead className={RULED_HEAD}>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>

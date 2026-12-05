@@ -25,7 +25,7 @@ export default async function HolidaysPage({ params }: { params: Promise<{ ws: s
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-10">
       <section>
         <Card>
           <CardHeader>
@@ -39,21 +39,17 @@ export default async function HolidaysPage({ params }: { params: Promise<{ ws: s
           </CardContent>
         </Card>
       </section>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Holidays</h2>
-          </CardTitle>
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg leading-tight font-bold">Holidays</h2>
           {rows.length > 0 && (
-            <CardDescription>
+            <p className="text-sm text-muted-foreground">
               {rows.length} {rows.length === 1 ? "holiday" : "holidays"}, by date.
-            </CardDescription>
+            </p>
           )}
-        </CardHeader>
-        <CardContent>
-          <HolidaysTable holidays={rows} />
-        </CardContent>
-      </Card>
+        </div>
+        <HolidaysTable holidays={rows} />
+      </section>
     </div>
   );
 }

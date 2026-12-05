@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { TagInput } from "@/components/tag-input";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -39,9 +38,13 @@ import {
 import { workItemLink } from "@/lib/links";
 import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
+import { cn } from "@/lib/utils";
 import { setItemTagsAction } from "@/server/actions/tags";
 import { createWorkItemAction } from "@/server/actions/work-items";
 import type { ActiveProjectMember, ProjectTag, WorkItemListRow } from "@/server/queries/work-items";
+
+/** Column heads of a ruled table: small tracked capitals, no fill. */
+const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase";
 
 /** The search params the filters write; any of them present means the list is filtered. */
 const FILTER_PARAMS = ["type", "status", "priority", "assigneeId", "tagIds", "overEstimateOnly"] as const;
@@ -49,7 +52,7 @@ const FILTER_PARAMS = ["type", "status", "priority", "assigneeId", "tagIds", "ov
 function ErrorAlert({ error }: { error: string | null }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+    <p role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm text-destructive">
       {error}
     </p>
   );
@@ -111,84 +114,82 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
   const filtered = FILTER_PARAMS.some((p) => searchParams.has(p));
 
   return (
-    <Card size="sm">
-      <CardContent className="flex flex-col gap-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <SelectField label="Type" value={searchParams.get("type") ?? ""} onChange={(v) => setParam("type", v)}>
-            <NativeSelectOption value="">All</NativeSelectOption>
-            {TYPE_OPTIONS.map((t) => (
-              <NativeSelectOption key={t} value={t}>
-                {TYPE_LABELS[t]}
-              </NativeSelectOption>
-            ))}
-          </SelectField>
-          <SelectField label="Status" value={searchParams.get("status") ?? ""} onChange={(v) => setParam("status", v)}>
-            <NativeSelectOption value="">Open and in progress</NativeSelectOption>
-            {STATUS_OPTIONS.map((s) => (
-              <NativeSelectOption key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </NativeSelectOption>
-            ))}
-          </SelectField>
-          <SelectField label="Priority" value={searchParams.get("priority") ?? ""} onChange={(v) => setParam("priority", v)}>
-            <NativeSelectOption value="">All</NativeSelectOption>
-            {PRIORITY_OPTIONS.map((p) => (
-              <NativeSelectOption key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </NativeSelectOption>
-            ))}
-          </SelectField>
-          <SelectField label="Assignee" value={searchParams.get("assigneeId") ?? ""} onChange={(v) => setParam("assigneeId", v)}>
-            <NativeSelectOption value="">All</NativeSelectOption>
-            {members.map((m) => (
-              <NativeSelectOption key={m.userId} value={m.userId}>
-                {m.name}
-              </NativeSelectOption>
-            ))}
-          </SelectField>
-        </div>
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <SelectField label="Type" value={searchParams.get("type") ?? ""} onChange={(v) => setParam("type", v)}>
+          <NativeSelectOption value="">All</NativeSelectOption>
+          {TYPE_OPTIONS.map((t) => (
+            <NativeSelectOption key={t} value={t}>
+              {TYPE_LABELS[t]}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+        <SelectField label="Status" value={searchParams.get("status") ?? ""} onChange={(v) => setParam("status", v)}>
+          <NativeSelectOption value="">Open and in progress</NativeSelectOption>
+          {STATUS_OPTIONS.map((s) => (
+            <NativeSelectOption key={s} value={s}>
+              {STATUS_LABELS[s]}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+        <SelectField label="Priority" value={searchParams.get("priority") ?? ""} onChange={(v) => setParam("priority", v)}>
+          <NativeSelectOption value="">All</NativeSelectOption>
+          {PRIORITY_OPTIONS.map((p) => (
+            <NativeSelectOption key={p} value={p}>
+              {PRIORITY_LABELS[p]}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+        <SelectField label="Assignee" value={searchParams.get("assigneeId") ?? ""} onChange={(v) => setParam("assigneeId", v)}>
+          <NativeSelectOption value="">All</NativeSelectOption>
+          {members.map((m) => (
+            <NativeSelectOption key={m.userId} value={m.userId}>
+              {m.name}
+            </NativeSelectOption>
+          ))}
+        </SelectField>
+      </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t pt-3">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            {tags.length > 0 && (
-              <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                <legend className="float-left mr-1 text-xs font-medium text-muted-foreground">Tags</legend>
-                {tags.map((t) => (
-                  <label key={t.id} className="flex cursor-pointer items-center gap-1.5 text-sm">
-                    <input
-                      type="checkbox"
-                      className="size-4 accent-primary"
-                      checked={selectedTagIds.has(t.id)}
-                      onChange={(e) => toggleTag(t.id, e.target.checked)}
-                    />
-                    <span aria-hidden="true" style={{ backgroundColor: t.color }} className="size-2 rounded-full" />
-                    {t.name}
-                  </label>
-                ))}
-              </fieldset>
-            )}
-            <label className="flex cursor-pointer items-center gap-1.5 text-sm">
-              <input
-                type="checkbox"
-                className="size-4 accent-primary"
-                checked={searchParams.get("overEstimateOnly") === "1"}
-                onChange={(e) => setParam("overEstimateOnly", e.target.checked ? "1" : "")}
-              />
-              Over estimate only
-            </label>
-          </div>
-          <div className="flex items-center gap-2">
-            {pending && <Spinner className="text-muted-foreground" />}
-            {filtered && (
-              <Link href={pathname} className={buttonVariants({ variant: "ghost", size: "sm" })}>
-                <FilterXIcon aria-hidden="true" />
-                Clear filters
-              </Link>
-            )}
-          </div>
+      <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          {tags.length > 0 && (
+            <fieldset className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <legend className="float-left mr-1 text-xs font-medium text-muted-foreground">Tags</legend>
+              {tags.map((t) => (
+                <label key={t.id} className="flex cursor-pointer items-center gap-1.5 text-sm">
+                  <input
+                    type="checkbox"
+                    className="size-4 accent-primary"
+                    checked={selectedTagIds.has(t.id)}
+                    onChange={(e) => toggleTag(t.id, e.target.checked)}
+                  />
+                  <span aria-hidden="true" style={{ backgroundColor: t.color }} className="size-2 rounded-full" />
+                  {t.name}
+                </label>
+              ))}
+            </fieldset>
+          )}
+          <label className="flex cursor-pointer items-center gap-1.5 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-primary"
+              checked={searchParams.get("overEstimateOnly") === "1"}
+              onChange={(e) => setParam("overEstimateOnly", e.target.checked ? "1" : "")}
+            />
+            Over estimate only
+          </label>
         </div>
-      </CardContent>
-    </Card>
+        <div className="flex items-center gap-2">
+          {pending && <Spinner className="text-muted-foreground" />}
+          {filtered && (
+            <Link href={pathname} className={buttonVariants({ variant: "ghost", size: "sm" })}>
+              <FilterXIcon aria-hidden="true" />
+              Clear filters
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -382,86 +383,82 @@ export function WorkItemsTable({
 }) {
   if (items.length === 0) {
     return (
-      <Card>
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia variant="icon">
-              <InboxIcon aria-hidden="true" />
-            </EmptyMedia>
-            <EmptyTitle>No work items</EmptyTitle>
-            <EmptyDescription>
-              {filtered
-                ? "No work items match these filters."
-                : "Nothing is open or in progress. Create one with New work item, or show done and cancelled items with the Status filter."}
-            </EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      </Card>
+      <Empty className="rounded-none border-y border-dashed">
+        <EmptyHeader>
+          <EmptyMedia variant="icon">
+            <InboxIcon aria-hidden="true" />
+          </EmptyMedia>
+          <EmptyTitle>No work items</EmptyTitle>
+          <EmptyDescription>
+            {filtered
+              ? "No work items match these filters."
+              : "Nothing is open or in progress. Create one with New work item, or show done and cancelled items with the Status filter."}
+          </EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     );
   }
 
   return (
-    <Card className="py-0">
-      <Table>
-        <TableHeader className="bg-muted/50">
-          <TableRow>
-            <TableHead className="w-20 pl-4">Number</TableHead>
-            <TableHead>Title</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Assignee</TableHead>
-            <TableHead className="text-right">Estimate</TableHead>
-            <TableHead className="text-right">Days worked</TableHead>
-            <TableHead className="pr-4">Tags</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {items.map((item) => {
-            const href = workItemLink(wsSlug, projectKey, item.number);
-            return (
-              <TableRow key={item.id}>
-                <TableCell className="pl-4 font-mono text-xs text-muted-foreground">
-                  <Link href={href} className="hover:text-foreground hover:underline">
-                    {projectKey}-{item.number}
-                  </Link>
-                </TableCell>
-                <TableCell className="max-w-80 whitespace-normal">
-                  <Link href={href} className="font-medium hover:underline">
-                    {item.title}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  <TypeBadge type={item.type} />
-                </TableCell>
-                <TableCell>
-                  <PriorityBadge priority={item.priority} />
-                </TableCell>
-                <TableCell>
-                  <StatusBadge status={item.status} />
-                </TableCell>
-                <TableCell className={item.assigneeName ? undefined : "text-muted-foreground"}>
-                  {item.assigneeName ?? "Unassigned"}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{item.estimateDays}d</TableCell>
-                <TableCell className="text-right tabular-nums">
-                  <div className="flex items-center justify-end gap-2">
-                    {item.overEstimate && <OverEstimateBadge />}
-                    {item.daysWorked}d
-                  </div>
-                </TableCell>
-                <TableCell className="pr-4">
-                  <div className="flex flex-wrap gap-1">
-                    {item.tags.map((t) => (
-                      <TagBadge key={t.id} name={t.name} color={t.color} />
-                    ))}
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </Card>
+    <Table className="border-t-2 border-rule-strong">
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className={cn(HEAD, "w-20 pl-0")}>Number</TableHead>
+          <TableHead className={HEAD}>Title</TableHead>
+          <TableHead className={HEAD}>Type</TableHead>
+          <TableHead className={HEAD}>Priority</TableHead>
+          <TableHead className={HEAD}>Status</TableHead>
+          <TableHead className={HEAD}>Assignee</TableHead>
+          <TableHead className={cn(HEAD, "text-right")}>Estimate</TableHead>
+          <TableHead className={cn(HEAD, "text-right")}>Days worked</TableHead>
+          <TableHead className={cn(HEAD, "pr-0")}>Tags</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {items.map((item) => {
+          const href = workItemLink(wsSlug, projectKey, item.number);
+          return (
+            <TableRow key={item.id}>
+              <TableCell className="pl-0 font-mono text-xs text-muted-foreground">
+                <Link href={href} className="hover:text-foreground hover:underline">
+                  {projectKey}-{item.number}
+                </Link>
+              </TableCell>
+              <TableCell className="max-w-80 whitespace-normal">
+                <Link href={href} className="font-medium hover:underline">
+                  {item.title}
+                </Link>
+              </TableCell>
+              <TableCell>
+                <TypeBadge type={item.type} />
+              </TableCell>
+              <TableCell>
+                <PriorityBadge priority={item.priority} />
+              </TableCell>
+              <TableCell>
+                <StatusBadge status={item.status} />
+              </TableCell>
+              <TableCell className={item.assigneeName ? undefined : "text-muted-foreground"}>
+                {item.assigneeName ?? "Unassigned"}
+              </TableCell>
+              <TableCell className="text-right tabular-nums">{item.estimateDays}d</TableCell>
+              <TableCell className="text-right tabular-nums">
+                <div className="flex items-center justify-end gap-2">
+                  {item.overEstimate && <OverEstimateBadge />}
+                  {item.daysWorked}d
+                </div>
+              </TableCell>
+              <TableCell className="pr-0">
+                <div className="flex flex-wrap gap-1">
+                  {item.tags.map((t) => (
+                    <TagBadge key={t.id} name={t.name} color={t.color} />
+                  ))}
+                </div>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }

@@ -22,7 +22,7 @@ import {
 function ErrorAlert({ error }: { error: string | null }) {
   if (!error) return null;
   return (
-    <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+    <p role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm text-destructive">
       {error}
     </p>
   );
@@ -126,12 +126,12 @@ export function WorkspaceAdminsRoster({
   admins: WsAdminRow[];
 }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-sm font-semibold">{workspaceName}</h3>
+    <section className="flex flex-col">
+      <h4 className="border-b-2 border-rule-strong pb-2 text-sm font-bold">{workspaceName}</h4>
       {admins.length === 0 ? (
-        <p className="rounded-lg border border-dashed px-3 py-2.5 text-sm text-muted-foreground">No admins yet.</p>
+        <p className="border-b py-2.5 text-sm text-muted-foreground">No admins yet.</p>
       ) : (
-        <ul className="flex flex-col divide-y rounded-lg border">
+        <ul className="flex flex-col">
           {admins.map((admin) => (
             <AdminRow key={admin.userId} workspaceId={workspaceId} workspaceName={workspaceName} admin={admin} />
           ))}
@@ -159,7 +159,7 @@ function AdminRow({ workspaceId, workspaceName, admin }: { workspaceId: string; 
   }
 
   return (
-    <li className="flex flex-col gap-3 p-3 text-sm">
+    <li className="flex flex-col gap-3 border-b py-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-medium">{admin.name}</p>
@@ -227,7 +227,7 @@ function AdminRow({ workspaceId, workspaceName, admin }: { workspaceId: string; 
       </div>
 
       {resetOpen && (
-        <form onSubmit={handleResetPassword} className="flex flex-col gap-2 rounded-lg bg-muted/50 p-3">
+        <form onSubmit={handleResetPassword} className="flex flex-col gap-2 border-t border-dashed pt-3">
           <Label htmlFor={passwordId}>New temporary password</Label>
           <div className="flex flex-wrap gap-2">
             <PasswordInput

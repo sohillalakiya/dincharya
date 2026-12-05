@@ -16,6 +16,9 @@ import { WorkspaceAdminsForm, WorkspaceAdminsRoster } from "./workspace-admins";
 // requireActor() reads headers() on every request, so this page can't be prerendered.
 export const instant = false;
 
+/** A ruled table's column head (DESIGN.md, "The Ruled Table Rule"). */
+const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase";
+
 export default async function AdminPage() {
   const actor = await requireActor();
 
@@ -34,13 +37,13 @@ export default async function AdminPage() {
     <PageContainer>
       <PageHeader title="Workspaces" description="Create workspaces and choose who runs them." />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
-        <Card>
-          <CardHeader>
-            <CardTitle>All workspaces</CardTitle>
-            <CardDescription>Open a workspace to change its schedule, users and projects.</CardDescription>
-          </CardHeader>
-          <CardContent>
+      <div className="flex flex-col gap-10">
+        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+          <section className="flex min-w-0 flex-col gap-3">
+            <div className="flex flex-col gap-1">
+              <p className="text-lg leading-tight font-bold">All workspaces</p>
+              <p className="text-sm text-muted-foreground">Open a workspace to change its schedule, users and projects.</p>
+            </div>
             {workspaces.length === 0 ? (
               <Empty className="border">
                 <EmptyHeader>
@@ -52,14 +55,14 @@ export default async function AdminPage() {
                 </EmptyHeader>
               </Empty>
             ) : (
-              <Table>
+              <Table className="border-t-2 border-rule-strong">
                 <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Slug</TableHead>
-                    <TableHead>Timezone</TableHead>
-                    <TableHead className="text-right">Projects</TableHead>
-                    <TableHead className="text-right">Members</TableHead>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead className={HEAD}>Name</TableHead>
+                    <TableHead className={HEAD}>Slug</TableHead>
+                    <TableHead className={HEAD}>Timezone</TableHead>
+                    <TableHead className={`${HEAD} text-right`}>Projects</TableHead>
+                    <TableHead className={`${HEAD} text-right`}>Members</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -79,54 +82,54 @@ export default async function AdminPage() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+          </section>
 
-        <Card>
-          <CardHeader>
-            <CardTitle>New workspace</CardTitle>
-            <CardDescription>The schedule can be changed later in the workspace&apos;s settings.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <CreateWorkspaceForm />
-          </CardContent>
-        </Card>
-      </div>
-
-      <section className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold tracking-tight">Workspace admins</h2>
-          <p className="text-sm text-muted-foreground">Admins manage a workspace&apos;s users, projects and schedule.</p>
-        </div>
-
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <Card>
             <CardHeader>
-              <CardTitle>Current admins</CardTitle>
-              <CardDescription>Grouped by workspace.</CardDescription>
+              <CardTitle>New workspace</CardTitle>
+              <CardDescription>The schedule can be changed later in the workspace&apos;s settings.</CardDescription>
             </CardHeader>
-            <CardContent className="flex flex-col gap-5">
+            <CardContent>
+              <CreateWorkspaceForm />
+            </CardContent>
+          </Card>
+        </div>
+
+        <section className="flex flex-col gap-6">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-xl leading-tight font-bold">Workspace admins</h2>
+            <p className="text-sm text-muted-foreground">Admins manage a workspace&apos;s users, projects and schedule.</p>
+          </div>
+
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+            <section className="flex min-w-0 flex-col gap-3">
+              <div className="flex flex-col gap-1">
+                <h3 className="text-lg leading-tight font-bold">Current admins</h3>
+                <p className="text-sm text-muted-foreground">Grouped by workspace.</p>
+              </div>
               {workspaces.length === 0 ? (
                 <p className="text-sm text-muted-foreground">No admins yet.</p>
               ) : (
-                workspaces.map((ws, i) => (
-                  <WorkspaceAdminsRoster key={ws.id} workspaceId={ws.id} workspaceName={ws.name} admins={adminsByWorkspace[i]} />
-                ))
+                <div className="flex flex-col gap-6">
+                  {workspaces.map((ws, i) => (
+                    <WorkspaceAdminsRoster key={ws.id} workspaceId={ws.id} workspaceName={ws.name} admins={adminsByWorkspace[i]} />
+                  ))}
+                </div>
               )}
-            </CardContent>
-          </Card>
+            </section>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Add a workspace admin</CardTitle>
-              <CardDescription>Make an existing user an admin, or create an account for a new one.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <WorkspaceAdminsForm workspaces={workspaces} />
-            </CardContent>
-          </Card>
-        </div>
-      </section>
+            <Card>
+              <CardHeader>
+                <CardTitle>Add a workspace admin</CardTitle>
+                <CardDescription>Make an existing user an admin, or create an account for a new one.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <WorkspaceAdminsForm workspaces={workspaces} />
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+      </div>
     </PageContainer>
   );
 }

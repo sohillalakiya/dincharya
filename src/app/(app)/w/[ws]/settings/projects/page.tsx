@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { db } from "@/server/db";
 import { listProjects } from "@/server/queries/projects";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
@@ -27,22 +27,18 @@ export default async function ProjectsPage({ params }: { params: Promise<{ ws: s
   const archivedCount = rows.filter((r) => r.archivedAt !== null).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>Projects</h2>
-          </CardTitle>
-          <CardDescription>
+    <div className="flex flex-col gap-10">
+      <section className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <h2 className="text-lg leading-tight font-bold">Projects</h2>
+          <p className="text-sm text-muted-foreground">
             {rows.length === 0
               ? "Projects group work items and the people who work on them."
               : `${rows.length} ${rows.length === 1 ? "project" : "projects"}${archivedCount > 0 ? `, ${archivedCount} archived` : ""}. Open Members to choose who works on each one.`}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ProjectsTable projects={rows} wsSlug={ws} />
-        </CardContent>
-      </Card>
+          </p>
+        </div>
+        <ProjectsTable projects={rows} wsSlug={ws} />
+      </section>
 
       <section>
         <Card className="max-w-2xl">

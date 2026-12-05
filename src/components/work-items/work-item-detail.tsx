@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -74,14 +73,23 @@ function daysLabel(days: number): string {
 function ErrorAlert({ error, className }: { error: string | null; className?: string }) {
   if (!error) return null;
   return (
-    <p role="alert" className={cn("rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive", className)}>
+    <p role="alert" className={cn("border-l-2 border-destructive py-1 pl-3 text-sm text-destructive", className)}>
       {error}
     </p>
   );
 }
 
-/** One card per page section, under a `<section>` with an `<h2>` (tests find sections by heading). */
-function SectionCard({
+/** Column heads of a ruled table: small tracked capitals, no fill. */
+const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase";
+
+/** A column of sections, each set off from the next by space and a hairline. */
+const COLUMN = "flex flex-col divide-y [&>section]:py-8 [&>section:first-child]:pt-0 [&>section:last-child]:pb-0";
+
+/**
+ * One page section: a `<section>` with an `<h2>` (tests find sections by heading), any actions beside
+ * it, then the content. No box: a column of them is ruled apart (`COLUMN`).
+ */
+function Section({
   title,
   action,
   className,
@@ -95,16 +103,12 @@ function SectionCard({
   // No aria-labelledby: a labelled section would also match `getByLabel("Description")`, which must
   // find only the raise-blocker dialog's field.
   return (
-    <section className={className}>
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <h2>{title}</h2>
-          </CardTitle>
-          {action && <CardAction>{action}</CardAction>}
-        </CardHeader>
-        <CardContent>{children}</CardContent>
-      </Card>
+    <section className={cn("flex flex-col gap-3", className)}>
+      <div className="flex min-h-7 flex-wrap items-end justify-between gap-2">
+        <h2 className="text-lg leading-tight font-bold">{title}</h2>
+        {action}
+      </div>
+      {children}
     </section>
   );
 }
@@ -345,7 +349,7 @@ function WorkItemActions({
   );
 }
 
-/** Key, badges and title on the left, the actions on the right; the description follows in its own card. */
+/** Key, badges and title on the left, the actions on the right; the description follows in its own section. */
 function WorkItemHeader({
   item,
   itemKey,
@@ -387,7 +391,7 @@ function WorkItemHeader({
  * regardless of role — `workItem.assign` is "any project member", the same rule as the page's own
  * `project.view`, so every viewer who can reach the detail page can already use it.
  */
-function WorkItemDetailsCard({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
+function WorkItemDetailsSection({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
   const { run, submitting, error } = useAction();
   // Local so the select shows the choice at once; put back if the server refuses it.
   const [assigneeId, setAssigneeId] = useState(item.assigneeId ?? "");
@@ -403,7 +407,7 @@ function WorkItemDetailsCard({ item, members }: { item: WorkItemDetail; members:
   }
 
   return (
-    <SectionCard title="Details">
+    <Section title="Details">
       <div className="flex flex-col gap-4">
         <div className="grid gap-1.5">
           <Label htmlFor={id}>Assignee</Label>
@@ -426,7 +430,7 @@ function WorkItemDetailsCard({ item, members }: { item: WorkItemDetail; members:
           <dd>{PRIORITY_LABELS[item.priority]}</dd>
         </dl>
       </div>
-    </SectionCard>
+    </Section>
   );
 }
 
@@ -461,7 +465,7 @@ function WorkItemTags({ item }: { item: WorkItemDetail }) {
   );
 
   return (
-    <SectionCard
+    <Section
       title="Tags"
       action={
         <Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={toggleEditing}>
@@ -483,7 +487,7 @@ function WorkItemTags({ item }: { item: WorkItemDetail }) {
         )}
         <ErrorAlert error={error} />
       </div>
-    </SectionCard>
+    </Section>
   );
 }
 
@@ -569,20 +573,20 @@ function WorkItemEstimatePanel({ item, itemKey, canReEstimate }: { item: WorkIte
   const used = item.estimateDays > 0 ? Math.min(100, (item.daysWorked / item.estimateDays) * 100) : 0;
 
   return (
-    <SectionCard title="Estimate" action={canReEstimate ? <ReEstimateDialog item={item} itemKey={itemKey} /> : undefined}>
+    <Section title="Estimate" action={canReEstimate ? <ReEstimateDialog item={item} itemKey={itemKey} /> : undefined}>
       <div className="flex flex-col gap-4">
         <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <div>
             <dt className="text-muted-foreground">Original estimate</dt>
-            <dd className="font-medium">{item.originalEstimateDays === null ? "-" : daysLabel(item.originalEstimateDays)}</dd>
+            <dd className="font-medium tabular-nums">{item.originalEstimateDays === null ? "-" : daysLabel(item.originalEstimateDays)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Current estimate</dt>
-            <dd className="font-medium">{daysLabel(item.estimateDays)}</dd>
+            <dd className="font-medium tabular-nums">{daysLabel(item.estimateDays)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Days worked</dt>
-            <dd className="font-medium">{item.daysWorked}</dd>
+            <dd className="font-medium tabular-nums">{item.daysWorked}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">Over estimate</dt>
@@ -597,7 +601,7 @@ function WorkItemEstimatePanel({ item, itemKey, canReEstimate }: { item: WorkIte
           />
         </div>
       </div>
-    </SectionCard>
+    </Section>
   );
 }
 
@@ -605,29 +609,29 @@ function WorkItemEstimatePanel({ item, itemKey, canReEstimate }: { item: WorkIte
 function WorkItemDailyLog({ entries }: { entries: WorkItemDetail["dailyLog"] }) {
   if (entries.length === 0) return <p className="text-sm text-muted-foreground">No submitted plans yet.</p>;
   return (
-    <Table>
+    <Table className="border-t-2 border-rule-strong">
       <TableHeader>
-        <TableRow>
-          <TableHead>Date</TableHead>
-          <TableHead>Member</TableHead>
-          <TableHead>Today&apos;s note</TableHead>
-          <TableHead>EOD status</TableHead>
-          <TableHead>EOD note</TableHead>
-          <TableHead>Completed</TableHead>
+        <TableRow className="hover:bg-transparent">
+          <TableHead className={cn(HEAD, "pl-0")}>Date</TableHead>
+          <TableHead className={HEAD}>Member</TableHead>
+          <TableHead className={HEAD}>Today&apos;s note</TableHead>
+          <TableHead className={HEAD}>EOD status</TableHead>
+          <TableHead className={HEAD}>EOD note</TableHead>
+          <TableHead className={cn(HEAD, "pr-0")}>Completed</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {entries.map((entry, i) => (
           // No stable row id (one row per plan_entries row, not fetched by id); the (date, member) pair is unique per item.
           <TableRow key={`${entry.date}-${entry.memberName}-${i}`} className="align-top">
-            <TableCell className="whitespace-nowrap">{formatDay(entry.date)}</TableCell>
+            <TableCell className="pl-0 whitespace-nowrap tabular-nums">{formatDay(entry.date)}</TableCell>
             <TableCell>{entry.memberName}</TableCell>
             <TableCell className="min-w-40 whitespace-normal">{entry.todayNote ?? "-"}</TableCell>
             <TableCell>
               <Badge variant="outline">{humanize(entry.eodStatus)}</Badge>
             </TableCell>
             <TableCell className="min-w-40 whitespace-normal">{entry.eodNote ?? "-"}</TableCell>
-            <TableCell>{entry.itemCompleted ? "Yes" : "No"}</TableCell>
+            <TableCell className="pr-0">{entry.itemCompleted ? "Yes" : "No"}</TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -701,7 +705,7 @@ function WorkItemNoteItem({
   const [confirming, setConfirming] = useState(false);
 
   return (
-    <li className="rounded-lg border bg-background p-3 text-sm">
+    <li className="border-b py-3 text-sm">
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="flex min-w-0 items-center gap-2">
           <Badge variant="secondary">{humanize(note.kind)}</Badge>
@@ -768,7 +772,7 @@ function WorkItemNotes({
 }) {
   if (notes.length === 0) return <p className="text-sm text-muted-foreground">No notes yet.</p>;
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col border-t">
       {notes.map((note) => (
         <WorkItemNoteItem key={note.id} note={note} timezone={timezone} canDelete={deletableIds.includes(note.id)} />
       ))}
@@ -804,30 +808,31 @@ export function WorkItemDetailView({
     <PageContainer>
       <WorkItemHeader item={item} itemKey={itemKey} listHref={listHref} canEdit={permissions.edit} canDelete={permissions.delete} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <SectionCard title="Description">
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className={cn(COLUMN, "min-w-0")}>
+          <Section title="Description">
             <p className="text-sm leading-relaxed whitespace-pre-wrap">{item.description}</p>
-          </SectionCard>
+          </Section>
 
-          <SectionCard title="Blockers" action={<RaiseBlockerDialog workItemId={item.id} />}>
+          <Section title="Blockers" action={<RaiseBlockerDialog workItemId={item.id} />}>
             <BlockerList blockers={item.blockers} timezone={timezone} resolvableIds={permissions.resolvableBlockerIds} />
-          </SectionCard>
+          </Section>
 
-          <SectionCard title="Daily log">
+          <Section title="Daily log">
             <WorkItemDailyLog entries={item.dailyLog} />
-          </SectionCard>
+          </Section>
 
-          <SectionCard title="Notes">
+          <Section title="Notes">
             <div className="flex flex-col gap-5">
               <WorkItemAddNote item={item} />
               <WorkItemNotes notes={item.notes} timezone={timezone} deletableIds={permissions.deletableNoteIds} />
             </div>
-          </SectionCard>
+          </Section>
         </div>
 
-        <div className="flex flex-col gap-6">
-          <WorkItemDetailsCard item={item} members={members} />
+        {/* Below the main column on narrow screens, so ruled off from it there too. */}
+        <div className={cn(COLUMN, "border-t pt-8 lg:border-t-0 lg:pt-0")}>
+          <WorkItemDetailsSection item={item} members={members} />
           <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
           <WorkItemTags item={item} />
         </div>

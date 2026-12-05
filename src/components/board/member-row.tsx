@@ -20,7 +20,7 @@ const TONE_CLASS: Record<Tone, string> = {
 // Each badge names what it is about ("Plan ...", "EOD ..."), since both can read "submitted" or "late".
 const PLAN_STATES: Record<BoardMemberRow["planState"], { label: string; tone: Tone }> = {
   submitted: { label: "Plan submitted", tone: "good" },
-  late: { label: "Plan late", tone: "warn" },
+  late: { label: "Plan late", tone: "bad" },
   no_plan: { label: "No plan", tone: "bad" },
   no_work: { label: "No work today", tone: "neutral" },
   on_leave_full: { label: "On leave", tone: "neutral" },
@@ -31,7 +31,7 @@ const PLAN_STATES: Record<BoardMemberRow["planState"], { label: string; tone: To
 
 const EOD_STATES: Record<Exclude<BoardMemberRow["eodState"], null>, { label: string; tone: Tone }> = {
   submitted: { label: "EOD submitted", tone: "good" },
-  late: { label: "EOD late", tone: "warn" },
+  late: { label: "EOD late", tone: "bad" },
   missing_eod: { label: "Missing EOD", tone: "bad" },
   not_yet_due: { label: "EOD not yet due", tone: "neutral" },
 };
@@ -55,7 +55,7 @@ function EntryItem({ entry, wsSlug, projectKey }: { entry: BoardEntry; wsSlug: s
   const status = ENTRY_STATUSES[entry.status] ?? { label: entry.status, tone: "neutral" as const };
   const href = workItemLink(wsSlug, projectKey, entry.number);
   return (
-    <li className="flex flex-col gap-2 rounded-lg border border-border bg-background p-3 text-sm">
+    <li className="flex flex-col gap-2 border-b py-3 text-sm">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <Link href={href} className="font-mono text-xs text-muted-foreground hover:text-foreground hover:underline">
           {projectKey}-{entry.number}
@@ -91,14 +91,6 @@ function EntryItem({ entry, wsSlug, projectKey }: { entry: BoardEntry; wsSlug: s
   );
 }
 
-/**
- * One member's card on the Day tab: plan/EOD state, a half-day leave badge, their entries for the
- * date and their (project-wide) open blockers. The half-day badge is rendered from `leavePart`
- * directly rather than `planState`, since `planState` collapses half-day leave into `no_plan` once
- * plan-due has passed (see `BoardMemberRow.leavePart`'s doc comment in `server/board/day.ts`).
- * The root keeps the `rounded-lg border border-border p-4` classes: board.spec.ts and leave.spec.ts
- * have located member rows by them (prefer `data-testid="member-row"`).
- */
 export function MemberRow({
   member,
   wsSlug,
@@ -118,10 +110,10 @@ export function MemberRow({
   resolvableIds: string[];
 }) {
   return (
-    <div data-testid="member-row" className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-xs">
-      <div className="flex flex-wrap items-start justify-between gap-2">
+    <div data-testid="member-row" className="flex flex-col">
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b-2 border-rule-strong pb-2.5">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <span className="text-base font-semibold">{member.name}</span>
+          <span className="text-base leading-tight font-bold">{member.name}</span>
           <Badge variant="outline" className="text-muted-foreground">
             {member.role === "lead" ? "Lead" : "Member"}
           </Badge>
@@ -135,9 +127,9 @@ export function MemberRow({
       </div>
 
       {member.entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No entries.</p>
+        <p className="mt-3 border-y border-dashed py-4 text-center text-sm text-muted-foreground">No entries.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col">
           {member.entries.map((entry) => (
             <EntryItem key={entry.id} entry={entry} wsSlug={wsSlug} projectKey={projectKey} />
           ))}
@@ -145,7 +137,7 @@ export function MemberRow({
       )}
 
       {member.openBlockers.length > 0 && (
-        <div className="flex flex-col gap-2 border-t pt-3">
+        <div className="flex flex-col gap-2 pt-4">
           <h3 className="flex items-center gap-1.5 text-sm font-medium">
             <OctagonAlertIcon aria-hidden="true" className="size-4 text-destructive" />
             Open blockers

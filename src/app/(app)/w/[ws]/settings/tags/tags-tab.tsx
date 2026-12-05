@@ -11,6 +11,7 @@ import { TAG_COLORS, type TagColor } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { deleteTagAction, recolorTagAction, renameTagAction } from "@/server/actions/tags";
 import { FormError } from "../form-error";
+import { RULED_HEAD, RULED_TABLE } from "../ruled";
 
 export type TagRow = { id: string; name: string; color: string; itemCount: number };
 
@@ -96,7 +97,7 @@ function TagRowView({ tag }: { tag: TagRow }) {
           })}
         </div>
       </TableCell>
-      <TableCell className="tabular-nums text-muted-foreground">{tag.itemCount}</TableCell>
+      <TableCell className="text-right text-muted-foreground tabular-nums">{tag.itemCount}</TableCell>
       <TableCell>
         {!editing && (
           <div className="flex justify-end gap-1.5">
@@ -138,13 +139,13 @@ export function TagsTable({ tags }: { tags: TagRow[] }) {
     );
   }
   return (
-    <Table>
+    <Table className={RULED_TABLE}>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          <TableHead>Name</TableHead>
-          <TableHead>Color</TableHead>
-          <TableHead>Items</TableHead>
-          <TableHead>
+          <TableHead className={RULED_HEAD}>Name</TableHead>
+          <TableHead className={RULED_HEAD}>Color</TableHead>
+          <TableHead className={`${RULED_HEAD} text-right`}>Items</TableHead>
+          <TableHead className={RULED_HEAD}>
             <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>

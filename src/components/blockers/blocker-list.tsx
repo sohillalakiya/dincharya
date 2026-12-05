@@ -26,7 +26,7 @@ function BlockerRowView({
   const resolved = blocker.resolvedAt !== null;
 
   return (
-    <li className="flex flex-col gap-2 rounded-lg border bg-card p-3 text-sm">
+    <li className="flex flex-col gap-2 border-b py-3 text-sm last:border-b-0 last:pb-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {resolved ? <Badge variant="secondary">Resolved</Badge> : <Badge variant="outline" className="border-destructive text-destructive">Open</Badge>}
@@ -78,7 +78,8 @@ export function BlockerList({
 }) {
   if (blockers.length === 0) return <p className="text-sm text-muted-foreground">No blockers.</p>;
   return (
-    <ul className="flex flex-col gap-2">
+    // Ruled rows under a hairline, like the page's other lists: a blocker is a line on the paper, not a box.
+    <ul className="flex flex-col border-t">
       {blockers.map((b) => (
         <BlockerRowView key={b.id} blocker={b} timezone={timezone} canResolve={resolvableIds.includes(b.id)} />
       ))}
