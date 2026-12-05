@@ -10,7 +10,7 @@ import type { DayPlanSummary, TodayView, TodayWorkspaceView } from "@/server/que
 /**
  * The project's state for today, printed at the right of its heading. "Overdue" compares the due
  * instants `getTodayView` already computed with `now`, so it needs no timezone logic of its own; a
- * non-working day is never overdue.
+ * non-working day, or a day of full leave, is never overdue.
  */
 function ProjectStatus({
   dayPlan,
@@ -24,6 +24,8 @@ function ProjectStatus({
   if (dayPlan?.noWork) return <InkTag>No work today</InkTag>;
 
   const planSubmitted = !!dayPlan?.planSubmittedAt;
+  // Full-day leave excuses the day, as the Board reads it; half-day leave does not.
+  const due = workspace.isWorkingDay && workspace.leave !== "full";
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1.5 text-[0.8125rem] text-muted-foreground">
       {planSubmitted ? (
@@ -33,7 +35,7 @@ function ProjectStatus({
           <span className="tabular-nums">{formatTime(dayPlan.planSubmittedAt!, workspace.timezone)}</span>
           {!dayPlan.latePlan && <InkTag tone="success">On time</InkTag>}
         </span>
-      ) : workspace.isWorkingDay && now > workspace.planDue ? (
+      ) : due && now > workspace.planDue ? (
         <span className="flex items-center gap-2">
           Plan not submitted · was due {formatTime(workspace.planDue, workspace.timezone)}
           <InkTag tone="red">Plan overdue</InkTag>
@@ -48,7 +50,7 @@ function ProjectStatus({
           EOD submitted
         </span>
       ) : (
-        planSubmitted && workspace.isWorkingDay && now > workspace.eodDue && <InkTag tone="red">EOD overdue</InkTag>
+        planSubmitted && due && now > workspace.eodDue && <InkTag tone="red">EOD overdue</InkTag>
       )}
     </div>
   );
@@ -58,7 +60,7 @@ function ProjectStatus({
  * The project sections of Today: one group per workspace, each project headed by its key in the
  * leaf's heavy narrow numerals over a 2px ink rule, then its plan, entries and EOD as one table.
  * The date and due times live on the calendar leaf; a workspace whose date differs from the leaf's
- * prints its own beside its name.
+ * prints its own beside its name, and one that is off when the leaf's day isn't says so there.
  */
 export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
   if (view.length === 0) {
@@ -77,7 +79,7 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
     );
   }
 
-  const leafDate = view[0].workspace.date;
+  const leaf = view[0].workspace;
 
   return (
     <div className="flex flex-col gap-12">
@@ -87,8 +89,13 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
             <h2 id={`ws-${workspace.id}`} className="text-[0.9375rem] font-semibold text-muted-foreground">
               {workspace.name}
             </h2>
-            {workspace.date !== leafDate && <span className="text-sm text-muted-foreground">{formatDay(workspace.date)}</span>}
-            {workspace.date !== leafDate && !workspace.isWorkingDay && <InkTag tone="red">Not a working day</InkTag>}
+            {workspace.date !== leaf.date && <span className="text-sm text-muted-foreground">{formatDay(workspace.date)}</span>}
+            {/* The leaf prints the first workspace's day; another workspace that is off when the leaf
+                isn't (its own schedule or holiday) says so here. */}
+            {!workspace.isWorkingDay &&
+              (workspace.date !== leaf.date || leaf.isWorkingDay || workspace.holidayName !== leaf.holidayName) && (
+                <InkTag tone="red">{workspace.holidayName ? `Holiday · ${workspace.holidayName}` : "Not a working day"}</InkTag>
+              )}
             <span aria-hidden="true" className="h-px min-w-8 flex-1 bg-border" />
           </div>
 

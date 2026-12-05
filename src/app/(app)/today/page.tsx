@@ -1,4 +1,5 @@
 import { format, parseISO } from "date-fns";
+import { cn } from "@/lib/utils";
 import { DayLeaf } from "@/components/today/day-leaf";
 import { TodaySections } from "@/components/today/today-sections";
 import { db } from "@/server/db";
@@ -25,7 +26,7 @@ export default async function TodayPage() {
           <DayLeaf view={view} now={now} />
         </aside>
       )}
-      <div className="flex min-w-0 flex-col gap-7 lg:col-start-2">
+      <div className={cn("flex min-w-0 flex-col gap-7", view.length > 0 ? "lg:col-start-2" : "lg:col-span-2")}>
         <header className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h1 className="text-3xl font-extrabold tracking-[-0.015em]">Today</h1>

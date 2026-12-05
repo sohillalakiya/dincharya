@@ -28,6 +28,8 @@ function planLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string
     return dp.latePlan ? { text: `${time} · late`, tone: "red", done: true } : { text: `${time} · on time`, tone: "success", done: true };
   }
   if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };
+  // Full-day leave excuses the day's plan, as the Board reads it; half-day leave does not.
+  if (ws.leave === "full") return { text: "On leave", tone: "muted" };
   if (now > ws.planDue) return { text: "Late · not submitted", tone: "red" };
   return { text: `Due ${formatTime(ws.planDue, ws.timezone)}`, tone: "muted" };
 }
@@ -39,6 +41,7 @@ function eodLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string;
   if (dp?.noWork) return { text: "No work today", tone: "muted" };
   if (dp?.eodSubmittedAt) return { text: `Sent ${formatTime(dp.eodSubmittedAt, ws.timezone)}`, tone: "success", done: true };
   if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };
+  if (ws.leave === "full") return { text: "On leave", tone: "muted" };
   if (dp?.planSubmittedAt && now > ws.eodDue) return { text: "Overdue", tone: "red" };
   return { text: `Due ${formatTime(ws.eodDue, ws.timezone)}`, tone: "muted" };
 }

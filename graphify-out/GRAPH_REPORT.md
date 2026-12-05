@@ -1,17 +1,17 @@
 # Graph Report - dinacharya  (2026-12-05)
 
 ## Corpus Check
-- 354 files · ~187,106 words
+- 354 files · ~187,246 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
 ## Summary
-- 2140 nodes · 7256 edges · 104 communities (95 shown, 9 thin omitted)
+- 2140 nodes · 7258 edges · 104 communities (95 shown, 9 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 165 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d3149da9`
+- Built from commit: `3b4e7604`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -134,14 +134,14 @@
 10. `makeUser()` - 55 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Do:` --references--> `useAction()`  [INFERRED]
-  DESIGN.md → src/lib/use-action.ts
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → tests/helpers/db.ts
 - `Task 6.4: Blockers` --references--> `leadRecipients()`  [INFERRED]
   docs/sprints/sprint-06-eod-and-blockers.md → src/server/notify.ts
 - `Task 1.6: Result types` --references--> `fromZodError()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → src/server/result.ts
+- `Do:` --references--> `useAction()`  [INFERRED]
+  DESIGN.md → src/lib/use-action.ts
 - `Capabilities and Constraints` --references--> `useAction()`  [INFERRED]
   PRODUCT.md → src/lib/use-action.ts
 
@@ -537,15 +537,15 @@ Nodes (6): Authentication, Authentication and permissions, Authorization, Notes,
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `runDueChecks()` connect `runDueChecks` to `logError`, `Notifications: functionality`, `server/seed-demo.ts`, `Leave and holidays: functionality`, `Scheduler: `runDueChecks(now)` and the tick`, `run-due-checks.test.ts`, `Configuration and deploy`, `run-due-checks.ts`, `time.ts`, `Implementation sprints`, `env.ts`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Should `db` be split into smaller, more focused modules?**
   _Cohesion score 0.13528693528693528 - nodes in this community are weakly interconnected._
 - **Why does `can()` connect `getProjectByKey` to `Architecture overview`, `authz.test.ts`, `AppError`, `time.ts`, `Implementation sprints`, `db/index.ts`, `runDueChecks`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+  _High betweenness centrality (0.053) - this node is a cross-community bridge._
 - **Should `Daily plan and EOD: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `useAction()` connect `Button` to `services/day-plans.ts`, `users-tab.tsx`, `work-item-detail.tsx`, `use-action.ts`, `Product`, `board/page.tsx`, `useAction`, `work-items-list.tsx`, `format.ts`, `Design System: Dinacharya`?**
-  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+- **Why does `drizzle-orm` connect `schema/index.ts` to `db`, `work-item-notes.ts`, `server/seed-demo.ts`, `run-due-checks.ts`, `board/page.tsx`, `services/tags.ts`, `summary.ts`, `services/day-plans.ts`, `server/auth.ts`, `package.json`, `dependencies`, `fixtures.ts`, `AppError`, `run-due-checks.test.ts`, `time.ts`, `queries/work-items.ts`, `services/leave.ts`, `actions/projects.ts`, `services/work-items.ts`, `server/seed.ts`, `day-lock.ts`, `db/index.ts`?**
+  _High betweenness centrality (0.046) - this node is a cross-community bridge._
 - **Should `Work items: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 - **Should `Sprint 10: Pilot deploy` be split into smaller, more focused modules?**

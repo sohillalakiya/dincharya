@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "src/app/(app)/today/page.tsx": {
-    "mtime": 1796463967.518791,
-    "seen": 1796464741.8728092,
-    "ast_hash": "58cb527d6550bc2b8a230dab909fc621",
+    "mtime": 1796474573.9805079,
+    "seen": 1796474675.5303302,
+    "ast_hash": "adfb7aa72a66deb79cf6e7af173a89f4",
     "semantic_hash": ""
   },
   "src/app/(auth)/change-password/form.tsx": {
@@ -1182,9 +1182,9 @@
     "semantic_hash": ""
   },
   "src/components/today/today-sections.tsx": {
-    "mtime": 1796469538.8547897,
-    "seen": 1796470516.2339706,
-    "ast_hash": "457d3c6efeb427081487493f269bd9cf",
+    "mtime": 1796474573.9803414,
+    "seen": 1796474675.5331435,
+    "ast_hash": "a51770d11ceab591563909c7bfd6224d",
     "semantic_hash": ""
   },
   "src/server/queries/today.ts": {
@@ -2010,9 +2010,9 @@
     "semantic_hash": ""
   },
   "src/components/today/day-leaf.tsx": {
-    "mtime": 1796472605.6432116,
-    "seen": 1796472676.6635978,
-    "ast_hash": "08a562678720ace55bb699b9803707be",
+    "mtime": 1796474573.9800694,
+    "seen": 1796474675.532996,
+    "ast_hash": "75bf7f53edf5aa95f4ee893f9af46091",
     "semantic_hash": ""
   },
   "src/components/today/leaf-live.tsx": {
