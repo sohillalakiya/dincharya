@@ -2,11 +2,18 @@
 
 How to run Dinacharya on the pilot: Vercel Hobby, Neon Free and the GitHub Actions tick. Set-up steps are in [configuration.md](architecture/configuration.md#pilot-deploy).
 
+The pilot:
+- **App:** https://my-dincharya.vercel.app, on Vercel Hobby with functions in `sin1` (Singapore). `main` deploys to production.
+- **Database:** Neon Free, Singapore, Postgres 17.
+- **Tick:** the **tick** workflow in GitHub Actions, at minute 45 UTC of every odd hour. Its secrets are `CRON_SECRET` and `TICK_URL`.
+
 Run every local command below from the repository root. A local command reaches the pilot database only when you set `DATABASE_URL` to the Neon string in that shell. Your `.env.local` keeps pointing at the local database, and a variable set in the shell takes precedence over it.
 
 ## Rotate `CRON_SECRET`
 
-Vercel and GitHub must hold the same value. Change both together, between two scheduled runs. The tick runs at minute 45 UTC of every odd hour, so the safest time is about minute 0 of an even hour.
+Vercel and GitHub must hold the same value. Change both together, between two scheduled runs.
+
+Never copy `CRON_SECRET` from `.env.local` into GitHub. That file's value is for the local app only and differs from production's, so the tick gets a 401. The tick runs at minute 45 UTC of every odd hour, so the safest time is about minute 0 of an even hour.
 
 1. Make a new value: `openssl rand -base64 32`.
 2. In Vercel, go to **Project > Settings > Environment Variables** and edit `CRON_SECRET` for **Production**.
@@ -87,9 +94,9 @@ Vercel's Hobby plan is for personal, non-commercial use. Vercel can pause or sus
 ## Checks after any change
 
 ```sh
-BASE_URL=https://<app> pnpm test:smoke                                   # read-only, safe on the pilot
-curl -i -X POST https://<app>/api/cron/tick                               # expect 401
-curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<app>/api/cron/tick   # expect a JSON summary
+BASE_URL=https://my-dincharya.vercel.app pnpm test:smoke                         # read-only, safe on the pilot
+curl -i -X POST https://my-dincharya.vercel.app/api/cron/tick                      # expect 401
+curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://my-dincharya.vercel.app/api/cron/tick   # expect a JSON summary
 ```
 
-The last command runs the real scheduled checks, the same as a tick. It is safe to repeat, because the checks are idempotent.
+In the last command, `$CRON_SECRET` must hold production's value, not the one in `.env.local`. It runs the real scheduled checks, the same as a tick. It is safe to repeat, because the checks are idempotent.
