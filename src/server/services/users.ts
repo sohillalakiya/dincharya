@@ -125,6 +125,30 @@ export async function resetPassword(
   if (!target) throw new AppError("NOT_FOUND", "Not found");
   assertCan(actor, "user.manage", target);
 
+  await setTemporaryPassword(db, userId, newPassword);
+}
+
+/**
+ * Operator only, for `pnpm user:reset-password` (a local shell with `DATABASE_URL` set): the same
+ * reset as `resetPassword`, by email and with no actor or permission check. It exists for the case
+ * where no Super Admin can log in to reset another one. Never wire it to an action or a route.
+ */
+export async function resetPasswordByEmail(
+  db: Db,
+  { email, newPassword }: { email: string; newPassword: string },
+): Promise<{ userId: string }> {
+  const [row] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, email.trim().toLowerCase()));
+  if (!row) throw new AppError("NOT_FOUND", "No user with that email");
+
+  await setTemporaryPassword(db, row.id, newPassword);
+  return { userId: row.id };
+}
+
+/** Hashes and stores `newPassword`, flags it as temporary and revokes the user's sessions. No permission check. */
+async function setTemporaryPassword(db: Db, userId: string, newPassword: string): Promise<void> {
   await assertPasswordLength(newPassword);
   const ctx = await auth.$context;
   const hashedPassword = await ctx.password.hash(newPassword);
