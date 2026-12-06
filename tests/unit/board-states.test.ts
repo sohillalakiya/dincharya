@@ -154,13 +154,14 @@ describe("planState", () => {
 
 describe("eodState", () => {
   test("no day plan at all gives null", () => {
-    expect(eodState({ plan: undefined, pastEodDue: true })).toBeNull();
+    expect(eodState({ plan: undefined, isWorkingDay: true, pastEodDue: true })).toBeNull();
   });
 
   test("no plan submitted (planSubmittedAt null) gives null, even after EOD-due", () => {
     expect(
       eodState({
         plan: { noWork: false, planSubmittedAt: null, eodSubmittedAt: null, lateEod: false },
+        isWorkingDay: true,
         pastEodDue: true,
       }),
     ).toBeNull();
@@ -175,6 +176,7 @@ describe("eodState", () => {
           eodSubmittedAt: new Date("2026-12-01T05:00:00Z"),
           lateEod: false,
         },
+        isWorkingDay: true,
         pastEodDue: true,
       }),
     ).toBeNull();
@@ -189,6 +191,7 @@ describe("eodState", () => {
           eodSubmittedAt: new Date("2026-12-01T13:00:00Z"),
           lateEod: false,
         },
+        isWorkingDay: true,
         pastEodDue: true,
       }),
     ).toBe("submitted");
@@ -203,6 +206,7 @@ describe("eodState", () => {
           eodSubmittedAt: new Date("2026-12-01T13:00:00Z"),
           lateEod: true,
         },
+        isWorkingDay: true,
         pastEodDue: true,
       }),
     ).toBe("late");
@@ -212,6 +216,7 @@ describe("eodState", () => {
     expect(
       eodState({
         plan: { noWork: false, planSubmittedAt: new Date("2026-12-01T05:00:00Z"), eodSubmittedAt: null, lateEod: false },
+        isWorkingDay: true,
         pastEodDue: false,
       }),
     ).toBe("not_yet_due");
@@ -221,8 +226,44 @@ describe("eodState", () => {
     expect(
       eodState({
         plan: { noWork: false, planSubmittedAt: new Date("2026-12-01T05:00:00Z"), eodSubmittedAt: null, lateEod: false },
+        isWorkingDay: true,
         pastEodDue: true,
       }),
     ).toBe("missing_eod");
+  });
+});
+
+describe("non-working days: nothing is due", () => {
+  const planned = new Date("2026-12-05T08:00:00Z"); // a Saturday, after plan-due
+
+  test("a plan marked late on a non-working day shows as submitted", () => {
+    expect(
+      planState({
+        plan: { noWork: false, planSubmittedAt: planned, latePlan: true },
+        leavePart: null,
+        isWorkingDay: false,
+        pastPlanDue: true,
+      }),
+    ).toBe("submitted");
+  });
+
+  test("a submitted plan with no EOD on a non-working day shows no EOD state, not missing_eod", () => {
+    expect(
+      eodState({
+        plan: { noWork: false, planSubmittedAt: planned, eodSubmittedAt: null, lateEod: false },
+        isWorkingDay: false,
+        pastEodDue: true,
+      }),
+    ).toBeNull();
+  });
+
+  test("an EOD marked late on a non-working day shows as submitted", () => {
+    expect(
+      eodState({
+        plan: { noWork: false, planSubmittedAt: planned, eodSubmittedAt: new Date("2026-12-05T15:00:00Z"), lateEod: true },
+        isWorkingDay: false,
+        pastEodDue: true,
+      }),
+    ).toBe("submitted");
   });
 });

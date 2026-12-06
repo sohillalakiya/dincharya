@@ -7,7 +7,7 @@ import { dayPlans, holidays, planEntries, projects, workItemNotes, workItems, wo
 import { getDaysWorked } from "@/server/queries/work-items";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { isLocked, isPastDue, type WsClock } from "@/server/time";
+import { isLocked, isPastDue, isWorkingDay, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -177,7 +177,7 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
     if (isFirstSubmit) {
       const [row] = await tx
         .update(dayPlans)
-        .set({ eodSubmittedAt: now, lateEod: isPastDue(ws, "eod", now, dayPlan.date), updatedAt: now })
+        .set({ eodSubmittedAt: now, lateEod: isWorkingDay(ws, dayPlan.date, holidaySet) && isPastDue(ws, "eod", now, dayPlan.date), updatedAt: now })
         .where(eq(dayPlans.id, dayPlanId))
         .returning();
       return row;

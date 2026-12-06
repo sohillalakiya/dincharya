@@ -10,12 +10,13 @@ import {
   submitPlanSchema,
   undoNoWorkSchema,
 } from "@/lib/validation/day-plans";
+import { loadHolidaySet } from "@/lib/day-lock";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projects, workItemTags, workItems, workspaces } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { isPastDue, localDate, type WsClock } from "@/server/time";
+import { isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
 import { createWorkItem } from "./work-items";
 
 type Db = ReturnType<typeof createDb>;
@@ -338,6 +339,8 @@ export async function submitPlan(db: Db, actor: Actor, input: unknown) {
   const date = localDate(clock, now);
 
   const dayPlan = await findOrCreateDayPlan(db, actor, projectId, date);
+  // Nothing is due on a non-working day (a weekend or a holiday), so a plan made then is never late.
+  const workingDay = isWorkingDay(clock, date, await loadHolidaySet(db, project.workspaceId));
 
   const [{ value: entryCount }] = await db
     .select({ value: count() })
@@ -349,7 +352,7 @@ export async function submitPlan(db: Db, actor: Actor, input: unknown) {
 
   const [row] = await db
     .update(dayPlans)
-    .set({ planSubmittedAt: now, latePlan: isPastDue(clock, "plan", now, date), updatedAt: new Date() })
+    .set({ planSubmittedAt: now, latePlan: workingDay && isPastDue(clock, "plan", now, date), updatedAt: new Date() })
     .where(eq(dayPlans.id, dayPlan.id))
     .returning();
   return row;

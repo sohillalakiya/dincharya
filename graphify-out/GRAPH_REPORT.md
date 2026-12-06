@@ -1,17 +1,17 @@
 # Graph Report - dinacharya  (2026-12-06)
 
 ## Corpus Check
-- 362 files · ~198,504 words
+- 362 files · ~199,351 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
 ## Summary
-- 2220 nodes · 7476 edges · 114 communities (103 shown, 11 thin omitted)
+- 2220 nodes · 7485 edges · 113 communities (102 shown, 11 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 170 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a2f79132`
+- Built from commit: `0c7642ec`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -29,15 +29,14 @@
 - authz.test.ts
 - run-due-checks.ts
 - work-item-detail.tsx
-- today.ts
 - Configuration and deploy
 - Project board: functionality
 - env.ts
 - p/[key]/page.tsx
 - queries/work-items.ts
-- time.ts
+- today.ts
 - Button
-- board/page.tsx
+- Task 9.3: `runDueChecks`
 - services/workspaces.ts
 - services/tags.ts
 - Decisions and sources
@@ -144,33 +143,33 @@
 10. `makeUser()` - 56 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Task 4.6: Edit and delete` --references--> `updateWorkItem()`  [INFERRED]
-  docs/sprints/sprint-04-work-items-and-tags.md → src/server/services/work-items.ts
-- `Roles and permissions` --references--> `can()`  [INFERRED]
-  README.md → src/server/authz.ts
-- `Contributing` --references--> `useAction()`  [INFERRED]
-  README.md → src/lib/use-action.ts
+- `Task 7.1: Member states` --references--> `eodState()`  [INFERRED]
+  docs/sprints/sprint-07-project-board.md → src/server/board/states.ts
 - `Task 1.8: Test harness` --references--> `resetDb()`  [INFERRED]
   docs/sprints/sprint-01-foundation.md → tests/helpers/db.ts
-- `Task 6.4: Blockers` --references--> `leadRecipients()`  [INFERRED]
-  docs/sprints/sprint-06-eod-and-blockers.md → src/server/notify.ts
+- `Acceptance criteria` --references--> `runDueChecks()`  [INFERRED]
+  docs/architecture/scheduler.md → src/server/scheduler/run-due-checks.ts
+- `Acceptance criteria` --references--> `runDueChecks()`  [INFERRED]
+  docs/features/leave-and-holidays/functionality.md → src/server/scheduler/run-due-checks.ts
+- `Coverage` --references--> `runDueChecks()`  [INFERRED]
+  docs/sprints/sprint-08-leave-and-holidays.md → src/server/scheduler/run-due-checks.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (114 total, 11 thin omitted)
+## Communities (113 total, 11 thin omitted)
 
 ### Community 0 - "Workspaces and projects: functionality"
 Cohesion: 0.20
 Nodes (10): Acceptance criteria, Edge cases, Hierarchy, Inputs, Memberships, Projects, Workspace admins, Workspace schedule (+2 more)
 
 ### Community 1 - "db/index.ts"
-Cohesion: 0.17
-Nodes (37): vitest, db, actorFor(), APP_AND_AUTH_TABLES, resetDb(), makeMember(), makeOrg(), makeProject() (+29 more)
+Cohesion: 0.13
+Nodes (56): Testing, Task 4.2: Create with numbering, and notifications, vitest, db, dayPlans, planEntries, workItems, actorFor() (+48 more)
 
 ### Community 2 - "schema/index.ts"
-Cohesion: 0.10
-Nodes (32): drizzle-orm, user, dayPlans, planEntryStatusEnum, holidays, leavePartEnum, leaves, notifications (+24 more)
+Cohesion: 0.08
+Nodes (39): drizzle-orm, GET(), user, blockers, planEntryStatusEnum, holidays, leavePartEnum, leaves (+31 more)
 
 ### Community 3 - "Button"
 Cohesion: 0.25
@@ -189,8 +188,8 @@ Cohesion: 0.18
 Nodes (26): Task 3.3: Project members and leads, addDaysLocal(), Db, ensurePlainUser(), ensureProject(), ensureWorkspace(), entryStatusFor(), historyVariant() (+18 more)
 
 ### Community 7 - "run-due-checks.test.ts"
-Cohesion: 0.11
-Nodes (27): Testing, Task 4.2: Create with numbering, and notifications, blockers, planEntries, workItemNotes, workItems, workItemTags, Db (+19 more)
+Cohesion: 0.20
+Nodes (6): JOINED, THU_0115, THU_0315, WED_1115, WED_1915, WED_2315
 
 ### Community 8 - "Sprint 10: Pilot deploy"
 Cohesion: 0.14
@@ -205,16 +204,12 @@ Cohesion: 0.05
 Nodes (37): Action, Resource, adminInA, adminOfA, adminOfB, blockerP1OtherRaised, blockerP1SelfRaised, dayPlanOwnedByOther (+29 more)
 
 ### Community 11 - "run-due-checks.ts"
-Cohesion: 0.08
-Nodes (43): main(), parseAt(), DigestSections(), memberLink(), ItemRef(), Section(), effectiveEodNote(), boardLink() (+35 more)
+Cohesion: 0.07
+Nodes (45): main(), parseAt(), DigestSections(), memberLink(), ItemRef(), Section(), boardLink(), DigestMember (+37 more)
 
 ### Community 12 - "work-item-detail.tsx"
 Cohesion: 0.14
 Nodes (27): humanize(), daysLabel(), EOD_TONE, ErrorAlert(), Section(), WorkItemActions(), WorkItemAddNote(), WorkItemDailyLog() (+19 more)
-
-### Community 13 - "today.ts"
-Cohesion: 0.17
-Nodes (19): Task 6.1: Submit and edit EOD, isOverEstimate(), Db, getSuggestions(), loadProjectForSearch(), searchPlannableItems(), todaysPlannedItemIds(), Db (+11 more)
 
 ### Community 14 - "Configuration and deploy"
 Cohesion: 0.18
@@ -233,20 +228,20 @@ Cohesion: 0.07
 Nodes (41): instant, LeavePage(), Loading(), BoardLoading(), ProjectLoading(), instant, ProjectPage(), WorkItemsLoading() (+33 more)
 
 ### Community 18 - "queries/work-items.ts"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (23): instant, parseFilters(), toArray(), WorkItemsPage(), WorkItemsTitle(), assertProjectManage(), Db, listProjectMemberCandidates() (+15 more)
 
-### Community 19 - "time.ts"
-Cohesion: 0.16
-Nodes (25): Shared names, Task 5.1: Today view, Task 8.2: Holidays service, Task 9.3: `runDueChecks`, Direction contract, Surface brief: Project board (`/w/[ws]/p/[key]/board`), getBoardDay(), getHolidaySet() (+17 more)
+### Community 19 - "today.ts"
+Cohesion: 0.13
+Nodes (34): Shared names, Task 5.1: Today view, Task 6.1: Submit and edit EOD, estimateDays, isOverEstimate(), workItemTags, Db, getSuggestions() (+26 more)
 
 ### Community 20 - "Button"
 Cohesion: 0.28
 Nodes (11): AlertDialog(), AlertDialogAction(), AlertDialogCancel(), AlertDialogContent(), AlertDialogDescription(), AlertDialogFooter(), AlertDialogHeader(), AlertDialogOverlay() (+3 more)
 
-### Community 21 - "board/page.tsx"
-Cohesion: 0.16
-Nodes (16): Task 8.1: Leave service, Task 8.3: Screens, Task 8.4: Demo seed and end-to-end flow, Tasks, BoardPage(), instant, toArray(), anyOf() (+8 more)
+### Community 21 - "Task 9.3: `runDueChecks`"
+Cohesion: 0.33
+Nodes (6): Task 8.2: Holidays service, Task 8.3: Screens, Task 8.4: Demo seed and end-to-end flow, Tasks, Task 9.3: `runDueChecks`, getHolidaySet()
 
 ### Community 22 - "services/workspaces.ts"
 Cohesion: 0.13
@@ -266,7 +261,7 @@ Nodes (15): Acceptance (foundation checks), Global constraints, Manual test scri
 
 ### Community 26 - "summary.ts"
 Cohesion: 0.08
-Nodes (32): Task 7.2: Board day query, Db, effectiveEntryStatus(), loadHolidaySet(), isMemberOn(), BoardDay, BoardTag, Db (+24 more)
+Nodes (40): Task 7.2: Board day query, Db, effectiveEntryStatus(), effectiveEodNote(), isMemberOn(), BoardDay, BoardTag, Db (+32 more)
 
 ### Community 27 - "Users and auth: screens"
 Cohesion: 0.40
@@ -449,8 +444,8 @@ Cohesion: 0.40
 Nodes (3): TagInput(), TagLike, searchTagsAction
 
 ### Community 77 - "Actor"
-Cohesion: 0.20
-Nodes (13): Direction contract, Surface brief: Work items (`/w/[ws]/p/[key]/work-items` and `/w/[ws]/p/[key]/work-items/[number]`), instant, WorkItemDetailPage(), can(), getProjectByKey(), getWorkItemDetail(), ProjectRef (+5 more)
+Cohesion: 0.11
+Nodes (26): Task 8.1: Leave service, Direction contract, Surface brief: Project board (`/w/[ws]/p/[key]/board`), Direction contract, Surface brief: Work items (`/w/[ws]/p/[key]/work-items` and `/w/[ws]/p/[key]/work-items/[number]`), BoardPage(), instant, toArray() (+18 more)
 
 ### Community 78 - "removeEntry"
 Cohesion: 0.40
@@ -470,7 +465,7 @@ Nodes (3): SelectContent(), SelectScrollDownButton(), SelectScrollUpButton()
 
 ### Community 82 - "Dinacharya: docs"
 Cohesion: 0.67
-Nodes (3): Build plan (future work), Dinacharya: docs, Docs map
+Nodes (3): Build plan, Dinacharya: docs, Docs map
 
 ### Community 83 - "Sprint 3: Workspace settings and memberships"
 Cohesion: 0.33
@@ -489,8 +484,8 @@ Cohesion: 0.29
 Nodes (7): Daily plan and EOD: screens, Empty state, EOD form (per project), Morning plan (per project), Today's entries (during the day), `/today`: the member's home page, Yesterday's EOD
 
 ### Community 87 - "services/eod.ts"
-Cohesion: 0.22
-Nodes (10): estimateDays, EodRowInput, eodRowSchema, submitEodActionSchema, SubmitEodInput, submitEodSchema, Db, fieldError() (+2 more)
+Cohesion: 0.16
+Nodes (9): EodRowInput, eodRowSchema, submitEodActionSchema, SubmitEodInput, submitEodSchema, Db, fieldError(), loadWorkspaceAndHolidays() (+1 more)
 
 ### Community 88 - "blockers/screens.md"
 Cohesion: 0.40
@@ -509,8 +504,8 @@ Cohesion: 0.06
 Nodes (50): Coverage, Done when, Manual test script, Review focus, Sprint 6: EOD, day lock and blockers, Task 6.2: Day lock on read, Task 6.3: Yesterday section, Task 6.4: Blockers (+42 more)
 
 ### Community 92 - "db/index.ts"
-Cohesion: 0.09
-Nodes (30): main(), GET(), AppLayout(), instant, instant, WorkspaceLayout(), instant, ProjectLayout() (+22 more)
+Cohesion: 0.13
+Nodes (23): main(), AppLayout(), instant, instant, WorkspaceLayout(), instant, ProjectLayout(), HolidaysPage() (+15 more)
 
 ### Community 93 - "Work items: screens"
 Cohesion: 0.40
@@ -579,16 +574,16 @@ Nodes (3): handleSubmit(), createAndPlanWorkItemAction, createAndPlanWorkItem()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `useAction()` connect `Button` to `button.tsx`, `Button`, `pending.ts`, `users-tab.tsx`, `work-item-detail.tsx`, `react`, `Product`, `Dinacharya`, `Button`, `item-picker.tsx`, `Decisions and sources`, `work-items-list.tsx`, `next`, `members.tsx`, `button.tsx`, `Design System: Dinacharya`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
-- **Should `schema/index.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10014513788098693 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.104) - this node is a cross-community bridge._
+- **Should `db/index.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.12671821305841924 - nodes in this community are weakly interconnected._
 - **Why does `Dinacharya` connect `Dinacharya` to `Features`, `overview.md`, `Getting started`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
+  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **Should `schema/index.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.07552447552447553 - nodes in this community are weakly interconnected._
+- **Why does `runDueChecks()` connect `logError` to `Testing`, `server/seed-demo.ts`, `run-due-checks.test.ts`, `Leave and holidays: functionality`, `Scheduler: `runDueChecks(now)` and the tick`, `run-due-checks.ts`, `Configuration and deploy`, `today.ts`, `Task 9.3: `runDueChecks``, `Implementation sprints`, `Sprint 8: Leave and holidays`, `tick/route.ts`, `Sprint 9: Scheduler and bell`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Should `Daily plan and EOD: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `runDueChecks()` connect `logError` to `Testing`, `server/seed-demo.ts`, `run-due-checks.test.ts`, `Leave and holidays: functionality`, `Scheduler: `runDueChecks(now)` and the tick`, `run-due-checks.ts`, `Configuration and deploy`, `time.ts`, `Implementation sprints`, `Sprint 8: Leave and holidays`, `tick/route.ts`, `Sprint 9: Scheduler and bell`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `Work items: functionality` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Should `run-due-checks.test.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.10512820512820513 - nodes in this community are weakly interconnected._

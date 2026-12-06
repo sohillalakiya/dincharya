@@ -426,4 +426,33 @@ describe("boardLink", () => {
   test("omits the member param entirely when memberId is undefined", () => {
     expect(boardLink("web-team", "WEB", "2026-12-02")).toBe("/w/web-team/p/WEB/board?date=2026-12-02");
   });
+
+  test("on a Saturday, a plan already saved as late shows as submitted, with no missing EOD", async () => {
+    const { org, project, asha, leo } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: asha.id, assigneeId: asha.id, number: 1 });
+    // Saved before submitting checked the working day: after plan-due, marked late.
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: asha.id,
+      projectId: project.id,
+      date: "2026-12-05",
+      planSubmittedAt: new Date("2026-12-05T08:00:00Z"),
+      latePlan: true,
+    });
+    await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+
+    const board = await getBoardDay(db, await actorFor(db, leo.id), {
+      wsSlug: "web-team",
+      key: "WEB",
+      date: "2026-12-05",
+      now: new Date("2026-12-05T18:00:00Z"), // Saturday 23:30 IST, after eod-due
+    });
+
+    const ashaRow = board.members.find((m) => m.userId === asha.id);
+    expect(ashaRow?.planState).toBe("submitted");
+    expect(ashaRow?.eodState).toBeNull();
+    expect(board.counts.missingEod).toBe(0);
+    expect(board.counts.plansSubmitted).toBe(1);
+  });
 });
+

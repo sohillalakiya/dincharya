@@ -6,7 +6,7 @@ import { getDaysWorked } from "@/server/queries/work-items";
 import { addEntry, markNoWork, submitPlan, undoNoWork } from "@/server/services/day-plans";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
-import { makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
+import { makeHoliday, makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
 
 beforeEach(async () => {
   await resetDb();
@@ -47,6 +47,29 @@ describe("submitPlan", () => {
     const plan = await submitPlan(db, actor, { projectId: project.id, now });
 
     expect(plan.latePlan).toBe(true);
+  });
+
+  test("after plan-due on a Saturday (not a working day) gives late_plan false", async () => {
+    const { org, project, planner, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });
+    const now = new Date("2026-12-05T08:00:00Z"); // Saturday 13:30 IST, after the 10:30 plan-due
+    await addEntry(db, actor, { projectId: project.id, workItemId: item.id, now });
+
+    const plan = await submitPlan(db, actor, { projectId: project.id, now });
+
+    expect(plan.latePlan).toBe(false);
+  });
+
+  test("after plan-due on a workspace holiday gives late_plan false", async () => {
+    const { org, ws, project, planner, actor } = await setup();
+    await makeHoliday(db, { orgId: org.id, workspaceId: ws.id, date: "2026-12-02" });
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });
+    const now = new Date("2026-12-02T05:01:00Z"); // Wednesday 10:31 IST, a holiday
+    await addEntry(db, actor, { projectId: project.id, workItemId: item.id, now });
+
+    const plan = await submitPlan(db, actor, { projectId: project.id, now });
+
+    expect(plan.latePlan).toBe(false);
   });
 
   test("empty plan gives VALIDATION", async () => {

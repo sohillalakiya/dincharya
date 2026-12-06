@@ -425,6 +425,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
         plan: plan
           ? { noWork: plan.noWork, planSubmittedAt: plan.planSubmittedAt, eodSubmittedAt: plan.eodSubmittedAt, lateEod: plan.lateEod }
           : null,
+        isWorkingDay: workingDay,
         pastEodDue,
       }),
       leavePart,

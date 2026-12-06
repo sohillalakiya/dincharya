@@ -12,9 +12,9 @@ Every project member posts a daily plan and an EOD update for each of their proj
 
 ## Daily flow
 
-1. **Morning:** the member picks work items for each project and submits the plan, which sets `plan_submitted_at`. A plan submitted after plan-due sets `late_plan = true`.
+1. **Morning:** the member picks work items for each project and submits the plan, which sets `plan_submitted_at`. A plan submitted after plan-due sets `late_plan = true`, but only on a working day: a weekend or a workspace holiday has no due times, so a plan made then is never late.
 2. **During the day:** the member adds and removes entries and marks today's goals done.
-3. **End of day:** the member sets today's status and a note for each entry, which sets `eod_submitted_at`. An EOD update submitted after EOD-due sets `late_eod = true`.
+3. **End of day:** the member sets today's status and a note for each entry, which sets `eod_submitted_at`. An EOD update submitted after EOD-due sets `late_eod = true`, on a working day only, as for plans.
 
 There is one `day_plans` row per user, project and date, and one `plan_entries` row per planned work item on that day.
 
@@ -76,6 +76,7 @@ The next morning, the plan form suggests the member's work items that were plann
 | Member in no projects | `/today` shows an empty state; no alerts |
 | Plan submitted after plan-due but before the tick | Not listed under "no plan"; flagged late |
 | "No work today" on a project | Counts as plan and EOD submitted; never late |
+| Plan or EOD submitted on a weekend or holiday, after the due time | Not late. Fixed on 2026-12-06: before, these were marked late and the board showed "Missing EOD" on days off |
 | Item assigned to someone else | Not offered in the picker; planning it fails with `VALIDATION` |
 | Item cancelled after it was planned today | Entry stays; EOD still allowed |
 | Item marked complete at EOD | Item becomes `done`, `item_completed` is set on the entry, and the item is not suggested again |
@@ -93,4 +94,5 @@ The next morning, the plan form suggests the member's work items that were plann
 - [x] Turning on "Work item complete" at EOD sets the work item to `done`, sets `item_completed` on the entry, and the item is no longer offered for planning.
 - [x] After the next working day's plan-due, an entry left `planned` shows as Not done ("no EOD") on the board and counts as not done in the 30-day summary, and the EOD form for that day is no longer offered. The `plan_entries` row is unchanged.
 - [x] Marking "No work on this project today" after plan-due does not set `late_plan`.
+- [x] A plan or EOD submitted after its due time on a non-working day or a holiday is not late.
 - [x] A lead in a project gets a `plan_reminder` like any member when they have not submitted a plan.
