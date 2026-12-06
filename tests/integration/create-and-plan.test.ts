@@ -54,6 +54,19 @@ describe("createAndPlanWorkItem", () => {
     expect(plan.date).toBe("2026-12-02");
   });
 
+  test("the priority picked in the pop-up is saved; left out, it is medium", async () => {
+    const { project, actor } = await setup();
+    const base = { projectId: project.id, type: "task" as const, description: "Test description", estimateDays: 1, now: NOW };
+
+    const high = await createAndPlanWorkItem(db, actor, { ...base, title: "Urgent item", priority: "high" });
+    const plain = await createAndPlanWorkItem(db, actor, { ...base, title: "Plain item" });
+
+    const [highRow] = await db.select().from(workItems).where(eq(workItems.id, high.item.id));
+    const [plainRow] = await db.select().from(workItems).where(eq(workItems.id, plain.item.id));
+    expect(highRow.priority).toBe("high");
+    expect(plainRow.priority).toBe("medium");
+  });
+
   test("a validation error on the item (empty title) creates nothing", async () => {
     const { project, actor } = await setup();
 

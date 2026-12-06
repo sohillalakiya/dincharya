@@ -16,7 +16,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 - The edit form does not show the estimate. After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
 - **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. At most 10 tags. The suggestion list closes once a tag is added, so it never covers the form's buttons; typing opens it again.
 - Tags chosen in the create form are saved with the item in the same step. If a tag is invalid, nothing is created.
-- A shorter form opens as a pop-up from "+ New work item" on `/today`: type, title, description, estimate and tags. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
+- A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority, title, description, estimate and tags. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
 - Only the reporter, project leads, workspace admins and the Super Admin can edit title, description, type and priority.
 
 ## `/w/[ws]/p/[key]/work-items/[number]`: work item detail
