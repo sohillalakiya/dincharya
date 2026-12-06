@@ -59,7 +59,7 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
 
   await test.step("Leo picks the previous working day and member Asha: only her row shows", async () => {
     await page.getByLabel("Date").fill(day1);
-    // Wait for the date navigation to land before picking the member: `DayFilters` builds each new
+    // Wait for the date navigation to land before picking the member: `BoardFilters` builds each new
     // URL from the *current* `useSearchParams()`, so picking both before the first push resolves
     // could read stale params and lose the date.
     await expect(page).toHaveURL(new RegExp(`date=${day1}`));
@@ -73,7 +73,7 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
   });
 
   await test.step("Leo switches to a history date with a partial entry: Asha's EOD note is visible", async () => {
-    // `DayFilters` builds the new URL from the *current* search params, so `member=asha` (set above)
+    // `BoardFilters` builds the new URL from the *current* search params, so `member=asha` (set above)
     // carries over when only `date` changes.
     await page.getByLabel("Date").fill(noteDate);
     await expect(page).toHaveURL(new RegExp(`date=${noteDate}.*member=`));
@@ -86,6 +86,18 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
     await page.getByRole("link", { name: "Summary" }).click();
     await expect(page).toHaveURL(/tab=summary/);
     await expect(page.locator("table")).toBeVisible();
+  });
+
+  await test.step("The Day tab's member filter carries over: only Asha's row, until Leo picks All members", async () => {
+    // The tabs share `member` and `tagIds`, so Summary opens on the member picked on the Day tab.
+    const member = page.getByLabel("Member");
+    await expect(member).toHaveValue(/.+/);
+    await expect(page.locator("table tbody tr")).toHaveCount(1);
+    await expect(page.locator("table tbody tr").first()).toContainText("Asha");
+
+    await member.selectOption({ label: "All members" });
+    await expect(page).not.toHaveURL(/member=/);
+    await expect(page.locator("table tbody tr")).not.toHaveCount(1);
   });
 
   await test.step("Leo sorts by on-time %: the column header shows the sort indicator and rows are in order", async () => {

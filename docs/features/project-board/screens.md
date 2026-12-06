@@ -6,7 +6,9 @@ Rules behind this screen: [functionality.md](functionality.md).
 
 The board has two tabs:
 - **Day** (default): one date, `?date=YYYY-MM-DD&member=<userId>`.
-- **Summary** (`?tab=summary`): the last 30 days.
+- **Summary** (`?tab=summary`): the last 30 days, `&member=<userId>&tagIds=<id,id>`.
+
+The member and tag filters are shared by both tabs and kept when switching between them.
 
 ## Day tab
 
@@ -51,6 +53,10 @@ Every open blocker in the project, whatever its date. Leads and workspace admins
 
 ## Summary tab (`/w/[ws]/p/[key]/board?tab=summary`)
 
+- **Filters**, added on 2026-12-06 so a lead can see who worked on which stream of work:
+  - A **member filter**: all members (default) or one member. Shown to leads, workspace admins and the Super Admin; a member sees only their own row anyway.
+  - A **tag filter**, the same chips as the Day tab. Picking tags narrows the per-item columns (entries done, partial and not done, work items completed, overruns, blockers raised) to work items with any of them. The plan and EOD columns are about whole days, so tags leave them unchanged. A line under the date range names the tags and says which columns they narrow.
+  - When no member matches, the table says "No members match these filters."
 - The header shows the date range: the last 30 days, ending today in the workspace's timezone. Before today's EOD-due, the header notes that today is not counted yet.
 - **Table:** one row per member, with a column for each metric:
   - expected days
@@ -62,7 +68,7 @@ Every open blocker in the project, whatever its date. Leads and workspace admins
   - overruns
   - blockers raised
 - Columns can be sorted, so a lead can find, for example, the lowest on-time %.
-- Clicking a member's name opens the Day tab filtered to that member, at their most recent date with a day plan in the range.
+- Clicking a member's name opens the Day tab filtered to that member, at their most recent date with a day plan in the range. A tag filter carries over.
 - A member sees only their own row. Leads, workspace admins and the Super Admin see every row.
 
 Metric definitions: [functionality.md](functionality.md#30-day-member-summary).

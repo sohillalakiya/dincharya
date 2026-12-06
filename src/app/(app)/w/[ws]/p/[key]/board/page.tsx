@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { BoardHeader } from "@/components/board/board-header";
 import { BoardDateline } from "@/components/board/board-dateline";
-import { DayFilters } from "@/components/board/day-filters";
+import { BoardFilters } from "@/components/board/board-filters";
 import { MemberRow } from "@/components/board/member-row";
 import { attentionFirst } from "@/components/board/member-states";
 import { OpenBlockersPanel } from "@/components/board/open-blockers-panel";
@@ -70,7 +70,7 @@ export default async function BoardPage({
         listProjectTags(db, actor, project.id),
       ]);
     } else {
-      const [wsRow, rows] = await Promise.all([
+      const [wsRow, rows, memberList, tagList] = await Promise.all([
         db
           .select({
             timezone: workspaces.timezone,
@@ -81,19 +81,25 @@ export default async function BoardPage({
           .from(workspaces)
           .where(eq(workspaces.id, project.workspaceId))
           .then(([row]) => row),
-        getBoardSummary(db, actor, { wsSlug: ws, key, now }),
+        getBoardSummary(db, actor, { wsSlug: ws, key, now, memberId, tagIds }),
+        listActiveProjectMembers(db, actor, project.id),
+        listProjectTags(db, actor, project.id),
       ]);
       wsClock = wsRow;
       summaryRows = rows;
+      members = memberList;
+      tags = tagList;
     }
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;
   }
 
-  // Leads of this project and WS admins see Record/Remove leave on each member row (leave-and-holidays screens.md).
+  // Leads of this project, WS admins and the Super Admin see Record/Remove leave on each member row
+  // (leave-and-holidays screens.md), and every member's row on the Summary tab.
   const canManageLeave =
     actor.isSuperAdmin || actor.workspaceRoles[project.workspaceId] === "admin" || actor.projectRoles[project.id] === "lead";
+  const selectedTags = tags.filter((t) => tagIds.includes(t.id));
 
   // Open blockers appear both under their raiser and in the project panel; work out Resolve once for all.
   const resolvableIds = board
@@ -111,12 +117,26 @@ export default async function BoardPage({
       <BoardHeader project={project} description={description} />
 
       {tab === "summary" ? (
-        wsClock && <BoardSummary rows={summaryRows} ws={wsClock} now={now} wsSlug={ws} projectKey={key} />
+        wsClock && (
+          <>
+            <BoardFilters members={members} tags={tags} showMember={canManageLeave} />
+            <BoardSummary
+              rows={summaryRows}
+              ws={wsClock}
+              now={now}
+              wsSlug={ws}
+              projectKey={key}
+              tagIds={selectedTags.map((t) => t.id)}
+              tagNames={selectedTags.map((t) => t.name)}
+              filtered={!!memberId || selectedTags.length > 0}
+            />
+          </>
+        )
       ) : !board ? (
         <p className="text-sm text-muted-foreground">Nothing to show.</p>
       ) : (
         <>
-          <DayFilters date={board.date} members={members} tags={tags} />
+          <BoardFilters date={board.date} members={members} tags={tags} />
           <BoardDateline date={board.date} calendar={board.calendar} counts={board.counts} />
 
           {/* The day sheet: the roster to read at a glance, then each member's full sheet, then the

@@ -77,9 +77,22 @@ function useSidewaysOverflow() {
  * sortable client-side (the array is already small and fully fetched — no refetch on sort, same
  * "use client" + local state spirit as `work-items-list.tsx`'s table). A member's name links to the
  * Day tab at their most recent date with a day plan in range (`lastPlanDate`); when they have none,
- * the name renders as plain text since there's no date to link to.
+ * the name renders as plain text since there's no date to link to. The link keeps the Summary tab's
+ * tag filter (`tagIds`), so the Day tab opens on the same tagged work.
  */
-export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[]; wsSlug: string; projectKey: string }) {
+export function SummaryTable({
+  rows,
+  wsSlug,
+  projectKey,
+  tagIds = [],
+  emptyText = "No members to show.",
+}: {
+  rows: SummaryRow[];
+  wsSlug: string;
+  projectKey: string;
+  tagIds?: string[];
+  emptyText?: string;
+}) {
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [direction, setDirection] = useState<"asc" | "desc">("asc");
   const { ref: scrollRef, overflows, moreRight } = useSidewaysOverflow();
@@ -105,7 +118,7 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
     return (
       <Empty className="rounded-none border-y p-8">
         <EmptyHeader>
-          <EmptyTitle className="font-normal text-muted-foreground">No members to show.</EmptyTitle>
+          <EmptyTitle className="font-normal text-muted-foreground">{emptyText}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
@@ -183,7 +196,7 @@ export function SummaryTable({ rows, wsSlug, projectKey }: { rows: SummaryRow[];
               <TableRow key={row.userId} className="group hover:bg-muted">
                 <TableCell className={cn("sticky left-0 bg-background py-2.5 pr-1.5 pl-0 font-medium group-hover:bg-muted", sortKey === "name" && "font-bold")}>
                   {row.lastPlanDate ? (
-                    <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId)} className="hover:underline">
+                    <Link href={boardLink(wsSlug, projectKey, row.lastPlanDate, row.userId, tagIds)} className="hover:underline">
                       {row.name}
                     </Link>
                   ) : (

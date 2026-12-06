@@ -11,7 +11,7 @@ const WEEK_HEADS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 /**
  * The dateline's week strip: Monday to Sunday of the board's date, printed like the leaf's (off-days
  * and holidays in red, the board's date ringed). Each day links to the board for that date, keeping
- * the other params (member, tags) the way `DayFilters` and `BoardTabs` carry them, so a lead can step
+ * the other params (member, tags) the way `BoardFilters` and `BoardTabs` carry them, so a lead can step
  * through the week. Holiday names print under the strip.
  */
 export function BoardWeek({ date, week }: { date: string; week: WeekDay[] }) {

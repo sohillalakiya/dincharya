@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { createAndPlanWorkItemAction } from "@/server/actions/day-plans";
 
@@ -23,13 +25,13 @@ const TYPE_OPTIONS = ["task", "bug", "feature", "improvement", "research", "supp
 
 /**
  * "+ New work item" (screens.md): a dialog that creates a work item and adds it to today's plan in
- * one step. Fields are type/title/description/estimate only — no assignee (meaningless under
- * `source: "today"`, which `createAndPlanWorkItem` always forces to the actor) and no tags/priority
- * input (priority defaults `"medium"`), matching screens.md's "same required fields (type, title,
- * description, estimate)". `useAction` refreshes the page on success, so the new entry shows up in
- * the picker's list.
+ * one step. Fields are type, title, description, estimate and optional tags. No assignee (meaningless
+ * under `source: "today"`, which `createAndPlanWorkItem` always forces to the actor) and no priority
+ * (it defaults to medium). Tags are saved with the item in one request, so an item is never left
+ * without the tags it was created with. `useAction` refreshes the page on success, so the new entry
+ * shows up in the picker's list.
  */
-export function NewItemDialog({ projectId }: { projectId: string }) {
+export function NewItemDialog({ projectId, workspaceId }: { projectId: string; workspaceId: string }) {
   const id = useId();
   const { run, submitting, error, clearError } = useAction();
   const [open, setOpen] = useState(false);
@@ -37,6 +39,7 @@ export function NewItemDialog({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [estimateDays, setEstimateDays] = useState("1");
+  const [tagNames, setTagNames] = useState<string[]>([]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,6 +52,7 @@ export function NewItemDialog({ projectId }: { projectId: string }) {
           description,
           estimateDays: Number(estimateDays),
           priority: "medium", // no priority input: kept minimal per screens.md's field list; the schema defaults it anyway.
+          tags: tagNames,
         }),
       { success: "Work item created and added to today's plan" },
     );
@@ -57,6 +61,7 @@ export function NewItemDialog({ projectId }: { projectId: string }) {
     setTitle("");
     setDescription("");
     setEstimateDays("1");
+    setTagNames([]);
     setOpen(false);
   }
 
@@ -119,6 +124,16 @@ export function NewItemDialog({ projectId }: { projectId: string }) {
               className="w-32"
               value={estimateDays}
               onChange={(e) => setEstimateDays(e.target.value)}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-tags`}>Tags</Label>
+            <TagInput
+              id={`${id}-tags`}
+              workspaceId={workspaceId}
+              value={tagNames.map((name) => ({ id: name, name, color: TAG_COLORS[0] }))}
+              onChange={setTagNames}
+              disabled={submitting}
             />
           </div>
           {error && (

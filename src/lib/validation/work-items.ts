@@ -18,6 +18,8 @@ export const createWorkItemSchema = z.object({
   estimateDays,
   priority: priorityField.default("medium"),
   assigneeId: z.string().nullish(),
+  /** Tag names to attach, saved in the same step as the item (`tag-names.ts` checks and dedupes them). */
+  tags: z.array(z.string()).max(50).optional(),
 });
 
 export type CreateWorkItemInput = z.infer<typeof createWorkItemSchema>;

@@ -59,6 +59,11 @@ The Summary tab shows patterns over time, not just one day.
 
 Days with half-day leave count as expected days.
 
+### Filters
+
+- **Member:** only that member's row. A member who asks for someone else's row gets an empty table, not that row.
+- **Tags:** entries done, partial and not done, work items completed, overruns and blockers raised count only work items with any of the chosen tags. Expected days and the plan and EOD metrics stay the same, because they describe whole days, not items.
+
 ### Visibility (agent's call)
 
 | Role | Sees |
@@ -81,6 +86,8 @@ A user who opens a board or a summary for a project they cannot see gets `NOT_FO
 - [x] A user cannot open another project's board by URL (`NOT_FOUND`).
 - [x] For a member over 30 days, expected days exclude non-working days, holidays, full-day leave and days outside their membership period, and on-time % = on-time plans / expected days.
 - [x] A member sees only their own summary row, a lead and a WS admin see every member, and another project's summary returns `NOT_FOUND`.
+- [x] A tag filter on the Summary tab narrows entries, work items completed and blockers raised to tagged items, and leaves expected days and the plan metrics unchanged.
+- [x] A member filter on the Summary tab gives only that member's row; a member cannot see another member's row through it.
 - [x] Work items completed counts items assigned to the member with `completed_at` in the range, and reopening an item clears `completed_at`.
 - [x] A lead opens the board with a past `date` and one `member`, and sees exactly that member's entries for that date, with today's note, status, EOD note and item completion.
 - [x] On a date after EOD-due, a member with a submitted plan and no EOD update shows as "missing EOD", and a member with no plan shows as "no plan", never as both.

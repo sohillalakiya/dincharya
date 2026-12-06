@@ -119,6 +119,7 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
                   {yesterday && <YesterdayEod yesterday={yesterday} projectKey={project.key} />}
                   <ItemPicker
                     projectId={project.id}
+                    workspaceId={workspace.id}
                     projectKey={project.key}
                     date={workspace.date}
                     dayPlan={dayPlan}

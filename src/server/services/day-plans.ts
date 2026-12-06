@@ -12,7 +12,7 @@ import {
 } from "@/lib/validation/day-plans";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
-import { dayPlans, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { dayPlans, planEntries, projects, workItemTags, workItems, workspaces } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isPastDue, localDate, type WsClock } from "@/server/time";
@@ -219,6 +219,8 @@ export async function createAndPlanWorkItem(db: Db, actor: Actor, input: unknown
     const entry = await addEntry(db, actor, { projectId, workItemId: item.id, now });
     return { item, entry };
   } catch (error) {
+    // Its tags first: `work_item_tags` refers to the item and has no cascade.
+    await db.delete(workItemTags).where(eq(workItemTags.workItemId, item.id));
     await db.delete(workItems).where(eq(workItems.id, item.id));
     throw error;
   }

@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
-import { notifications, workItems } from "@/server/db/schema";
+import { notifications, tags, workItems, workItemTags } from "@/server/db/schema";
+import { createAndPlanWorkItem } from "@/server/services/day-plans";
 import { createWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
@@ -115,5 +116,83 @@ describe("createWorkItem", () => {
         source: "list",
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  test("tags given on create are saved with the item, reusing an existing tag whatever its letter case", async () => {
+    const { ws, project, actor } = await setup();
+    const [existing] = await db.insert(tags).values({ orgId: ws.orgId, workspaceId: ws.id, name: "frontend", color: "#2563eb" }).returning();
+
+    const item = await createWorkItem(db, actor, {
+      projectId: project.id,
+      type: "task",
+      title: "Tagged item",
+      description: "Test description",
+      estimateDays: 1,
+      tags: ["Frontend", " client-x ", "CLIENT-X"],
+      source: "list",
+    });
+
+    const attached = await db
+      .select({ id: tags.id, name: tags.name })
+      .from(workItemTags)
+      .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+      .where(eq(workItemTags.workItemId, item.id));
+    expect(attached.map((t) => t.name).sort()).toEqual(["client-x", "frontend"]);
+    expect(attached.find((t) => t.name === "frontend")?.id).toBe(existing.id);
+  });
+
+  test("a bad tag name on create fails with VALIDATION and creates no item", async () => {
+    const { project, actor } = await setup();
+
+    await expect(
+      createWorkItem(db, actor, {
+        projectId: project.id,
+        type: "task",
+        title: "Bad tags",
+        description: "Test description",
+        estimateDays: 1,
+        tags: ["ok", "not/valid"],
+        source: "list",
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION" });
+    expect(await db.select().from(workItems).where(eq(workItems.projectId, project.id))).toHaveLength(0);
+  });
+
+  test("an 11th tag on create fails with VALIDATION", async () => {
+    const { project, actor } = await setup();
+
+    await expect(
+      createWorkItem(db, actor, {
+        projectId: project.id,
+        type: "task",
+        title: "Too many tags",
+        description: "Test description",
+        estimateDays: 1,
+        tags: Array.from({ length: 11 }, (_, i) => `tag-${i}`),
+        source: "list",
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION" });
+  });
+
+  test("Today's New work item saves its tags, and the item it adds to the plan carries them", async () => {
+    const { project, actor } = await setup();
+
+    const { item, entry } = await createAndPlanWorkItem(db, actor, {
+      projectId: project.id,
+      type: "bug",
+      title: "From Today",
+      description: "Test description",
+      estimateDays: 1,
+      tags: ["api"],
+      now: new Date(),
+    });
+
+    expect(entry.workItemId).toBe(item.id);
+    const attached = await db
+      .select({ name: tags.name })
+      .from(workItemTags)
+      .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+      .where(eq(workItemTags.workItemId, item.id));
+    expect(attached.map((t) => t.name)).toEqual(["api"]);
   });
 });
