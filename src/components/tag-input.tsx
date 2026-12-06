@@ -60,6 +60,9 @@ export function TagInput({
     if (value.some((t) => t.name.toLowerCase() === normalized.toLowerCase())) return;
     onChange([...value.map((t) => t.name), normalized]);
     setQuery("");
+    // Close the list once a tag is added: in a dialog it would otherwise cover the form's buttons,
+    // and a click meant for Create would land on a suggestion. Typing opens it again.
+    setOpen(false);
   }
 
   function removeName(name: string) {
@@ -105,7 +108,10 @@ export function TagInput({
             readOnly={busy}
             onFocus={() => setOpen(true)}
             onBlur={() => setTimeout(() => setOpen(false), 150)}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 e.preventDefault();

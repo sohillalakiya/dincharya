@@ -7,6 +7,7 @@ import type { createDb } from "@/server/db";
 import { planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
 import { notify } from "@/server/notify";
 import { AppError } from "@/server/result";
+import { distinctTagNames, replaceItemTags } from "./tag-names";
 import type { Actor } from "@/server/session";
 
 type Db = ReturnType<typeof createDb>;
@@ -21,7 +22,9 @@ export const createWorkItemWithSourceSchema = createWorkItemSchema.extend({
 
 /**
  * Creates a work item with the next per-project number and notifies the assignee (R3). Requires
- * `workItem.create` on the item's project. `source: 'today'` forces the assignee to the creator
+ * `workItem.create` on the item's project, and `workItem.tag` when `tags` are given: they are
+ * attached in the same transaction, so the item never exists without the tags it was created with.
+ * `source: 'today'` forces the assignee to the creator
  * (no notification, self-assignment is always suppressed); `source: 'list'` uses the input's
  * `assigneeId` (must be an active project member, R9) or none.
  */
@@ -35,6 +38,8 @@ export async function createWorkItem(
     throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
   }
   const { projectId, type, title, description, priority, estimateDays, source } = parsed.data;
+  // Checked before anything is written, so a bad tag name creates nothing.
+  const tagNames = distinctTagNames(parsed.data.tags ?? []);
 
   return db.transaction(async (tx) => {
     const [project] = await tx
@@ -55,6 +60,9 @@ export async function createWorkItem(
       projectId: project.id,
       workspaceId: project.workspaceId,
     });
+    if (tagNames.length > 0) {
+      assertCan(actor, "workItem.tag", { type: "project", projectId: project.id, workspaceId: project.workspaceId });
+    }
 
     let assigneeId: string | null;
     if (source === "today") {
@@ -100,6 +108,10 @@ export async function createWorkItem(
         originalEstimateDays: estimateDays,
       })
       .returning({ id: workItems.id });
+
+    if (tagNames.length > 0) {
+      await replaceItemTags(tx, { orgId: project.orgId, workspaceId: project.workspaceId, workItemId: row.id }, tagNames);
+    }
 
     if (assigneeId && assigneeId !== actor.userId) {
       await notify(tx, {

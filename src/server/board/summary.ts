@@ -10,7 +10,7 @@ import { effectiveEntryStatus, loadHolidaySet } from "@/lib/day-lock";
 import { isMemberOn } from "@/lib/membership";
 import { eodState, planState, type DayPlanSnapshot, type LeavePart } from "@/server/board/states";
 import type { createDb } from "@/server/db";
-import { blockers, dayPlans, leaves, planEntries, projectMembers, user, workItemNotes, workItems, workspaces } from "@/server/db/schema";
+import { blockers, dayPlans, leaves, planEntries, projectMembers, user, workItemNotes, workItemTags, workItems, workspaces } from "@/server/db/schema";
 import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
@@ -220,6 +220,14 @@ export type GetBoardSummaryInput = {
   wsSlug: string;
   key: string;
   now: Date;
+  /** Only this member's row (same `member` filter as the Day tab). Someone not in the summary gives no rows. */
+  memberId?: string;
+  /**
+   * Only work items with any of these tags count towards the per-item columns: entries done,
+   * partial and not done, work items completed, overruns and blockers raised. The plan and EOD
+   * columns are about whole days, not items, so tags leave them as they are.
+   */
+  tagIds?: string[];
 };
 
 /**
@@ -261,6 +269,18 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
   if (overlapping.length === 0) return [];
   const memberIds = overlapping.map((m) => m.userId);
 
+  // With a tag filter, the project's work items that have any of the tags; `null` means no filter.
+  let taggedItemIds: Set<string> | null = null;
+  if (input.tagIds && input.tagIds.length > 0) {
+    const tagged = await db
+      .selectDistinct({ workItemId: workItemTags.workItemId })
+      .from(workItemTags)
+      .innerJoin(workItems, eq(workItemTags.workItemId, workItems.id))
+      .where(and(eq(workItems.projectId, projectId), inArray(workItemTags.tagId, input.tagIds)));
+    taggedItemIds = new Set(tagged.map((t) => t.workItemId));
+  }
+  const counts = (workItemId: string) => taggedItemIds === null || taggedItemIds.has(workItemId);
+
   const [planRows, leaveRows, entryRows, completedRows, overrunRows, blockerRows] = await Promise.all([
     db
       .select({
@@ -282,7 +302,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
       .where(and(inArray(leaves.userId, memberIds), gte(leaves.date, rangeStart), lte(leaves.date, rangeEnd))),
     // Only from submitted plans — a draft's entries aren't real EOD data yet (same reasoning as day.ts).
     db
-      .select({ userId: dayPlans.userId, date: dayPlans.date, status: planEntries.status })
+      .select({ userId: dayPlans.userId, date: dayPlans.date, status: planEntries.status, workItemId: planEntries.workItemId })
       .from(planEntries)
       .innerJoin(dayPlans, eq(planEntries.dayPlanId, dayPlans.id))
       .where(
@@ -295,11 +315,11 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
         ),
       ),
     db
-      .select({ userId: workItems.assigneeId, completedAt: workItems.completedAt })
+      .select({ userId: workItems.assigneeId, completedAt: workItems.completedAt, workItemId: workItems.id })
       .from(workItems)
       .where(and(eq(workItems.projectId, projectId), inArray(workItems.assigneeId, memberIds), isNull(workItems.deletedAt))),
     db
-      .select({ userId: workItemNotes.authorId, createdAt: workItemNotes.createdAt })
+      .select({ userId: workItemNotes.authorId, createdAt: workItemNotes.createdAt, workItemId: workItemNotes.workItemId })
       .from(workItemNotes)
       .innerJoin(workItems, eq(workItemNotes.workItemId, workItems.id))
       .where(
@@ -311,7 +331,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
         ),
       ),
     db
-      .select({ userId: blockers.raisedBy, raisedOn: blockers.raisedOn })
+      .select({ userId: blockers.raisedBy, raisedOn: blockers.raisedOn, workItemId: blockers.workItemId })
       .from(blockers)
       .innerJoin(workItems, eq(blockers.workItemId, workItems.id))
       .where(
@@ -346,6 +366,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
 
   const entriesByUser = new Map<string, SummaryEntryInput[]>();
   for (const r of entryRows) {
+    if (!counts(r.workItemId)) continue;
     const list = entriesByUser.get(r.userId) ?? [];
     list.push({ status: r.status, date: r.date });
     entriesByUser.set(r.userId, list);
@@ -353,7 +374,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
 
   const completedByUser = new Map<string, Date[]>();
   for (const r of completedRows) {
-    if (!r.userId || !r.completedAt) continue;
+    if (!r.userId || !r.completedAt || !counts(r.workItemId)) continue;
     const list = completedByUser.get(r.userId) ?? [];
     list.push(r.completedAt);
     completedByUser.set(r.userId, list);
@@ -361,6 +382,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
 
   const overrunByUser = new Map<string, Date[]>();
   for (const r of overrunRows) {
+    if (!counts(r.workItemId)) continue;
     const list = overrunByUser.get(r.userId) ?? [];
     list.push(r.createdAt);
     overrunByUser.set(r.userId, list);
@@ -368,6 +390,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
 
   const blockersByUser = new Map<string, string[]>();
   for (const r of blockerRows) {
+    if (!counts(r.workItemId)) continue;
     const list = blockersByUser.get(r.userId) ?? [];
     list.push(r.raisedOn);
     blockersByUser.set(r.userId, list);
@@ -392,5 +415,6 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
   rows.sort((a, b) => a.name.localeCompare(b.name));
 
   const canSeeAll = actor.isSuperAdmin || actor.workspaceRoles[workspaceId] === "admin" || actor.projectRoles[projectId] === "lead";
-  return canSeeAll ? rows : rows.filter((r) => r.userId === actor.userId);
+  const visible = canSeeAll ? rows : rows.filter((r) => r.userId === actor.userId);
+  return input.memberId ? visible.filter((r) => r.userId === input.memberId) : visible;
 }

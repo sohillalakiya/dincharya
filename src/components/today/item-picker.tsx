@@ -152,10 +152,7 @@ function SearchResultRow({
             </span>
             <span className="tabular-nums">{daysText(item.daysWorked, item.estimateDays)}</span>
             {item.tags.map((t) => (
-              <span key={t.id} className="inline-flex items-center gap-1.5 rounded-[0.25rem] border px-1.5 py-px text-foreground">
-                <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: t.color }} />
-                {t.name}
-              </span>
+              <TagChip key={t.id} tag={t} />
             ))}
             {item.overEstimate && <InkTag tone="red">Over estimate</InkTag>}
           </div>
@@ -261,6 +258,26 @@ function SearchBox({
 }
 
 /** One today's-entries row: a done toggle, title, today-note (saved when it loses focus), remove, up/down reordering and "Raise blocker". */
+/** One tag as a small outlined chip with its colour dot: the same look in search results and in today's entries. */
+function TagChip({ tag }: { tag: { name: string; color: string } }) {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-[0.25rem] border px-1.5 py-px text-foreground">
+      <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: tag.color }} />
+      {tag.name}
+    </span>
+  );
+}
+
+function ItemTags({ tags }: { tags: Array<{ id: string; name: string; color: string }> }) {
+  return (
+    <span className="mt-0.5 flex flex-wrap gap-1.5 text-xs" aria-label="Tags">
+      {tags.map((t) => (
+        <TagChip key={t.id} tag={t} />
+      ))}
+    </span>
+  );
+}
+
 function EntryRow({
   entry,
   projectKey,
@@ -301,6 +318,7 @@ function EntryRow({
 
         <div className="flex min-w-0 flex-col gap-0.5">
           <span className={cn("text-[0.9375rem] font-semibold", done && "text-muted-foreground line-through decoration-1")}>{entry.title}</span>
+          {entry.tags.length > 0 && <ItemTags tags={entry.tags} />}
           <label htmlFor={`${id}-note`} className="mt-1 text-[0.6875rem] font-semibold text-muted-foreground">
             Today&apos;s note
           </label>
@@ -486,6 +504,7 @@ function EntriesList({
  */
 export function ItemPicker({
   projectId,
+  workspaceId,
   projectKey,
   date,
   dayPlan,
@@ -493,6 +512,7 @@ export function ItemPicker({
   suggestions,
 }: {
   projectId: string;
+  workspaceId: string;
   projectKey: string;
   date: string;
   dayPlan: DayPlanSummary | null;
@@ -590,7 +610,7 @@ export function ItemPicker({
       {!noWork && !closed && (
         <section className="flex flex-col gap-2">
           <SectionHeading title="Pick work item" />
-          <SearchBox projectId={projectId} projectKey={projectKey} date={date} trailing={<NewItemDialog projectId={projectId} />} />
+          <SearchBox projectId={projectId} projectKey={projectKey} date={date} trailing={<NewItemDialog projectId={projectId} workspaceId={workspaceId} />} />
         </section>
       )}
 

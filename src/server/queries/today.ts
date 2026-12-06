@@ -2,9 +2,9 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
-import { blockers, dayPlans, holidays, leaves, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { blockers, dayPlans, holidays, leaves, planEntries, projects, tags, workItems, workItemTags, workspaces } from "@/server/db/schema";
 import { getSuggestions } from "@/server/queries/plannable";
-import { getDaysWorked } from "@/server/queries/work-items";
+import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
 import {
   dueAt,
@@ -68,6 +68,8 @@ export type EntryView = {
   daysWorked: number;
   overEstimate: boolean;
   blocked: boolean;
+  /** The work item's tags, by name. */
+  tags: ProjectTag[];
 };
 
 /** A work item offered as a one-click addition to today's plan (`getSuggestions`, in `plannable.ts`). */
@@ -130,7 +132,7 @@ export type TodayView = TodayWorkspaceView[];
  * per Task 6.3's brief) so the "today" and "yesterday" entry selects build the exact same shape
  * from the day lock onward rather than keeping two copies that could quietly diverge.
  */
-function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blocked: boolean): EntryView {
+function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blocked: boolean, tags: ProjectTag[]): EntryView {
   return {
     id: row.id,
     workItemId: row.workItemId,
@@ -147,7 +149,26 @@ function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blo
     daysWorked,
     overEstimate: isOverEstimate(daysWorked, row.estimateDays),
     blocked,
+    tags,
   };
+}
+
+/** Each work item's tags, by name, for a batch of ids collected for one entries query: one query per batch. */
+async function loadTagsByItem(db: Db, workItemIds: string[]): Promise<Map<string, ProjectTag[]>> {
+  const byItem = new Map<string, ProjectTag[]>();
+  if (workItemIds.length === 0) return byItem;
+  const rows = await db
+    .select({ workItemId: workItemTags.workItemId, id: tags.id, name: tags.name, color: tags.color })
+    .from(workItemTags)
+    .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+    .where(inArray(workItemTags.workItemId, workItemIds))
+    .orderBy(asc(tags.name));
+  for (const { workItemId, ...tag } of rows) {
+    const list = byItem.get(workItemId) ?? [];
+    list.push(tag);
+    byItem.set(workItemId, list);
+  }
+  return byItem;
 }
 
 /**
@@ -212,7 +233,11 @@ async function loadYesterday(
     .orderBy(asc(planEntries.position));
 
   const workItemIds = entryRows.map((r) => r.workItemId);
-  const [daysWorkedMap, blockedSet] = await Promise.all([getDaysWorked(db, workItemIds), loadOpenBlockerSet(db, workItemIds)]);
+  const [daysWorkedMap, blockedSet, tagsByItem] = await Promise.all([
+    getDaysWorked(db, workItemIds),
+    loadOpenBlockerSet(db, workItemIds),
+    loadTagsByItem(db, workItemIds),
+  ]);
   const locked = isLocked(clock, yDate, holidaySet, now);
 
   return {
@@ -225,7 +250,7 @@ async function loadYesterday(
       latePlan: dp.latePlan,
     },
     entries: entryRows.map((row) =>
-      toEntryView(row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId)),
+      toEntryView(row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []),
     ),
     eodPending: !dp.eodSubmittedAt,
   };
@@ -336,16 +361,17 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
             .orderBy(asc(planEntries.position));
 
     const workspaceWorkItemIds = entryRows.map((r) => r.workItemId);
-    const [daysWorkedMap, blockedSet] = await Promise.all([
+    const [daysWorkedMap, blockedSet, tagsByItem] = await Promise.all([
       getDaysWorked(db, workspaceWorkItemIds),
       loadOpenBlockerSet(db, workspaceWorkItemIds),
+      loadTagsByItem(db, workspaceWorkItemIds),
     ]);
 
     const entriesByDayPlan = new Map<string, EntryView[]>();
     for (const row of entryRows) {
       const list = entriesByDayPlan.get(row.dayPlanId) ?? [];
       const daysWorked = daysWorkedMap.get(row.workItemId) ?? 0;
-      list.push(toEntryView(row, daysWorked, locked, blockedSet.has(row.workItemId)));
+      list.push(toEntryView(row, daysWorked, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []));
       entriesByDayPlan.set(row.dayPlanId, list);
     }
 

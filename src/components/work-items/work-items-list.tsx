@@ -37,7 +37,6 @@ import { workItemLink } from "@/lib/links";
 import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { cn } from "@/lib/utils";
-import { setItemTagsAction } from "@/server/actions/tags";
 import { createWorkItemAction } from "@/server/actions/work-items";
 import type { ActiveProjectMember, ProjectTag, WorkItemListRow } from "@/server/queries/work-items";
 
@@ -220,9 +219,8 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
 
 /**
  * "New work item" button opening the create form in a dialog (screens.md: type, title, description,
- * estimate; optional priority, assignee, tags). `createWorkItemSchema` has no `tags` field (Tasks
- * 4.1/4.2 are off-limits), so tags are applied with a second request after a successful create:
- * `setItemTagsAction` with the new item's id and the chosen names (Task 4.8).
+ * estimate; optional priority, assignee, tags). The tags go with the create request and are saved
+ * in the same step as the item.
  */
 export function CreateWorkItemForm({
   projectId,
@@ -257,15 +255,11 @@ export function CreateWorkItemForm({
           priority,
           estimateDays: Number(estimateDays),
           assigneeId: assigneeId || undefined,
+          tags: tagNames,
         }),
       { success: "Work item created" },
     );
     if (!result.ok) return;
-    // The item exists now, so the dialog closes even if tagging fails (its error toast still shows):
-    // submitting again would create a duplicate.
-    if (tagNames.length > 0) {
-      await run(() => setItemTagsAction({ workItemId: result.data.id, names: tagNames }));
-    }
     setType("task");
     setTitle("");
     setDescription("");

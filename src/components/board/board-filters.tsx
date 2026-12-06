@@ -9,19 +9,23 @@ import { cn } from "@/lib/utils";
 import type { ActiveProjectMember, ProjectTag } from "@/server/queries/work-items";
 
 /**
- * Date, member and tag filters for the Day tab (screens.md's header controls), all driven by the
- * URL's search params (same no-client-state pattern as `WorkItemFilters`). `date` is the board's
- * already-resolved date (after the invalid/missing-date fallback), not the raw search param, so the
- * picker always shows a valid value.
+ * The board's filters, driven by the URL's search params (same no-client-state pattern as
+ * `WorkItemFilters`), so both tabs share `member` and `tagIds` and keep them when switching tabs.
+ * The Day tab passes `date`: the board's already-resolved date (after the invalid/missing-date
+ * fallback), not the raw search param, so the picker always shows a valid value. The Summary tab
+ * covers a fixed range and passes no date, and shows the member filter only to someone who sees
+ * more than their own row (`showMember`).
  */
-export function DayFilters({
+export function BoardFilters({
   date,
   members,
   tags,
+  showMember = true,
 }: {
-  date: string;
+  date?: string;
   members: ActiveProjectMember[];
   tags: ProjectTag[];
+  showMember?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -31,11 +35,11 @@ export function DayFilters({
   // The date field keeps what the user types locally and loads the board only once the year is
   // plausible: typing a year digit by digit passes through 0002, 0020, 0202 first, and loading the
   // board for each was slow and confusing. Reset from the prop when the board's date changes.
-  const [dateValue, setDateValue] = useState(date);
+  const [dateValue, setDateValue] = useState(date ?? "");
   const [shownDate, setShownDate] = useState(date);
   if (date !== shownDate) {
     setShownDate(date);
-    setDateValue(date);
+    setDateValue(date ?? "");
   }
 
   function changeDate(value: string) {
@@ -64,10 +68,13 @@ export function DayFilters({
 
   return (
     <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-date`}>Date</Label>
-        <Input id={`${id}-date`} type="date" value={dateValue} onChange={(e) => changeDate(e.target.value)} className="w-40" />
-      </div>
+      {date !== undefined && (
+        <div className="grid gap-1.5">
+          <Label htmlFor={`${id}-date`}>Date</Label>
+          <Input id={`${id}-date`} type="date" value={dateValue} onChange={(e) => changeDate(e.target.value)} className="w-40" />
+        </div>
+      )}
+      {showMember && (
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-member`}>Member</Label>
         <NativeSelect
@@ -84,6 +91,7 @@ export function DayFilters({
           ))}
         </NativeSelect>
       </div>
+      )}
       {tags.length > 0 && (
         // A fieldset's legend can't sit in a grid, so the legend is visually hidden and a matching
         // label-styled heading sits above the chips, aligned with the other fields' labels.

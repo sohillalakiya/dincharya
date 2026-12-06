@@ -1,25 +1,350 @@
+<div align="center">
+
 # Dinacharya
 
-Daily plan, EOD and project board for internal teams. Next.js (App Router) + Drizzle ORM + Postgres + Better Auth.
+**दिनचर्या · "daily routine"**
 
-## Local setup
+Daily plans, end-of-day updates and a project board for teams, built on work items.
 
-1. `docker compose up -d` starts Postgres.
-2. Copy `.env.example` to `.env.local` and fill in the values.
-3. `pnpm install`, then `pnpm db:migrate`.
-4. `pnpm db:seed`, or `pnpm db:seed:demo` for demo data.
-5. `pnpm dev`, then log in as the Super Admin.
+[![CI](https://github.com/sohillalakiya/dincharya/actions/workflows/ci.yml/badge.svg)](https://github.com/sohillalakiya/dincharya/actions/workflows/ci.yml)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![pnpm](https://img.shields.io/badge/pnpm-package%20manager-F69220?logo=pnpm&logoColor=white)
+
+</div>
+
+---
+
+Dinacharya is an internal web portal for daily work tracking. Without it, project leads cannot see each day what each member planned, finished and is stuck on, so missed work goes unnoticed.
+
+Dinacharya turns every activity into a **work item** with a type, a description and an estimate in days. Each morning, members pick the work items they will work on. At the end of the day, they post an update on each one. Blockers reach the lead at once. Leads get a digest when a plan or update is missing, work is not done, or a work item runs over its estimate. On the **project board**, anyone in the project can see who did what on any date.
+
+It works the same for engineering teams (developers, QA) and for non-engineering teams such as operations, support and research. Visibility goes both ways: members see their teammates' plans too, so the tool reports work rather than watching people.
+
+## Contents
+
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Roles and permissions](#roles-and-permissions)
+- [Tech stack](#tech-stack)
+- [Getting started](#getting-started)
+- [Testing](#testing)
+- [Commands](#commands)
+- [Project structure](#project-structure)
+- [Documentation](#documentation)
+- [Deployment](#deployment)
+- [Contributing](#contributing)
+
+## Features
+
+### For every member
+
+- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows yesterday's EOD until plan-due, the morning plan with suggestions, today's entries and the EOD form.
+- **Morning plan:** pick work items assigned to you or unassigned. Items still in progress from the previous working day are suggested.
+- **EOD update:** mark each entry Done, Partial or Not done, add a note, and flag the work item as complete when it is.
+- **Overrun prompt:** when an item passes its estimate, the EOD form asks for a reason and a new estimate.
+- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags.
+- **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
+- **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
+- **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
+- **Light and dark themes**, switched from the user menu.
+
+### For project leads
+
+Leads post plans and EOD updates like any member. They also get:
+
+- **Project board, Day tab:** who planned, who posted an EOD, who is late or on leave, every entry with its status and notes, open blockers and over-estimate items, for any date and any member.
+- **Project board, Summary tab:** a sortable 30-day table per member, with on-time plans, late and missing plans and EODs, entry outcomes, completed items, overruns and blockers raised.
+- **Instant blocker alerts**, and the right to resolve blockers in their project.
+- **Digests** when plans or EOD updates are missing, work is not done, or items run over.
+- **Leave on behalf** of a project member who cannot log in.
+
+### For workspace admins
+
+Workspace settings (`/w/[ws]/settings`) with five tabs:
+
+| Tab | What it does |
+|---|---|
+| Users | Create accounts with a temporary password, add existing users, make admins, reset passwords, deactivate, reactivate, remove |
+| Projects | Create, rename, archive and un-archive projects; add members and set leads |
+| Schedule | Timezone, working days, plan-due and EOD-due times |
+| Tags | Rename, recolour or delete the workspace's tags |
+| Holidays | The workspace holiday list, on which no checks run |
+
+### For the Super Admin
+
+- **Admin console** (`/admin`): create workspaces, and create, reset, demote or remove workspace admins.
+- Sees every workspace in the organisation.
+
+> **No self sign-up and no email.** Admins create every account. New and reset accounts get a temporary password that must be changed at the first login.
+
+## How it works
+
+### A typical day
+
+Each workspace has its own timezone, working days, holidays and two due times: **plan-due** (default 10:30) and **EOD-due** (default 19:00).
+
+1. **Morning, before plan-due.** The member opens Today, picks work items for each project and submits the plan. A plan submitted after plan-due is marked late. "No work on this project today" covers days with nothing to do.
+2. **During the day.** The member adds or removes entries and creates new work items from Today when needed. A blocker can be raised on any item, and the project's leads are alerted at once.
+3. **End of day, before EOD-due.** The member sets each entry to Done, Partial or Not done. Partial and Not done need a note. An over-estimate item needs an overrun reason and a new estimate.
+4. **Next morning.** Yesterday's EOD can still be posted or edited until plan-due. Then the day **locks**: entries left without an update count as Not done ("no EOD").
+
+Every plan entry points to a real work item, so each planned day adds to that item's days worked. An overrun is noticed and explained at EOD, not found weeks later.
+
+### What leads see
+
+- On the Board's **Day** tab, a lead picks a date and optionally one member. The tab shows counts (plans, missing plans, EODs, missing EODs, leave, open blockers, over-estimate items), one row per member with their entries, and panels for over-estimate items and open blockers.
+- On the Board's **Summary** tab, a lead sees the last 30 days per member. Clicking a name opens that member's most recent day on the Day tab. Members see only their own row.
+
+### Tags
+
+Tags are free-form labels on work items, such as `frontend` or `client-x`. They belong to the workspace and are shared by its projects. Anyone in a project can add a tag by typing its name. Tags can be added when an item is created, on the Work items page or from Today. They filter the **Work items** list and both Board tabs: the Day tab narrows each person's entries, and the Summary tab narrows its per-item columns, so a lead can focus on one stream of work.
+
+### Alerts
+
+All alerts are in-app. The header bell checks for new ones every 30 seconds.
+
+- **Instant:** blocker raised (to leads), blocker resolved (to the person who raised it), work item assigned, note added.
+- **Scheduled:** a check runs every 2 hours and sends plan reminders, "no plan" alerts to leads and the EOD digest. There is one digest per project per check, and none when there is nothing to report. Nothing is sent on holidays, non-working days or for members on full-day leave.
+
+## Roles and permissions
+
+Roles belong to a membership, so one person can be a workspace admin in one workspace, a lead in one project and a member in another.
+
+| Action | Super Admin | Workspace admin | Project lead | Member |
+|---|:-:|:-:|:-:|:-:|
+| Create workspaces and workspace admins | ✓ | | | |
+| Create users, manage projects, schedule, tags and holidays | ✓ | own workspace | | |
+| View the project board | ✓ | own workspace | own project | own project, read-only |
+| View the 30-day summary | all rows | all rows | all rows | own row |
+| Post own plan, EOD and leave | ✓ | ✓ | ✓ | ✓ |
+| Create work items, add notes and tags | ✓ | own workspace | own project | own project |
+| Edit, re-estimate or delete work items | ✓ | own workspace | any in own project | own items only |
+| Resolve a blocker | ✓ | own workspace | own project | own blockers |
+| Record leave for someone else | ✓ | workspace members | project members | |
+
+The full matrix is in [docs/architecture/auth-permissions.md](docs/architecture/auth-permissions.md). Every check goes through one `can()` function in `src/server/authz.ts`. A resource outside your scope returns "not found", so its existence does not leak.
+
+## Tech stack
+
+| Area | Choice |
+|---|---|
+| Framework | [Next.js](https://nextjs.org) 16 (App Router), React 19, TypeScript. Server Actions handle every form. |
+| Auth | [Better Auth](https://www.better-auth.com) with email and password, sessions in Postgres, and its admin plugin |
+| Database | PostgreSQL 17 with [Drizzle ORM](https://orm.drizzle.team) and drizzle-kit migrations |
+| UI | Tailwind CSS 4, shadcn/ui on [Base UI](https://base-ui.com), lucide icons, sonner toasts, next-themes |
+| Validation and time | Zod 4, date-fns with `@date-fns/tz` for per-workspace timezones |
+| Testing | Vitest 4 (unit and integration), Playwright (end-to-end) |
+| Tooling | pnpm, ESLint, tsx scripts, Docker Compose for local Postgres |
+| CI and scheduling | GitHub Actions: `ci.yml` for checks, `tick.yml` for the 2-hour scheduled check |
+
+The app has only two custom route handlers: `GET /api/notifications` for the bell and `POST /api/cron/tick` for the scheduler. The code avoids host-specific APIs, so it can run on any Node.js host.
+
+## Getting started
+
+### Prerequisites
+
+- **Node.js** at the version in [`.nvmrc`](.nvmrc)
+- **pnpm** (the version is pinned in `package.json`'s `packageManager` field; `corepack enable` picks it up)
+- **Docker** with Docker Compose, for the local database
+
+### 1. Install dependencies
+
+```sh
+pnpm install
+```
+
+### 2. Start Postgres
+
+```sh
+docker compose up -d
+```
+
+This starts PostgreSQL 17 with two databases: `dinacharya` for the app and `dinacharya_test` for tests. The test database is created by `docker/init.sql` the first time the volume is set up. The port is `5432`, or `DB_PORT` if you set it.
+
+### 3. Configure the environment
+
+```sh
+cp .env.example .env.local
+```
+
+Fill in `.env.local`. The user and password for the local database are in `docker-compose.yml`.
+
+| Variable | Used by | Local value |
+|---|---|---|
+| `DATABASE_URL` | app, migrations, seeds | `postgres://<user>:<password>@localhost:5432/dinacharya` |
+| `TEST_DATABASE_URL` | tests | the same, ending in `/dinacharya_test`. Never a shared or production database. |
+| `BETTER_AUTH_SECRET` | app | at least 32 characters, for example from `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | app | `http://localhost:3000` |
+| `CRON_SECRET` | app, scheduler | at least 32 characters |
+| `ORG_NAME` | `pnpm db:seed`, tests | your organisation's name |
+| `SUPERADMIN_EMAIL` | `pnpm db:seed`, tests | the first Super Admin's email |
+| `SUPERADMIN_PASSWORD` | `pnpm db:seed`, tests | a temporary password of at least 10 characters |
+
+The app checks the first four at start-up and refuses to run if any is missing or too short. The full reference is in [docs/architecture/configuration.md](docs/architecture/configuration.md).
+
+### 4. Create the schema
+
+```sh
+pnpm db:migrate
+```
+
+### 5. Seed data
+
+Pick one:
+
+```sh
+pnpm db:seed        # the organisation and the first Super Admin, from ORG_NAME / SUPERADMIN_*
+pnpm db:seed:demo   # a demo organisation with workspaces, projects, users, work items and 30 days of history
+```
+
+Both are safe to run twice. `db:seed:demo` refuses to run unless `DATABASE_URL` points at `localhost`, so demo data can never reach a real database.
+
+### 6. Run the app
+
+```sh
+pnpm dev
+```
+
+Open <http://localhost:3000> and log in. With `db:seed`, use the Super Admin from your `.env.local`; you will be asked to change the password first.
+
+### Demo accounts
+
+`pnpm db:seed:demo` creates the organisation "Demo Co" with two workspaces, **Web Team** (`web-team`) and **Ops** (`ops`), and these accounts. All share one demo password, defined as `DEMO_PASSWORD` in [`src/server/seed-demo.ts`](src/server/seed-demo.ts).
+
+| Email | Name | Role |
+|---|---|---|
+| `admin@demo.test` | | Super Admin |
+| `wsadmin@demo.test` | Wendy | Workspace admin, Web Team |
+| `lead@demo.test` | Leo | Lead of project `WEB` (Website) |
+| `asha@demo.test` | Asha | Member of `WEB` |
+| `ravi@demo.test` | Ravi | Member of `WEB` and lead of `OPS` (Operations) |
+| `new@demo.test` | Nina | Member of `WEB`; must change the password at first login |
+
+The demo data includes an over-estimate work item, an open blocker, a pending EOD from yesterday, a holiday, leave days and 30 days of board history, so the Board and Summary tabs have something to show. Web Team also has an archived project, `OLD`.
+
+### Running the scheduler locally
+
+Scheduled alerts come from `runDueChecks`. Locally there is no cron, so run it by hand:
+
+```sh
+pnpm tick                                       # run the checks once, now
+pnpm tick --at "2026-12-03T19:05:00+05:30"      # run them as if it were that time
+pnpm tick:loop                                  # run now, then every 2 hours, until stopped
+```
+
+Each prints a JSON summary of what it did. The checks are idempotent, so running them again is safe.
+
+## Testing
+
+Integration and end-to-end tests use the `dinacharya_test` database from Docker Compose, through `TEST_DATABASE_URL` in `.env.local`. They never touch `DATABASE_URL`.
+
+- Integration tests apply migrations to the test database on their own.
+- End-to-end tests reset and seed it but do not migrate it. Run `pnpm test:integration` once first, or run `pnpm db:migrate` with `DATABASE_URL` set to the test database in that shell.
+
+| Command | What it runs |
+|---|---|
+| `pnpm test` | Every Vitest project: unit and integration |
+| `pnpm test:unit` | Unit tests in `tests/unit` (permission matrix, time and working days, digests, estimates, day lock, tags, …). No database. |
+| `pnpm test:integration` | Integration tests in `tests/integration` against real Postgres: server actions, seeds, the scheduler, board and summary queries, cross-project access |
+| `pnpm test:e2e` | Playwright tests in `tests/e2e`. Starts its own dev server on port 3100, resets and seeds the test database, and runs in Chromium. |
+| `pnpm test:smoke` | A read-only Playwright smoke test against a deployed app at `BASE_URL` |
+| `pnpm lint`, `pnpm typecheck` | ESLint, and Next.js type generation plus `tsc --noEmit` |
+
+Before the first end-to-end run, install the browser:
+
+```sh
+pnpm exec playwright install chromium
+```
+
+CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, each against a Postgres 17 service container. More in [docs/architecture/testing.md](docs/architecture/testing.md).
 
 ## Commands
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Starts the app at `http://localhost:3000` |
-| `pnpm build` | Production build |
-| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm test:e2e` | Checks — see `docs/architecture/testing.md` |
-| `pnpm db:generate` | Generates a SQL migration from schema changes |
-| `pnpm db:migrate` | Applies drizzle-kit migrations to `DATABASE_URL` |
+| `pnpm dev` | Starts the dev server at `http://localhost:3000` |
+| `pnpm build`, `pnpm start` | Production build, and serving it |
+| `pnpm db:generate` | Generates a SQL migration in `drizzle/` from schema changes |
+| `pnpm db:migrate` | Applies migrations to `DATABASE_URL` |
 | `pnpm db:seed` | Creates the organisation and the first Super Admin |
-| `pnpm db:seed:demo` | Loads a demo organisation with workspaces, projects, users and plans (local only) |
+| `pnpm db:seed:demo` | Loads the demo organisation (local databases only) |
+| `pnpm tick`, `pnpm tick:loop` | Runs the scheduled checks once, or every 2 hours |
+| `pnpm user:reset-password` | Operator script: sets a temporary password for `USER_EMAIL` to `NEW_PASSWORD`. It has no permission check; see [docs/operations.md](docs/operations.md#reset-a-password). |
 
-See `docs/architecture/configuration.md` for the full environment variable reference and `docs/sprints/` for the build plan.
+## Project structure
+
+```
+.
+├── src/
+│   ├── app/                Next.js App Router
+│   │   ├── (auth)/         login and change-password
+│   │   ├── (app)/          today, leave, admin, and w/[ws]/… (project, board, work items, settings)
+│   │   └── api/            Better Auth, the notification bell and the cron tick
+│   ├── components/         feature UI (today, board, work-items, blockers, bell) and ui/ primitives
+│   ├── lib/                shared helpers: validation, tags, day lock, formatting, useAction
+│   └── server/             server-only code
+│       ├── actions/        Server Actions called by forms
+│       ├── services/       business rules behind the actions
+│       ├── queries/        read models for pages
+│       ├── board/          Day and Summary tab data
+│       ├── scheduler/      runDueChecks and the digests
+│       ├── db/             Drizzle client and schema
+│       ├── authz.ts        the can() permission module
+│       └── time.ts         timezone and working-day helpers
+├── drizzle/                generated SQL migrations
+├── scripts/                seed, demo seed, tick, tick loop, password reset
+├── tests/                  unit/, integration/, e2e/ and shared helpers/
+├── docs/                   architecture, feature specs, sprint plans, operations
+├── docker/                 init.sql that creates the test database
+└── .github/workflows/      ci.yml and tick.yml
+```
+
+## Documentation
+
+| Topic | Where |
+|---|---|
+| Product purpose, users and principles | [PRODUCT.md](PRODUCT.md) |
+| Visual identity: the calendar-leaf look, saffron and indigo ink | [DESIGN.md](DESIGN.md) |
+| Architecture overview, route map | [docs/architecture/overview.md](docs/architecture/overview.md) |
+| Data model | [docs/architecture/data-model.md](docs/architecture/data-model.md) |
+| Auth, roles and the permission matrix | [docs/architecture/auth-permissions.md](docs/architecture/auth-permissions.md) |
+| Scheduler and the 2-hour tick | [docs/architecture/scheduler.md](docs/architecture/scheduler.md) |
+| Error handling | [docs/architecture/error-handling.md](docs/architecture/error-handling.md) |
+| Testing | [docs/architecture/testing.md](docs/architecture/testing.md) |
+| Configuration and deploy | [docs/architecture/configuration.md](docs/architecture/configuration.md) |
+| Decisions and their reasons | [docs/architecture/decisions.md](docs/architecture/decisions.md) |
+| Running the pilot: secrets, migrations, logs, password resets | [docs/operations.md](docs/operations.md) |
+| Build plan, sprint by sprint | [docs/sprints/README.md](docs/sprints/README.md) |
+
+Feature specs live in [docs/features/](docs/features/README.md). Each folder has `screens.md` (what the user sees) and `functionality.md` (rules, edge cases and acceptance criteria):
+
+[users-and-auth](docs/features/users-and-auth/functionality.md) ·
+[workspaces-and-projects](docs/features/workspaces-and-projects/functionality.md) ·
+[work-items](docs/features/work-items/functionality.md) ·
+[daily-plan-and-eod](docs/features/daily-plan-and-eod/functionality.md) ·
+[blockers](docs/features/blockers/functionality.md) ·
+[project-board](docs/features/project-board/functionality.md) ·
+[notifications](docs/features/notifications/functionality.md) ·
+[leave-and-holidays](docs/features/leave-and-holidays/functionality.md)
+
+## Deployment
+
+The pilot runs on **Vercel** with a **managed PostgreSQL 17** database. The function region is pinned in [`vercel.json`](vercel.json) so it sits next to the database; without it, Vercel uses its default region and every query travels much further.
+
+- Pushing to `main` deploys to production.
+- Set `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` and `CRON_SECRET` in Vercel for Production. The seed-only variables stay in the shell that runs `pnpm db:seed`.
+- Run `pnpm db:migrate` against the production database **before** merging code that needs a schema change. Migrations add before they remove, so the running version keeps working in between.
+- Vercel's free cron runs only once a day, so the **tick** GitHub Actions workflow calls `POST /api/cron/tick` every 2 hours with `Authorization: Bearer $CRON_SECRET`. It needs the repository secrets `CRON_SECRET` and `TICK_URL`.
+
+The app has no Vercel-only code. It can also run on any server with `pnpm build && pnpm start` behind HTTPS, with `pnpm tick:loop` as a second process instead of the workflow. Step-by-step instructions are in [docs/architecture/configuration.md](docs/architecture/configuration.md#pilot-deploy) and [docs/operations.md](docs/operations.md).
+
+## Contributing
+
+- **Read the specs first.** Behaviour is defined in `docs/features/*/functionality.md`. Each acceptance criterion there becomes at least one test.
+- **Run the checks** before you push: `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm test:e2e`. CI runs the same.
+- **Schema changes** go through `pnpm db:generate`, and the generated migration is committed with the change.
+- **This is a new Next.js.** Version 16 has breaking changes from older releases. Check the guides in `node_modules/next/dist/docs/` before relying on older patterns (see [AGENTS.md](AGENTS.md)).
+- **UI changes** reuse the shared pieces so every action confirms itself with a toast, shows a loading state and asks before destroying anything: `useAction`, `Button` with `loading`, `ConfirmAction`, `PasswordInput`, `PageContainer` and `PageHeader`. Product and design rules are in [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md).
+- **Knowledge graph.** The repository keeps a code graph in `graphify-out/`. After changing code, refresh it with `graphify update .` (see [CLAUDE.md](CLAUDE.md)).

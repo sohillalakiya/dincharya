@@ -27,7 +27,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 
 - Tags are free-form labels (for example `frontend` or `client-x`) used to group and filter work items.
 - **Scope:** a tag belongs to a workspace and is shared by every project in it. Tags from another workspace are never offered.
-- **Creating:** typing a new name on a work item creates the tag and attaches it. There is no separate create step.
+- **Creating:** typing a new name on a work item creates the tag and attaches it. There is no separate create step. Tags given when an item is created are saved in the same step as the item, from the Work items page and from Today.
 - **No duplicates:** names are compared without letter case. Typing `Frontend` when `frontend` exists reuses the existing tag.
 - **Limits:** a name is 1-30 characters, trimmed, using letters, digits, spaces, `-` and `_`. A work item has at most 10 tags (agent's calls).
 - **Colour:** each tag has one of 8 preset colours. A new tag gets a default colour, which an admin can change (agent's call).
@@ -142,6 +142,7 @@ See [notifications](../notifications/functionality.md).
 - [x] A user cannot open another project's work item by URL (`NOT_FOUND`).
 - [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
 - [x] Adding an 11th tag to one work item fails with `VALIDATION`.
+- [x] Creating a work item with tags saves them with the item; an invalid tag name creates nothing.
 - [x] Filtering the work item list by a tag shows only items that have that tag.
 - [x] A tag created in project A is offered in project B of the same workspace, and is never offered in another workspace.
 - [x] Only a WS admin or the Super Admin can rename or delete a tag (others get `NOT_FOUND`). Deleting a tag removes it from every work item.
