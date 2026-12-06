@@ -5,7 +5,7 @@ Dinacharya (दिनचर्या, "daily routine") is an internal web portal
 - **Daily cycle:** each morning, members pick the work items they will work on. At the end of the day, they post an update on each one.
 - **Leads:** blockers reach the project lead at once. Leads get a digest when plans or updates are missing, work is not done, or a work item runs over its estimate. On the project board, leads and workspace admins can see who did what on any date.
 
-Status: design approved on 2026-12-02 and changed the same day to "work items first". A readiness review on 2026-12-02 fixed contradictions and recorded the owner's hosting and repository decisions. No code exists yet.
+Status: design approved on 2026-12-02 and changed the same day to "work items first". A readiness review on 2026-12-02 fixed contradictions and recorded the owner's hosting and repository decisions. The app is built: sprints 1 to 9 are merged, and sprint 10 deployed the pilot on 2026-12-05 (see [sprints/README.md](sprints/README.md) for what remains). Changes since then are recorded in the feature docs. To run the app, start with the repository's [README](../README.md).
 
 ## Docs map
 
@@ -38,9 +38,9 @@ docs/
 - Architecture: start with [architecture/overview.md](architecture/overview.md).
 - Features: start with [features/README.md](features/README.md). In each feature folder, `screens.md` describes what the user sees, and `functionality.md` describes rules, inputs, edge cases and acceptance criteria.
 
-## Build plan (future work)
+## Build plan
 
-Nothing has been built. The build runs in 10 sprints, each with its own tasks, tests and manual test script. See [sprints/README.md](sprints/README.md).
+The app was built in 10 sprints, each with its own tasks, tests and manual test script. See [sprints/README.md](sprints/README.md) for each sprint's status.
 
 | Sprint | Scope |
 |---|---|

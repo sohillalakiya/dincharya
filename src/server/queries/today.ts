@@ -392,7 +392,8 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
               noWork: dp.noWork,
               planSubmittedAt: dp.planSubmittedAt,
               eodSubmittedAt: dp.eodSubmittedAt,
-              latePlan: dp.latePlan,
+              // Nothing is due on a non-working day, so a late mark saved then is not shown.
+              latePlan: dp.latePlan && isWorkingDay(clock, date, holidaySet),
             }
           : null,
         entries: dp ? (entriesByDayPlan.get(dp.id) ?? []) : [],

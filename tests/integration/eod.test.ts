@@ -240,6 +240,27 @@ describe("submitEod", () => {
     });
   });
 
+  test("an EOD submitted after EOD-due on a Saturday (not a working day) is not late", async () => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-05",
+      planSubmittedAt: new Date("2026-12-05T08:00:00Z"),
+    });
+    const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+
+    const submitted = await submitEod(db, actor, {
+      dayPlanId: plan.id,
+      rows: [{ entryId: entry.id, status: "done" }],
+      now: new Date("2026-12-05T14:00:00Z"), // Saturday 19:30 IST, after the 19:00 eod-due
+    });
+    expect(submitted.lateEod).toBe(false);
+    expect(submitted.eodSubmittedAt).toEqual(new Date("2026-12-05T14:00:00Z"));
+  });
+
   test("late EOD on first submit; an edit before the next plan-due keeps the first values and writes no second overrun note; an edit after it is locked", async () => {
     const { org, project, member, actor } = await setup();
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });

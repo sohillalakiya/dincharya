@@ -46,7 +46,9 @@ export type PlanStateInput = {
  *    submitted-plan case even though it also has a `planSubmittedAt`.
  * 2. An actual submission (`planSubmittedAt` set) always wins — `late` or `submitted` — over
  *    leave, working-day and due-time, since real data outranks a derived default (e.g. someone
- *    who plans despite being marked on full-day leave still shows as having planned).
+ *    who plans despite being marked on full-day leave still shows as having planned). On a
+ *    non-working day it is never `late`: nothing is due, so a `latePlan` saved anyway (before
+ *    submitting checked the working day, or before the day became a holiday) is ignored.
  * 3. `not_working_day` — holidays and non-working days (via `isWorkingDay`) have no plan-due
  *    concept at all, so this beats leave and due time.
  * 4. `on_leave_full` — full-day leave wins over "no plan", before or after plan-due.
@@ -59,7 +61,7 @@ export function planState(input: PlanStateInput): PlanState {
   const { plan, leavePart, isWorkingDay, pastPlanDue } = input;
 
   if (plan?.noWork) return "no_work";
-  if (plan?.planSubmittedAt) return plan.latePlan ? "late" : "submitted";
+  if (plan?.planSubmittedAt) return plan.latePlan && isWorkingDay ? "late" : "submitted";
   if (!isWorkingDay) return "not_working_day";
   if (leavePart === "full") return "on_leave_full";
   if (!pastPlanDue) return leavePart === "am" || leavePart === "pm" ? "on_leave_half" : "not_yet_due";
@@ -70,6 +72,7 @@ export type EodState = "submitted" | "late" | "missing_eod" | "not_yet_due" | nu
 
 export type EodStateInput = {
   plan: Pick<DayPlanSnapshot, "noWork" | "planSubmittedAt" | "eodSubmittedAt" | "lateEod"> | null | undefined;
+  isWorkingDay: boolean;
   pastEodDue: boolean;
 };
 
@@ -79,12 +82,14 @@ export type EodStateInput = {
  * EOD update — see `src/server/db/schema/daily.ts`'s `noWork` column).
  *
  * Otherwise: `late`/`submitted` once an EOD update is in, else `not_yet_due` before EOD-due or
- * `missing_eod` after it.
+ * `missing_eod` after it. On a non-working day no EOD is due: an update that is in shows as
+ * `submitted` (never `late`), and one that isn't shows nothing rather than `missing_eod`.
  */
 export function eodState(input: EodStateInput): EodState {
-  const { plan, pastEodDue } = input;
+  const { plan, isWorkingDay, pastEodDue } = input;
 
   if (!plan?.planSubmittedAt || plan.noWork) return null;
-  if (plan.eodSubmittedAt) return plan.lateEod ? "late" : "submitted";
+  if (plan.eodSubmittedAt) return plan.lateEod && isWorkingDay ? "late" : "submitted";
+  if (!isWorkingDay) return null;
   return pastEodDue ? "missing_eod" : "not_yet_due";
 }

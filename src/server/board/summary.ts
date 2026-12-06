@@ -167,7 +167,7 @@ export function computeMemberSummary(input: SummaryInput): SummaryRow {
     else if (pState === "late") latePlans++;
     else if (pState === "no_plan") missingPlans++;
 
-    const eState = eodState({ plan, pastEodDue: d.pastEodDue });
+    const eState = eodState({ plan, isWorkingDay: d.isWorkingDay, pastEodDue: d.pastEodDue });
     if (eState === "late") lateEods++;
     else if (eState === "missing_eod") missingEods++;
   }
