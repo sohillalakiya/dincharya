@@ -17,17 +17,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
+import { PRIORITY_LABELS, PRIORITY_OPTIONS, TYPE_LABELS, TYPE_OPTIONS } from "@/components/work-items/work-item-badges";
 import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { createAndPlanWorkItemAction } from "@/server/actions/day-plans";
 
-const TYPE_OPTIONS = ["task", "bug", "feature", "improvement", "research", "support"] as const;
-
 /**
  * "+ New work item" (screens.md): a dialog that creates a work item and adds it to today's plan in
- * one step. Fields are type, title, description, estimate and optional tags. No assignee (meaningless
- * under `source: "today"`, which `createAndPlanWorkItem` always forces to the actor) and no priority
- * (it defaults to medium). Tags are saved with the item in one request, so an item is never left
+ * one step. Fields are type, priority (medium unless changed), title, description, estimate and
+ * optional tags. No assignee: `createAndPlanWorkItem` always assigns the item to the actor. Tags are saved with the item in one request, so an item is never left
  * without the tags it was created with. `useAction` refreshes the page on success, so the new entry
  * shows up in the picker's list.
  */
@@ -36,6 +34,7 @@ export function NewItemDialog({ projectId, workspaceId }: { projectId: string; w
   const { run, submitting, error, clearError } = useAction();
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]>("task");
+  const [priority, setPriority] = useState<(typeof PRIORITY_OPTIONS)[number]>("medium");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [estimateDays, setEstimateDays] = useState("1");
@@ -51,13 +50,14 @@ export function NewItemDialog({ projectId, workspaceId }: { projectId: string; w
           title,
           description,
           estimateDays: Number(estimateDays),
-          priority: "medium", // no priority input: kept minimal per screens.md's field list; the schema defaults it anyway.
+          priority,
           tags: tagNames,
         }),
       { success: "Work item created and added to today's plan" },
     );
     if (!result.ok) return;
     setType("task");
+    setPriority("medium");
     setTitle("");
     setDescription("");
     setEstimateDays("1");
@@ -82,20 +82,37 @@ export function NewItemDialog({ projectId, workspaceId }: { projectId: string; w
             <DialogTitle>New work item</DialogTitle>
             <DialogDescription>It is assigned to you and added to today&apos;s plan for this project.</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-2">
-            <Label htmlFor={`${id}-type`}>Type</Label>
-            <NativeSelect
-              id={`${id}-type`}
-              className="w-full"
-              value={type}
-              onChange={(e) => setType(e.target.value as (typeof TYPE_OPTIONS)[number])}
-            >
-              {TYPE_OPTIONS.map((t) => (
-                <NativeSelectOption key={t} value={t}>
-                  {t[0].toUpperCase() + t.slice(1)}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-type`}>Type</Label>
+              <NativeSelect
+                id={`${id}-type`}
+                className="w-full"
+                value={type}
+                onChange={(e) => setType(e.target.value as (typeof TYPE_OPTIONS)[number])}
+              >
+                {TYPE_OPTIONS.map((t) => (
+                  <NativeSelectOption key={t} value={t}>
+                    {TYPE_LABELS[t]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor={`${id}-priority`}>Priority</Label>
+              <NativeSelect
+                id={`${id}-priority`}
+                className="w-full"
+                value={priority}
+                onChange={(e) => setPriority(e.target.value as (typeof PRIORITY_OPTIONS)[number])}
+              >
+                {PRIORITY_OPTIONS.map((p) => (
+                  <NativeSelectOption key={p} value={p}>
+                    {PRIORITY_LABELS[p]}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
           </div>
           <div className="grid gap-2">
             <Label htmlFor={`${id}-title`}>Title</Label>
