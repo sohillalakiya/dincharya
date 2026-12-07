@@ -3,6 +3,7 @@
 import { PencilIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { FormError } from "@/components/register/form-error";
+import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -18,24 +19,36 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import { PRIORITY_LABELS, PRIORITY_OPTIONS, TYPE_LABELS, TYPE_OPTIONS } from "@/components/work-items/work-item-badges";
+import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { updateWorkItemAction } from "@/server/actions/work-items";
 import type { WorkItemPriority, WorkItemType } from "@/server/queries/work-items";
 
-export type EditableWorkItem = { id: string; title: string; description: string; type: WorkItemType; priority: WorkItemPriority };
+export type EditableWorkItem = {
+  id: string;
+  title: string;
+  description: string;
+  type: WorkItemType;
+  priority: WorkItemPriority;
+  tags: { id: string; name: string; color: string }[];
+};
 
 /**
- * Edit a work item's title, description, type and priority (`workItem.edit`: the reporter, the
- * project's leads, WS admins and the Super Admin; callers show it only to them). Uncontrolled, it
+ * Edit a work item's title, description, type, priority and tags (`workItem.edit`: the reporter, the
+ * project's leads, WS admins and the Super Admin; callers show it only to them). Tag changes wait for
+ * Save like the other fields, and are saved with them in one step. Uncontrolled, it
  * renders its own "Edit" button (the item page). With `open`/`onOpenChange` it renders no button, so
  * a row menu can open it (the Work items list).
  */
 export function WorkItemEditDialog({
   item,
+  workspaceId,
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: {
   item: EditableWorkItem;
+  /** For the tag suggestions. */
+  workspaceId: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -49,7 +62,8 @@ export function WorkItemEditDialog({
   const [description, setDescription] = useState(item.description);
   const [type, setType] = useState<WorkItemType>(item.type);
   const [priority, setPriority] = useState<WorkItemPriority>(item.priority);
-  const ids = { title: useId(), description: useId(), type: useId(), priority: useId() };
+  const [tagNames, setTagNames] = useState<string[]>(() => item.tags.map((t) => t.name));
+  const ids = { title: useId(), description: useId(), type: useId(), priority: useId(), tags: useId() };
   // Start every edit from the item as it is now, not from an abandoned earlier draft. Done while
   // rendering (not in an effect) when the dialog goes from closed to open, so a menu-opened dialog
   // resets the same way a button-opened one does.
@@ -61,9 +75,15 @@ export function WorkItemEditDialog({
       setDescription(item.description);
       setType(item.type);
       setPriority(item.priority);
+      setTagNames(item.tags.map((t) => t.name));
       clearError();
     }
   }
+
+  // New names have no tag (or colour) until the server creates them: show them in the default colour.
+  const editedTags = tagNames.map(
+    (name) => item.tags.find((t) => t.name.toLowerCase() === name.toLowerCase()) ?? { id: name, name, color: TAG_COLORS[0] },
+  );
 
   function onOpenChange(next: boolean) {
     if (submitting) return;
@@ -83,7 +103,7 @@ export function WorkItemEditDialog({
           className="grid gap-4"
           onSubmit={async (e) => {
             e.preventDefault();
-            const result = await run(() => updateWorkItemAction({ id: item.id, title, description, type, priority }), {
+            const result = await run(() => updateWorkItemAction({ id: item.id, title, description, type, priority, tags: tagNames }), {
               success: "Work item updated",
             });
             if (result.ok) setOpen(false);
@@ -91,7 +111,7 @@ export function WorkItemEditDialog({
         >
           <DialogHeader>
             <DialogTitle>Edit work item</DialogTitle>
-            <DialogDescription>Change the title, description, type or priority.</DialogDescription>
+            <DialogDescription>Change the title, description, type, priority or tags.</DialogDescription>
           </DialogHeader>
           <div className="grid gap-1.5">
             <Label htmlFor={ids.title}>Title</Label>
@@ -134,6 +154,10 @@ export function WorkItemEditDialog({
                 ))}
               </NativeSelect>
             </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={ids.tags}>Tags</Label>
+            <TagInput id={ids.tags} workspaceId={workspaceId} value={editedTags} disabled={submitting} onChange={setTagNames} />
           </div>
           <FormError error={error} />
           <DialogFooter>

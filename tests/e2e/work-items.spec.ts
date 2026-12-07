@@ -110,9 +110,13 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
     await leoPage.getByRole("menuitem", { name: "Edit", exact: true }).click();
     const editDialog = leoPage.getByRole("dialog", { name: "Edit work item" });
     await editDialog.getByLabel("Priority").selectOption("low");
+    // Tags are part of the Edit form too, saved with the rest on Save.
+    await editDialog.getByLabel("Tags").fill("triaged");
+    await editDialog.getByLabel("Tags").press("Enter");
     await editDialog.getByRole("button", { name: "Save" }).click();
     await expect(editDialog).toBeHidden();
     await expect(row().getByText("Low", { exact: true })).toBeVisible();
+    await expect(row().getByText("triaged")).toBeVisible();
 
     await row().getByRole("button", { name: "Actions for WEB-3" }).click();
     await leoPage.getByRole("menuitem", { name: "Edit tags" }).click();

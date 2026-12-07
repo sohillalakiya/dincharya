@@ -32,6 +32,8 @@ export const updateWorkItemSchema = z.object({
   description: descriptionField.optional(),
   type: typeField.optional(),
   priority: priorityField.optional(),
+  /** The item's full tag list, replacing the current one; left out = tags unchanged. */
+  tags: z.array(z.string()).max(50).optional(),
 });
 
 export type UpdateWorkItemInput = z.infer<typeof updateWorkItemSchema>;

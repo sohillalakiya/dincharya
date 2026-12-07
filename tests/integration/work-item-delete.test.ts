@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
-import { dayPlans, planEntries, workItems } from "@/server/db/schema";
+import { dayPlans, planEntries, tags, workItemTags, workItems } from "@/server/db/schema";
 import { localDate } from "@/server/time";
 import { deleteWorkItem, updateWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
@@ -145,4 +145,39 @@ describe("updateWorkItem", () => {
     expect(updated.title).toBe("New title");
     expect(updated.estimateDays).toBe(3);
   });
+
+  test("a lead saves a member's fields and tags together; leaving tags out keeps them", async () => {
+    const { org, project, lead, reporter } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id });
+    const leadActor = await actorFor(db, lead.id);
+
+    await updateWorkItem(db, leadActor, { id: item.id, priority: "low", tags: ["backend", "Urgent", "backend"] });
+    expect((await row(item.id)).priority).toBe("low");
+    expect(await tagNamesOf(item.id)).toEqual(["Urgent", "backend"]);
+
+    await updateWorkItem(db, leadActor, { id: item.id, title: "Renamed" });
+    expect(await tagNamesOf(item.id)).toEqual(["Urgent", "backend"]);
+
+    await updateWorkItem(db, leadActor, { id: item.id, tags: [] });
+    expect(await tagNamesOf(item.id)).toEqual([]);
+  });
+
+  test("a bad tag name saves nothing, not even the other fields", async () => {
+    const { org, project, reporter } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id, title: "Original" });
+
+    await expect(
+      updateWorkItem(db, await actorFor(db, reporter.id), { id: item.id, title: "Changed", tags: ["x".repeat(200)] }),
+    ).rejects.toMatchObject({ code: "VALIDATION" });
+    expect((await row(item.id)).title).toBe("Original");
+  });
 });
+
+async function tagNamesOf(workItemId: string) {
+  const rows = await db
+    .select({ name: tags.name })
+    .from(workItemTags)
+    .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+    .where(eq(workItemTags.workItemId, workItemId));
+  return rows.map((r) => r.name).sort();
+}
