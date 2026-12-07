@@ -6,6 +6,7 @@ import { dayPlans, planEntries, projects, tags, workItems, workItemTags } from "
 import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
 import type { WorkItemSummary } from "@/server/queries/today";
 import { AppError } from "@/server/result";
+import { visibleWorkItem } from "@/server/work-item-visibility";
 import type { Actor } from "@/server/session";
 import { previousWorkingDay, type WsClock } from "@/server/time";
 
@@ -161,6 +162,7 @@ export async function searchPlannableItems(
         isNull(workItems.deletedAt),
         inArray(workItems.status, ["open", "in_progress"]),
         or(isNull(workItems.assigneeId), eq(workItems.assigneeId, actor.userId)),
+        visibleWorkItem(actor),
         or(...matchClauses),
       ),
     )

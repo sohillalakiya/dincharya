@@ -68,5 +68,6 @@
 - The reactivate, demote, remove, un-archive, un-cancel and remove-leave rows were added by the readiness review (agent's calls).
 - Making a plain member a workspace admin (`workspaceMember.promote`) was added on 2026-12-05. Making an admin a member again stays with the Super Admin, so workspace admins cannot demote each other. See [decisions.md](decisions.md).
 - `can()` returns yes for the Super Admin on every action. Rules that bind the Super Admin too, such as planning only own or unassigned items, are checked in the service instead.
+- A work item created from Today and not yet in a submitted plan is private to its creator, the Super Admin included (`visibleWorkItem` in `src/server/work-item-visibility.ts`, applied in the queries and in `loadWorkItemForActor`, so acting on it gives `NOT_FOUND`). See [work-items](../features/work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
 - Board visibility is not a `can()` action. `canSeeWholeBoard` in `src/server/board/states.ts` decides it for both board tabs and for the leave controls on member rows.
 - Pages hide controls the actor cannot use (`src/server/work-item-permissions.ts`, built on `can()`). The server still checks every action.

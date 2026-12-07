@@ -64,6 +64,11 @@ export function OverEstimateBadge() {
   return <InkTag tone="red">Over estimate</InkTag>;
 }
 
+/** On an item created from Today that is in no submitted plan yet: only its creator sees it. */
+export function NotSubmittedBadge() {
+  return <InkTag tone="saffron">Not submitted</InkTag>;
+}
+
 /** A tag as an outline badge with its colour as a dot, so every tag colour stays readable on light and dark. */
 export function TagBadge({ name, color, className, children }: { name: string; color: string; className?: string; children?: React.ReactNode }) {
   return (

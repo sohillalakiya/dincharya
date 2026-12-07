@@ -121,8 +121,8 @@ export function NewItemDialog({
                 {projectKey}-{created.number} created
               </DialogTitle>
               <DialogDescription>
-                Your plan for today is already submitted. Add this item to it and submit, so your lead sees it on the board, or
-                leave it for now and add it later from Pick work item.
+                Your plan for today is already submitted. Add this item to it and submit, so your lead sees it, or leave it
+                for now: only you can see it until it is in a submitted plan.
               </DialogDescription>
             </DialogHeader>
             {add.error && (
@@ -144,7 +144,7 @@ export function NewItemDialog({
             <DialogDescription>
               {planSubmitted
                 ? "It is assigned to you. Your plan is already submitted, so you choose next whether to add it."
-                : "It is assigned to you and added to today's plan for this project."}
+                : "It is assigned to you and added to today's plan. Only you can see it until you submit the plan."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">

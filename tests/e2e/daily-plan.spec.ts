@@ -52,7 +52,7 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
 
   await test.step("Asha picks WEB-7 from search", async () => {
     await projectLi.getByPlaceholder("Search by number, title or tag").fill("WEB-7");
-    await projectLi.getByRole("button", { name: "Search" }).click();
+    // Results appear as you type; there is no Search button.
 
     const resultRow = projectLi.locator("li").filter({ hasText: "Add unit tests for payment flow" });
     await expect(resultRow).toBeVisible();

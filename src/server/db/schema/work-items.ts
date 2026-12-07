@@ -58,6 +58,13 @@ export const workItems = pgTable(
     }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    /**
+     * When the item became visible to the rest of the project. `null` = private to its reporter: an
+     * item created from Today stays private until it is first in a submitted plan (user's call,
+     * 2026-12-07). Items created on the Work items page are shared at once (the column's default).
+     * Never cleared once set. See `src/server/work-item-visibility.ts`.
+     */
+    sharedAt: timestamp("shared_at", { withTimezone: true }).defaultNow(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },

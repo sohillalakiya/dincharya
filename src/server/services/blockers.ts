@@ -8,6 +8,7 @@ import { leadRecipients, notify } from "@/server/notify";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { localDate, type WsClock } from "@/server/time";
+import { shareWorkItems } from "@/server/work-item-visibility";
 import { loadWorkItemForActor } from "./work-items";
 
 type Db = ReturnType<typeof createDb>;
@@ -35,6 +36,8 @@ export async function raiseBlocker(db: Db, actor: Actor, input: unknown) {
   const ws: WsClock = item;
 
   return db.transaction(async (tx) => {
+    // Leads are told about the blocker, so an item still private to its creator is shared with them.
+    await shareWorkItems(tx, [workItemId], now);
     const [blocker] = await tx
       .insert(blockers)
       .values({
