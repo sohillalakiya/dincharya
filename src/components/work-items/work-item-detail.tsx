@@ -158,7 +158,7 @@ function WorkItemActions({
   return (
     <div className="flex flex-col items-start gap-2 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
-        {canEdit && <WorkItemEditDialog item={item} />}
+        {canEdit && <WorkItemEditDialog item={item} workspaceId={item.workspaceId} />}
         {item.status === "open" && (
           <Button
             type="button"

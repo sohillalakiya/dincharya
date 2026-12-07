@@ -10,7 +10,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 - A **New work item** button opens the create form.
 - Deleted items are not shown. Done and cancelled items are hidden by default (the status filter reads "Open and in progress") and shown by picking their status.
 - **Row menu (⋯):** the item page's edits without opening the item (user's call, 2026-12-07):
-  - **Edit** (title, description, type, priority) and **Delete**, for the item's reporter, the project's leads, WS admins and the Super Admin. Delete asks first, as on the detail page.
+  - **Edit** (title, description, type, priority, tags) and **Delete**, for the item's reporter, the project's leads, WS admins and the Super Admin. Delete asks first, as on the detail page.
   - **Edit tags**, for any project member or WS admin. Each add or remove saves at once.
 
   Only the entries the user may use show.
@@ -21,7 +21,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 - Required: type (Task, Bug, Feature, Improvement, Research or Support), title, description, and, when creating, the estimate in working days (0.5 steps).
 - Optional: priority (High, Medium or Low, default Medium), assignee (an active project member, default Unassigned), and tags.
 - The create form starts on Task, Medium and a 1-day estimate.
-- The edit form (title, description, type, priority) does not show the estimate. After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
+- The edit form (title, description, type, priority, tags) does not show the estimate. Tag changes in it wait for **Save** and are saved with the other fields, all or nothing (user's call, 2026-12-07). After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
 - **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. Each added tag has a remove (x). At most 10 tags. The suggestion list closes once a tag is added, so it never covers the form's buttons; typing opens it again.
 - Tags chosen in the create form are saved with the item in the same step. If a tag is invalid, nothing is created.
 - A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority (default Medium), title, description, estimate and tags. No assignee: the item is assigned to its creator. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).

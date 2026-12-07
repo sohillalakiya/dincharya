@@ -608,7 +608,7 @@ function WorkItemRowMenu({ item, itemKey, workspaceId }: { item: WorkItemListRow
           </>
         )}
       </RowMenu>
-      {item.canEdit && <WorkItemEditDialog item={item} open={dialog === "edit"} onOpenChange={onOpenChange("edit")} />}
+      {item.canEdit && <WorkItemEditDialog item={item} workspaceId={workspaceId} open={dialog === "edit"} onOpenChange={onOpenChange("edit")} />}
       {item.canTag && (
         <WorkItemTagsDialog
           item={item}

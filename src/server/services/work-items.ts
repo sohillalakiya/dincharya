@@ -357,14 +357,17 @@ export async function uncancelWorkItem(db: Db, actor: Actor, input: unknown) {
  * Updates a work item's editable fields (title, description, type, priority). Requires
  * `workItem.edit` (same actor set as cancel/un-cancel). `updateWorkItemSchema` has no `estimateDays`
  * field, so it's structurally impossible for this function to touch the estimate — re-estimating is
- * a separate flow (Task 4.7).
+ * a separate flow (Task 4.7). With `tags` it also replaces the item's tags (`workItem.tag` too), in
+ * the same transaction, so the Edit form saves everything with one Save.
  */
 export async function updateWorkItem(db: Db, actor: Actor, input: unknown) {
   const parsed = updateWorkItemSchema.safeParse(input);
   if (!parsed.success) {
     throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
   }
-  const { id, ...rest } = parsed.data;
+  const { id, tags: tagInput, ...rest } = parsed.data;
+  // Checked before anything is written, so a bad tag name changes nothing.
+  const tagNames = tagInput === undefined ? undefined : distinctTagNames(tagInput);
 
   const item = await loadWorkItemForActor(db, actor, id);
   assertCan(actor, "workItem.edit", {
@@ -374,13 +377,22 @@ export async function updateWorkItem(db: Db, actor: Actor, input: unknown) {
     reporterId: item.reporterId,
     assigneeId: item.assigneeId,
   });
+  if (tagNames !== undefined) {
+    assertCan(actor, "workItem.tag", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+  }
 
-  const [row] = await db
-    .update(workItems)
-    .set({ ...rest, updatedAt: new Date() })
-    .where(eq(workItems.id, id))
-    .returning();
-  return row;
+  // Fields and tags are saved together: either both change or neither does.
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(workItems)
+      .set({ ...rest, updatedAt: new Date() })
+      .where(eq(workItems.id, id))
+      .returning();
+    if (tagNames !== undefined) {
+      await replaceItemTags(tx, { orgId: actor.orgId, workspaceId: item.workspaceId, workItemId: id }, tagNames);
+    }
+    return row;
+  });
 }
 
 /**
