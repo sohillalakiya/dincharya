@@ -15,13 +15,14 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Numbering:** each project counts up on its own (`WEB-1`, `WEB-2`). The number comes from `projects.next_item_number`, updated with `UPDATE ... RETURNING` inside the create transaction, so concurrent creates get unique numbers with no gaps.
 - **Statuses:**
   - `open`: not started. The item has no plan entries.
-  - `in_progress`: set automatically the first time the item is planned. A project member can also set it by hand.
+  - `in_progress`: set automatically the first time the item is planned. A project member can also set it by hand (Start).
   - `done`: set by the "work item complete" toggle at EOD, or by a status change. Setting `done` records `completed_at`.
-  - `cancelled`: will not be done.
+  - `cancelled`: will not be done. Any status can be cancelled, `done` included.
 
-  Done and cancelled items cannot be planned.
-- **Reopen and un-cancel:** reopening a `done` item, or un-cancelling a `cancelled` item, sets `in_progress` if the item has any plan entries, otherwise `open`. Reopening clears `completed_at`. An item with plan entries never goes back to `open` (agent's call).
-- **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen starts unassigned (agent's call).
+  Done, cancelled and deleted items cannot be planned.
+- **Reopen and un-cancel:** only a `done` item can be reopened, and only a `cancelled` item un-cancelled (`VALIDATION` otherwise). Either sets `in_progress` if the item has any plan entries, otherwise `open`, and clears `completed_at`. An item with plan entries never goes back to `open` (agent's call).
+- **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen is unassigned unless an assignee is picked (agent's call). The assignee must be an active member of the project.
+- Planning an unassigned item assigns it to the member who plans it. See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md).
 
 ## Tags
 
@@ -29,8 +30,8 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Scope:** a tag belongs to a workspace and is shared by every project in it. Tags from another workspace are never offered.
 - **Creating:** typing a new name on a work item creates the tag and attaches it. There is no separate create step. Tags given when an item is created are saved in the same step as the item, from the Work items page and from Today.
 - **No duplicates:** names are compared without letter case. Typing `Frontend` when `frontend` exists reuses the existing tag.
-- **Limits:** a name is 1-30 characters, trimmed, using letters, digits, spaces, `-` and `_`. A work item has at most 10 tags (agent's calls).
-- **Colour:** each tag has one of 8 preset colours. A new tag gets a default colour, which an admin can change (agent's call).
+- **Limits:** a name is 1-30 characters, trimmed, with runs of spaces collapsed to one, using letters, digits, spaces, `-` and `_`. A work item has at most 10 tags (agent's calls).
+- **Colour:** each tag has one of 8 preset colours (slate, red, orange, amber, green, teal, blue, purple). A new tag gets slate, which an admin can change (agent's call).
 - **Managing:** WS admins and the Super Admin can rename, recolour and delete tags in the settings Tags tab. Renaming to a name that is already used gives `CONFLICT`. Deleting a tag removes it from every work item.
 - **Unused tags** stay until an admin deletes them (agent's call).
 - **Filter:** picking several tags shows items that have any of them (agent's call).
@@ -75,26 +76,29 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 | Action | Who |
 |---|---|
 | Create work item, add comment or progress note | any project member, plus leads, WS admins and Super Admin |
-| Change status (in progress, done, reopen) or assignee, including self-assign | any project member |
+| Change status (in progress, done, reopen) or assignee, including self-assign | any project member, WS admins, Super Admin |
 | Edit title, description, type, priority; cancel or un-cancel | the reporter, project leads, WS admins, Super Admin |
 | Re-estimate | the assignee, the reporter, project leads, WS admins, Super Admin |
-| Delete, planned or not | the reporter, project leads, WS admins, Super Admin |
-| Add or remove tags on an item (creating new tags by name) | any project member |
+| Delete, planned or not | the reporter, project leads, WS admins, Super Admin (being the assignee is not enough) |
+| Add or remove tags on an item (creating new tags by name) | any project member, WS admins, Super Admin |
 | Rename, recolour or delete workspace tags | WS admins, Super Admin |
 
 Full matrix: [auth-permissions.md](../../architecture/auth-permissions.md).
 
 ## Delete and cancel
 
-- Any item can be deleted, including one that has been planned (user's call, 2026-12-07). Deleting sets `deleted_at`: the item leaves the list but stays in the database.
-- In the same step, its entries leave every day plan whose EOD update isn't submitted yet, whoever's plan it is. Entries in plans with a submitted EOD update stay in the database as history, but the board, the summary, Today and the item's daily log no longer show a deleted item.
+- Any item can be deleted, including one that has been planned (user's call, 2026-12-07). Deleting sets `deleted_at`: the item leaves the list but stays in the database. It cannot be undone.
+- In the same step, its entries leave every day plan whose EOD update isn't submitted yet, whoever's plan it is.
+- If that leaves today's submitted plan with no entries, the plan goes back to "not submitted" (submitting needs at least one entry). Past days' plans are left as they are.
+- Entries in plans with a submitted EOD update stay in the database as history, but the board, the summary, Today and the lead digests skip a deleted item, and its page gives `NOT_FOUND`.
+- Delete always asks for confirmation first. It is offered on the item page, in the row menu on the work items list, and in the menu on each Today entry until that day's EOD update is submitted. See [screens.md](screens.md).
 - To keep an item's history visible, cancel it instead of deleting it.
 - A cancelled item can be un-cancelled. See [Reopen and un-cancel](#work-items).
 
 ## Notifications
 
-- `work_item_assigned` goes to the new assignee.
-- `work_item_noted` goes to the reporter and the assignee, not the note author.
+- `work_item_assigned` goes to the new assignee, when an item is created with an assignee or the assignee changes. Assigning an item to yourself sends nothing, so an item created on `/today` sends nothing.
+- `work_item_noted` goes to the reporter and the assignee, not the note author, when a comment or progress note is added or the item is re-estimated.
 
 See [notifications](../notifications/functionality.md).
 
@@ -104,14 +108,15 @@ See [notifications](../notifications/functionality.md).
 |---|---|---|---|---|
 | item.type | enum | yes | task, bug, feature, improvement, research, support | none |
 | item.title | string | yes | 1-200 chars, trimmed | none |
-| item.description | string | yes | 1-10 000 chars | none |
+| item.description | string | yes | 1-10 000 chars, trimmed | none |
 | item.estimate_days | number | yes, at creation only | 0.5-60, step 0.5 | none |
 | item.priority | enum | yes | high, medium, low | medium |
-| item.assignee_id | uuid | no | a member of the project | creator (from `/today`) or null |
+| item.assignee_id | uuid | no | an active member of the project | creator (from `/today`) or null |
 | re_estimate.new_estimate_days | number | yes | 0.5-60, step 0.5, not below days worked | none |
-| re_estimate.reason | string | yes | 1-1 000 chars | none |
-| note.body | string | yes | 1-5 000 chars | none |
-| item.tags | string[] | no | at most 10; each 1-30 chars, letters, digits, spaces, `-`, `_` | empty |
+| re_estimate.reason | string | yes | 1-1 000 chars, trimmed | none |
+| note.kind | enum | yes | comment, progress | comment (in the form) |
+| note.body | string | yes | 1-5 000 chars, trimmed | none |
+| item.tags | string[] | no | at most 10 once case-insensitive duplicates are merged; each 1-30 chars, letters, digits, spaces, `-`, `_` | empty |
 | tag.color | enum | yes | one of 8 preset colours | default colour |
 
 ## Edge cases
@@ -124,21 +129,27 @@ See [notifications](../notifications/functionality.md).
 | Item reassigned after it was planned today | Today's entry stays with the member who planned it |
 | Assignee removed from the project | Item keeps the assignee until someone changes it (agent's call) |
 | Delete an item that has plan entries | Allowed; it leaves open plans, and its history is hidden |
-| Re-estimate below days worked | `VALIDATION` |
+| Delete the only item in today's submitted plan | The plan goes back to "not submitted"; a plan with other items stays submitted |
+| A plain member who is the assignee but not the reporter tries to delete | `NOT_FOUND` |
+| Deleted item added to a plan | `VALIDATION` |
+| Re-estimate below days worked | `VALIDATION` (equal is allowed) |
 | Estimate sent in the edit form after creation | Ignored; only Re-estimate changes it |
 | Done item with plan entries reopened | Becomes `in_progress`, `completed_at` cleared |
+| Reopen an item that isn't done, or un-cancel one that isn't cancelled | `VALIDATION` |
 | Cancelled item with no plan entries un-cancelled | Becomes `open` |
+| Done item cancelled | Allowed |
+| Overrun or re-estimate note deleted | `VALIDATION` |
 | Tag typed in a different case from an existing tag | Existing tag is reused |
 | Tag renamed to a name that already exists | `CONFLICT` |
 | 11th tag added to one item | `VALIDATION` |
 | Tag deleted while a list filter uses it | The filter drops that tag |
-| Tag id from another workspace sent to an item | `NOT_FOUND` |
+| Tag id from another workspace sent to rename, recolour or delete | `NOT_FOUND` |
 
 ## Acceptance criteria
 
 - [x] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
 - [x] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
-- [x] A member can delete their own item but not another member's (even one assigned to them), and a lead, a WS admin and the Super Admin can delete any item, planned or not. Deleting a planned item removes it from open day plans and keeps its entries in EOD-submitted plans. Deleted items leave the list but stay in the database.
+- [x] A member can delete their own item but not another member's (even one assigned to them), and a lead, a WS admin and the Super Admin can delete any item, planned or not. Deleting a planned item removes it from open day plans and keeps its entries in EOD-submitted plans. Deleting the only item in today's submitted plan puts that plan back to not submitted. Deleted items leave the list but stay in the database.
 - [x] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
 - [x] A user cannot open another project's work item by URL (`NOT_FOUND`).
 - [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.

@@ -2,7 +2,7 @@
 
 Ten sprints build Dinacharya from an empty folder to a pilot on Vercel. Each sprint delivers a working slice of the app, the tests that prove it, and a manual test script you can follow by hand.
 
-Status on 2026-12-05: sprints 1 to 9 are built and merged. Sprint 10 is deployed and the tick runs on GitHub; the pilot set-up and the owner's acceptance remain (see [sprint 10](sprint-10-pilot-deploy.md#progress)). The user starts each sprint with an explicit request and accepts it at the end.
+Status on 2026-12-07: sprints 1 to 10 are built and merged. Sprint 10 deployed the pilot on 2026-12-05 and the tick runs on GitHub. At its last progress record (2026-12-05), the pilot set-up, a few tick and Vercel checks and the owner's acceptance remained (see [sprint 10](sprint-10-pilot-deploy.md#progress)). Changes after the deploy (PRs #11 to #18) were made outside the sprint plan and are recorded in the feature docs. The sprint files are a historical record of the plan and are not updated for those changes. The user starts each sprint with an explicit request and accepts it at the end.
 
 ## Sprints
 
@@ -19,7 +19,7 @@ Status on 2026-12-05: sprints 1 to 9 are built and merged. Sprint 10 is deployed
 | 9 | [Scheduler and bell](sprint-09-scheduler-and-bell.md) | `runDueChecks`, tick route, digest, catch-up, notification bell | 8 | 10 |
 | 10 | [Pilot deploy](sprint-10-pilot-deploy.md) | Vercel, Neon, GitHub Actions tick, production checks | 9 | deploy checks |
 
-All 52 acceptance criteria in the feature docs and [scheduler.md](../architecture/scheduler.md) are covered. Some criteria have a part that needs a later sprint (for example "left out of scheduled checks" needs the scheduler). The sprint that finishes such a criterion says so in its coverage table.
+All 52 acceptance criteria that the feature docs and [scheduler.md](../architecture/scheduler.md) held when the sprints were planned are covered. Criteria added after the pilot deploy belong to no sprint and are ticked in the feature docs. Some criteria have a part that needs a later sprint (for example "left out of scheduled checks" needs the scheduler). The sprint that finishes such a criterion says so in its coverage table.
 
 ## How a sprint runs
 
@@ -58,7 +58,7 @@ dinacharya/
 ├── docker-compose.yml        Postgres 17 with dinacharya and dinacharya_test databases
 ├── drizzle/                  generated SQL migrations
 ├── drizzle.config.ts
-├── scripts/                  seed.ts, seed-demo.ts, tick.ts
+├── scripts/                  seed.ts, seed-demo.ts, tick.ts, tick-loop.ts, reset-password.ts
 ├── src/
 │   ├── app/
 │   │   ├── (auth)/           /login, /change-password

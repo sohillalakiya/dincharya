@@ -8,8 +8,8 @@ Screen: [screens.md](screens.md).
 |---|---|
 | Super Admin | every board |
 | Workspace admin | every board in their workspace |
-| Project lead | their projects' boards; can resolve blockers and record leave |
-| Member | their projects' boards, read-only, with only their own things on them |
+| Project lead | their projects' boards; can resolve blockers and record or remove leave |
+| Member | their projects' boards, with only their own things on them; read-only apart from resolving blockers they raised |
 
 ### What each role sees on a board (user's call, 2026-12-07)
 
@@ -25,7 +25,7 @@ A member who asks for someone else's row with `&member=` gets an empty list, not
 The user decided that the board answers "who did what on which date" (2026-12-02). There is no separate view.
 - The Day tab opens any date with `?date=YYYY-MM-DD`, and one member with `&member=<userId>` — including a future date, which shows "not yet due" states rather than an error.
 - For each member and date it shows every entry: work item, today's note, today's status, EOD note, whether the item was marked complete, and the member's open blockers.
-- Leads see this for their projects. Workspace admins see it for every project in their workspace. The Super Admin sees every project.
+- Leads see this for their projects. Workspace admins see it for every project in their workspace. The Super Admin sees every project. A member sees only their own row.
 - Links with these parameters can be shared and bookmarked. The bell's digest links use them.
 - To see one person across several projects, open each project's board. A cross-project timeline is not in the MVP. See [decisions.md](../../architecture/decisions.md#considered-not-taken-2026-12-02-review).
 
@@ -38,7 +38,9 @@ The user decided that the board answers "who did what on which date" (2026-12-02
 - **Locked days:** an entry still `planned` on a locked day shows as Not done, with "no EOD". See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md#yesterdays-eod-and-day-lock-agents-call).
 - **A member's open blockers** are open blockers on work items assigned to that member.
 - Over-estimate items are work items whose days worked are greater than the current estimate rounded up. See [work-items](../work-items/functionality.md#estimate-and-days-worked).
-- The open blockers panel shows every open blocker in the project, whatever its date.
+- The open blockers panel shows every open blocker in the project that the viewer may see (see the table above), whatever its date.
+- **Counts** cover the members, blockers and over-estimate items the viewer sees for that date. The member filter does not change them. "Plans submitted" includes "no work today"; "on leave" includes half-day leave.
+- **Deleted work items** are hidden: their entries, open blockers and over-estimate standing do not show. See [work-items](../work-items/functionality.md#delete-and-cancel).
 
 ## 30-day member summary
 
@@ -47,6 +49,7 @@ The Summary tab shows patterns over time, not just one day.
 ### Range
 
 - The last 30 calendar days, ending today in the workspace's timezone (agent's call, fixed).
+- One row per person who was a member of the project on any day in the range. Someone removed partway still has a row, covering only the days they were a member.
 - Today enters every metric in this table — not just expected days and the plan/EOD metrics, but entries, work items completed, overruns and blockers raised too — only after its EOD-due time (agent's call). Before then, the whole summary covers the 29 earlier days only.
 
 ### Metrics per member (this project only)
@@ -59,7 +62,7 @@ The Summary tab shows patterns over time, not just one day.
 | Missing plans | Expected days with no submitted plan |
 | Late EODs | Expected days with `late_eod = true` |
 | Missing EODs | Expected days with a submitted plan (not "no work") but no submitted EOD update |
-| Entries done / partial / not done | Count of the member's `plan_entries` by EOD status in the range; entries left `planned` on a locked day count as not done |
+| Entries done / partial / not done | Count of the member's `plan_entries` in submitted plans, by EOD status, in the range; entries left `planned` on a locked day count as not done, and entries still `planned` on a day not yet locked are not counted |
 | Work items completed | Items assigned to the member whose `completed_at` falls in the range |
 | Overruns | `overrun` notes written by the member in the range |
 | Blockers raised | Blockers raised by the member with `raised_on` in the range |
@@ -84,6 +87,8 @@ Days with half-day leave count as expected days.
 
 Calculated from existing tables when the tab is opened: `day_plans`, `plan_entries`, `work_items.completed_at`, `work_item_notes`, `blockers`, `leaves`, `holidays`, the membership dates and the workspace's working days. No summary table is stored.
 
+A deleted work item's entries, completion, overruns and blockers are not counted. The day plans that held it still count towards the plan and EOD metrics.
+
 ## Access rule
 
 A user who opens a board or a summary for a project they cannot see gets `NOT_FOUND`, never `FORBIDDEN`. A `member` parameter for someone who is not shown on that date gives an empty member list, not an error.
@@ -99,3 +104,7 @@ A user who opens a board or a summary for a project they cannot see gets `NOT_FO
 - [x] A lead opens the board with a past `date` and one `member`, and sees exactly that member's entries for that date, with today's note, status, EOD note and item completion.
 - [x] On a date after EOD-due, a member with a submitted plan and no EOD update shows as "missing EOD", and a member with no plan shows as "no plan", never as both.
 - [x] A member removed from the project does not appear on dates after the removal, unless they have a day plan for that date.
+- [x] On the Day tab a member sees only their own row, the over-estimate items assigned to them and the open blockers on their items or raised by them; a lead sees everything.
+- [x] The Day tab's counts cover every member the viewer sees that day, not just the member filter.
+- [x] A blocker on a deleted work item is not on the Day tab, and a deleted item's entries and blockers are not counted on the Summary tab, while that day's plan still is.
+- [x] On a non-working day, a plan saved as late shows as submitted, with no missing EOD.

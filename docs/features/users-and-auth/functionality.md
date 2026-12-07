@@ -14,11 +14,14 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 - The Super Admin creates workspace admin accounts. Workspace admins create user accounts in their own workspace.
 - Creating or adding a user picks their role in the workspace: Member (the default) or Admin. A workspace admin may choose Admin in their own workspace. See [Workspace roles](#workspace-roles).
 - A new account gets a temporary password and `must_change_password`.
-- Adding an email that already has an account links that account to the workspace. It never creates a second account. If the person was removed from the workspace before, the membership is restored.
+- Adding an email that already has an account links that account to the workspace. It never creates a second account, and never changes its password. If the person was removed from the workspace before, the membership is restored.
+- Only accounts in the same organisation can be linked.
 
 ## Forced password change
 
 While `must_change_password` is set, every app page redirects to `/change-password`, and every server action except the password change refuses with the same redirect. Changing the password clears the flag, and the browser then loads `/today` afresh.
+
+The same form changes a password voluntarily. It needs the current password, and the new one must differ from it.
 
 ## Workspace roles
 
@@ -40,16 +43,17 @@ While `must_change_password` is set, every app page redirects to `/change-passwo
 
 - An admin sets a new temporary password, which sets `must_change_password` again.
 - The Super Admin can reset anyone.
-- A workspace admin can reset only plain users (not admins) whose every workspace membership is in workspaces that admin administers.
+- A workspace admin can reset only plain users (not admins) whose every workspace membership is in workspaces that admin administers. A user in no workspace can be reset only by the Super Admin.
 - This limit stops an admin of workspace A from resetting the password of someone who is also in workspace B and then logging in as them there (agent's call, for security).
 - A reset revokes the user's open sessions (agent's call).
+- When no Super Admin can log in, an operator resets a password from a shell with `pnpm user:reset-password`. See [operations.md](../../operations.md#reset-a-password).
 
 ## Deactivation and reactivation
 
 - Deactivation uses Better Auth ban. The user cannot log in, and their open sessions stop working.
 - Deactivated users are left out of scheduled checks. Their memberships, past plans and work items stay.
 - Reactivation lifts the ban. The user logs in with their existing password and keeps their memberships. An admin can reset the password as well if needed (agent's call).
-- The same limit as password reset applies to who can deactivate or reactivate whom.
+- The same limit as password reset applies to who can deactivate or reactivate whom. Nobody deactivates themselves.
 
 ## Removal from a workspace
 
@@ -61,8 +65,10 @@ While `must_change_password` is set, every app page redirects to `/change-passwo
 
 ## Password and login rules
 
-- Minimum password length: 10 (agent's call).
-- Login is rate-limited by Better Auth's built-in limiter (verify at bootstrap).
+- Password length: at least 10 (agent's call), at most 128.
+- Login is rate-limited by Better Auth's built-in limiter, turned on in `src/server/auth.ts`: 3 sign-in attempts per 10 seconds per IP address. The count is kept in memory, so each server instance counts on its own.
+- Without a session, every page except `/login` redirects to `/login`, server actions return `UNAUTHENTICATED` ("Your session has ended. Please log in again."), and `GET /api/notifications` returns 401.
+- A deactivated user's session no longer counts: they are treated as logged out.
 
 ## Inputs
 
@@ -70,8 +76,10 @@ While `must_change_password` is set, every app page redirects to `/change-passwo
 |---|---|---|---|---|
 | user.name | string | yes | 1-100 chars, trimmed | none |
 | user.email | string | yes | valid email, stored lower-case, unique | none |
-| user.temp_password | string | yes | at least 10 chars | generated |
-| new_password | string | yes | at least 10 chars, different from the temporary one | none |
+| user.temp_password | string | yes | 10-128 chars | none; the Generate button fills one in |
+| current_password | string | yes | must match the account's password | none |
+| new_password | string | yes | at least 10 chars, different from the current password | none |
+| confirm | string | yes | same as new_password | none |
 
 ## Edge cases
 
@@ -80,16 +88,22 @@ While `must_change_password` is set, every app page redirects to `/change-passwo
 | Deactivated user tries to log in | Generic login error; no session |
 | Deactivated user has an open session | The session stops working |
 | Reactivating a user who is not deactivated | No change |
-| Admin adds an email that already exists | Existing account is linked; no duplicate |
+| Admin adds an email that already exists | Existing account is linked; no duplicate; password unchanged |
+| Create user with an email that belongs to another organisation | `NOT_FOUND` |
+| Add existing user with an email that has no account | `NOT_FOUND`, "No account with this email" |
 | Admin adds an email that was removed from the workspace | The membership is restored as `member` with a new `joined_at` |
 | Admin adds an email whose membership in this workspace is still active | No change; an active admin stays admin, never demoted to member |
 | Admin adds an existing or new user with Role: Admin | They become an admin of this workspace; their other workspaces are untouched |
 | WS admin tries Make member on an admin, or Make admin in another workspace or on the Super Admin | `NOT_FOUND` |
-| Anyone tries to change their own role | `VALIDATION`, "You cannot change your own access" |
+| Anyone tries to change their own role, or deactivate themselves | `VALIDATION`, "You cannot change your own access" |
 | WS admin tries to reset, deactivate, reactivate or remove another WS admin or the Super Admin | `NOT_FOUND` |
 | WS admin tries to reset a user who is also in another workspace | `NOT_FOUND` |
 | WS admin tries to remove themselves from the workspace | `VALIDATION`, "You cannot remove yourself. Ask the Super Admin." |
 | `pnpm db:seed` run a second time | No change; no second organisation or Super Admin |
+| Wrong current password on Change password | `VALIDATION`, "Current password is incorrect" |
+| New password and confirmation differ | `VALIDATION`, "Passwords do not match" |
+| New password same as the current one | `VALIDATION`, "New password must be different from the current password" |
+| Too many login attempts | "Too many attempts. Try again later." |
 
 ## Acceptance criteria
 

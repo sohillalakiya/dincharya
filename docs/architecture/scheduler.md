@@ -9,11 +9,11 @@ One function, `runDueChecks(now)`, runs **every 2 hours**. How it is called depe
 | Host | Trigger |
 |---|---|
 | Vercel Hobby (pilot) | A GitHub Actions scheduled workflow calls `POST /api/cron/tick` every 2 hours (agent's call). Vercel Hobby cron runs at most once a day, so it cannot be used. Fallback: cron-job.org. See [configuration.md](configuration.md#github-actions). |
-| Vercel Pro | Vercel Cron calls `POST /api/cron/tick` on the same 2-hour schedule. |
-| Own server (Docker) | A small loop in a container calls the function on the same schedule. |
+| Vercel Pro | Vercel Cron on the same 2-hour schedule. Vercel Cron sends `GET`, and the route has only `POST`, so this needs a `GET` handler first (not built). |
+| Own server (Docker) | `pnpm tick:loop` in a container calls the function on the same schedule. |
 | Local development | `pnpm tick` runs once (optional `--at` time). `pnpm tick:loop` repeats every 2 hours. |
 
-`POST /api/cron/tick` requires `Authorization: Bearer $CRON_SECRET`, compared in constant time. It returns a JSON summary of what ran.
+`POST /api/cron/tick` requires `Authorization: Bearer $CRON_SECRET`, compared in constant time (`src/server/cron-auth.ts`). It returns a JSON summary of what ran: `{ ranAt, workspaces: [{ slug, checks: [{ projectKey, date, kind, sent }], error? }] }`, where `sent` counts the notifications written (0 when the check already ran or had nothing to report).
 
 ## Schedule (agent's call)
 
@@ -26,9 +26,9 @@ One function, `runDueChecks(now)`, runs **every 2 hours**. How it is called depe
 
 For each workspace, in that workspace's timezone, for **today and the previous working day**:
 
-1. Skip the day if it is not a working day or is a holiday.
+1. Skip today if it is not a working day or is a holiday. The previous working day is always checked.
 2. Find eligible members for each project: a member of the project on that date (see [data-model.md](data-model.md#calculated-values)), not deactivated, and not on full-day leave. Half-day leave counts as working. Leads are eligible too, because leads are participants.
-3. **After plan-due:** for each project, collect the eligible members with no submitted plan. If there are any, send one `plan_missing` notification to each lead, and one `plan_reminder` to each of those members.
+3. **After plan-due:** for each project, collect the eligible members with no submitted plan. If there are any, send one `plan_missing` notification to each lead, and, for today only, one `plan_reminder` to each of those members.
 4. **After EOD-due:** for each project, build the digest. If it has anything to report, send one `eod_digest` to each lead. An empty digest is not sent (agent's call).
 5. A project with no lead sends its alerts to the workspace admins (agent's call).
 6. Archived projects are skipped.
@@ -53,7 +53,7 @@ With 2 hours between runs, a workspace whose EOD-due is after the last run of th
 
 ## Failure isolation
 
-A failure in one workspace is logged and does not stop the checks for the other workspaces.
+A failure in one workspace (for example an unknown timezone) is logged and reported as `error` on that workspace in the JSON summary. It does not stop the checks for the other workspaces, and the tick still answers 200, so the GitHub Actions run stays green. Check the summary in the run's log.
 
 ## Database compute budget
 
@@ -63,10 +63,13 @@ Neon Free stops the database after 5 minutes without queries and gives 100 CU-ho
 
 `src/server/time.ts` holds all timezone logic, so it can be tested on its own:
 - `localDate(ws, now)`: the calendar date in the workspace's timezone.
-- `isPastDue(ws, kind, now)`: whether plan-due or EOD-due has passed in the workspace's local time.
-- `previousWorkingDay(ws, date)`: the last working day before `date`, skipping non-working days and holidays.
+- `dueAt(ws, kind, date)`: the instant plan-due or EOD-due falls on a local date.
+- `isPastDue(ws, kind, now, date?)`: whether plan-due or EOD-due has passed for `date` (default: today) in the workspace's local time.
+- `isWorkingDay(ws, date, holidays)`: a working weekday that is not a holiday.
+- `previousWorkingDay(ws, date, holidays)` and `nextWorkingDay(ws, date, holidays)`: the nearest working day before or after `date`, skipping non-working days and holidays.
+- `isLocked(ws, date, holidays, now)`: whether the day lock has passed (the next working day's plan-due).
 
-The library is chosen at bootstrap (agent's call: date-fns v4 with `@date-fns/tz`, to verify).
+It uses date-fns v4 with `@date-fns/tz` (agent's call).
 
 ## Edge cases
 
@@ -80,6 +83,7 @@ The library is chosen at bootstrap (agent's call: date-fns v4 with `@date-fns/tz
 | Member removed from the project before the check | Not eligible from the removal date on |
 | Workspace timezone changed | Applies from the next run, using the new local date |
 | DST change | Due times follow the local wall clock |
+| Workspace with no working days | Nothing is due; the workspace is skipped |
 
 ## Acceptance criteria
 
