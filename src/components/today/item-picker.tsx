@@ -77,6 +77,8 @@ function TypeCell({ type, priority }: { type: string; priority?: string }) {
 }
 
 const ADDED = "Added to today's plan";
+/** After the plan is submitted, adding an entry submits it too: it shows on the lead's board at once. */
+const ADDED_SUBMITTED = "Added to your plan and submitted";
 
 /**
  * One suggestion row: keep (`addEntryAction`) and drop. Drop is purely a client-side dismissal of
@@ -90,11 +92,13 @@ function SuggestionRow({
   item,
   projectId,
   projectKey,
+  planSubmitted,
   onDropped,
 }: {
   item: WorkItemSummary;
   projectId: string;
   projectKey: string;
+  planSubmitted: boolean;
   onDropped: () => void;
 }) {
   const { run, submitting, error } = useAction();
@@ -113,9 +117,9 @@ function SuggestionRow({
             variant="outline"
             size="sm"
             loading={submitting}
-            onClick={() => run(() => addEntryAction({ projectId, workItemId: item.id }), { success: ADDED })}
+            onClick={() => run(() => addEntryAction({ projectId, workItemId: item.id }), { success: planSubmitted ? ADDED_SUBMITTED : ADDED })}
           >
-            Keep
+            {planSubmitted ? "Add & submit" : "Keep"}
           </Button>
           <Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={onDropped}>
             Drop
@@ -132,11 +136,13 @@ function SearchResultRow({
   item,
   projectId,
   projectKey,
+  planSubmitted,
   onAdded,
 }: {
   item: PlannableItemSummary;
   projectId: string;
   projectKey: string;
+  planSubmitted: boolean;
   onAdded: (id: string) => void;
 }) {
   const { run, submitting, error } = useAction();
@@ -166,11 +172,13 @@ function SearchResultRow({
           size="sm"
           loading={submitting}
           onClick={async () => {
-            const result = await run(() => addEntryAction({ projectId, workItemId: item.id }), { success: ADDED });
+            const result = await run(() => addEntryAction({ projectId, workItemId: item.id }), {
+              success: planSubmitted ? ADDED_SUBMITTED : ADDED,
+            });
             if (result.ok) onAdded(item.id);
           }}
         >
-          Add
+          {planSubmitted ? "Add & submit" : "Add"}
         </Button>
       </div>
       <ErrorAlert error={error} />
@@ -189,11 +197,13 @@ function SearchBox({
   projectId,
   projectKey,
   date,
+  planSubmitted,
   trailing,
 }: {
   projectId: string;
   projectKey: string;
   date: string;
+  planSubmitted: boolean;
   /** Shown at the end of the search row, for "+ New work item". */
   trailing?: React.ReactNode;
 }) {
@@ -245,6 +255,7 @@ function SearchBox({
               item={item}
               projectId={projectId}
               projectKey={projectKey}
+              planSubmitted={planSubmitted}
               onAdded={(id) => setResults((prev) => prev.filter((r) => r.id !== id))}
             />
           ))}
@@ -596,7 +607,9 @@ export function ItemPicker({
           </Button>
         )}
         {!noWork && planSubmitted && !closed && (
-          <p className="text-xs text-muted-foreground">Changes to your entries save as you make them.</p>
+          <p className="text-xs text-muted-foreground">
+            Your plan is submitted. Changes save as you make them, and an item you add now is submitted with it.
+          </p>
         )}
       </div>
       <ErrorAlert error={noWorkAction.error} />
@@ -616,6 +629,7 @@ export function ItemPicker({
                 item={item}
                 projectId={projectId}
                 projectKey={projectKey}
+                planSubmitted={planSubmitted}
                 onDropped={() => setDroppedIds((prev) => new Set(prev).add(item.id))}
               />
             ))}
@@ -626,7 +640,13 @@ export function ItemPicker({
       {!noWork && !closed && (
         <section className="flex flex-col gap-2">
           <SectionHeading title="Pick work item" />
-          <SearchBox projectId={projectId} projectKey={projectKey} date={date} trailing={<NewItemDialog projectId={projectId} workspaceId={workspaceId} />} />
+          <SearchBox
+            projectId={projectId}
+            projectKey={projectKey}
+            date={date}
+            planSubmitted={planSubmitted}
+            trailing={<NewItemDialog projectId={projectId} workspaceId={workspaceId} projectKey={projectKey} planSubmitted={planSubmitted} />}
+          />
         </section>
       )}
 

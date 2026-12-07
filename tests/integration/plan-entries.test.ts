@@ -187,6 +187,41 @@ describe("removeEntry", () => {
     expect(rows).toHaveLength(0);
   });
 
+  test("removing the last entry of today's submitted plan puts it back to not submitted; with entries left it stays submitted", async () => {
+    const { org, project, planner, actor } = await setup();
+    const first = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id, number: 1 });
+    const second = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id, number: 2 });
+    const a = await addEntry(db, actor, { projectId: project.id, workItemId: first.id, now: NOW });
+    const b = await addEntry(db, actor, { projectId: project.id, workItemId: second.id, now: NOW });
+    // Submitted late (after 10:30 IST plan-due).
+    await db.update(dayPlans).set({ planSubmittedAt: NOW, latePlan: true }).where(eq(dayPlans.id, a.dayPlanId));
+    const plan = async () => (await db.select().from(dayPlans).where(eq(dayPlans.id, a.dayPlanId)))[0];
+
+    await removeEntry(db, actor, { entryId: a.id, now: NOW });
+    expect(await plan()).toMatchObject({ planSubmittedAt: NOW, latePlan: true });
+
+    await removeEntry(db, actor, { entryId: b.id, now: NOW });
+    expect(await plan()).toMatchObject({ planSubmittedAt: null, latePlan: false });
+  });
+
+  test("removing the last entry of a past day's submitted plan leaves it submitted", async () => {
+    const { org, project, planner, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });
+    const yesterday = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: planner.id,
+      projectId: project.id,
+      date: "2026-12-01",
+      planSubmittedAt: new Date("2026-12-01T04:00:00Z"),
+    });
+    const [entry] = await db.insert(planEntries).values({ orgId: org.id, dayPlanId: yesterday.id, workItemId: item.id, position: 0 }).returning();
+
+    await removeEntry(db, actor, { entryId: entry.id, now: NOW });
+
+    const [row] = await db.select().from(dayPlans).where(eq(dayPlans.id, yesterday.id));
+    expect(row.planSubmittedAt).toEqual(new Date("2026-12-01T04:00:00Z"));
+  });
+
   test("rejects removing from a closed plan", async () => {
     const { org, project, planner, actor } = await setup();
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });

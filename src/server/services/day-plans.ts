@@ -17,6 +17,7 @@ import { dayPlans, planEntries, projects, workItemTags, workItems, workspaces } 
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { reopenEmptiedPlans } from "./plan-reopen";
 import { createWorkItem } from "./work-items";
 
 type Db = ReturnType<typeof createDb>;
@@ -227,17 +228,24 @@ export async function createAndPlanWorkItem(db: Db, actor: Actor, input: unknown
   }
 }
 
-/** Removes an entry from the plan. Requires `dayPlan.own`; `VALIDATION` "The plan is closed" once `eodSubmittedAt` is set. */
+/**
+ * Removes an entry from the plan. Requires `dayPlan.own`; `VALIDATION` "The plan is closed" once
+ * `eodSubmittedAt` is set. Removing the last entry of today's submitted plan puts the plan back to
+ * "not submitted" (`reopenEmptiedPlans`), since a submitted plan needs at least one entry.
+ */
 export async function removeEntry(db: Db, actor: Actor, input: unknown) {
   const parsed = removeEntrySchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { entryId } = parsed.data; // `now` is accepted for signature parity with `addEntry` but unused: removing an entry has no time-dependent behavior.
+  const { entryId, now } = parsed.data;
 
   const entry = await loadEntryForActor(db, actor, entryId);
   assertCan(actor, "dayPlan.own", { type: "dayPlan", userId: entry.dayPlanUserId });
   if (entry.eodSubmittedAt) throw new AppError("VALIDATION", "The plan is closed");
 
-  await db.delete(planEntries).where(eq(planEntries.id, entryId));
+  await db.transaction(async (tx) => {
+    await tx.delete(planEntries).where(eq(planEntries.id, entryId));
+    await reopenEmptiedPlans(tx, [entry.dayPlanId], now);
+  });
   return { id: entryId };
 }
 
