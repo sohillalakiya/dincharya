@@ -39,6 +39,7 @@ The next morning, the plan form suggests the member's work items that were plann
 ## Edit windows (agent's call)
 
 - The plan can be edited until the EOD update is submitted.
+- A submitted plan needs at least one work item. If today's submitted plan loses its last item (removed from the plan, or the work item is deleted), it goes back to "not submitted" on Today and the board, and the member submits it again. Submitting again is marked late if it is after plan-due (user's report, 2026-12-07). A past day's plan stays submitted.
 - The EOD update can be edited until the next working day's plan-due time. This includes a submitted EOD for yesterday, which stays editable in the "Yesterday" section of `/today` until plan-due.
 - A notification already sent is not changed or re-sent by a later edit.
 

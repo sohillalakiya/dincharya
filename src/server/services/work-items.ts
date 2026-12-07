@@ -7,6 +7,7 @@ import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
 import { notify } from "@/server/notify";
 import { AppError } from "@/server/result";
+import { reopenEmptiedPlans } from "./plan-reopen";
 import { distinctTagNames, replaceItemTags } from "./tag-names";
 import type { Actor } from "@/server/session";
 
@@ -378,7 +379,8 @@ export async function updateWorkItem(db: Db, actor: Actor, input: unknown) {
  * actor set as cancel/un-cancel/edit, per R2): the reporter, project leads, WS admins, Super Admin.
  * An item that has been planned can be deleted too (user's call, 2026-12-07): in the same
  * transaction its entries leave every still-open day plan (EOD not submitted), so nobody is left
- * reporting on a deleted item. Entries in EOD-submitted plans stay in the database as history, but
+ * reporting on a deleted item; today's submitted plan left with no entries goes back to "not
+ * submitted" (`reopenEmptiedPlans`). Entries in EOD-submitted plans stay in the database as history, but
  * the board, the summary and Today skip deleted items, so they are not shown.
  */
 export async function deleteWorkItem(db: Db, actor: Actor, input: unknown) {
@@ -399,7 +401,15 @@ export async function deleteWorkItem(db: Db, actor: Actor, input: unknown) {
 
   return db.transaction(async (tx) => {
     const openPlans = tx.select({ id: dayPlans.id }).from(dayPlans).where(isNull(dayPlans.eodSubmittedAt));
-    await tx.delete(planEntries).where(and(eq(planEntries.workItemId, id), inArray(planEntries.dayPlanId, openPlans)));
+    const removed = await tx
+      .delete(planEntries)
+      .where(and(eq(planEntries.workItemId, id), inArray(planEntries.dayPlanId, openPlans)))
+      .returning({ dayPlanId: planEntries.dayPlanId });
+    await reopenEmptiedPlans(
+      tx,
+      removed.map((r) => r.dayPlanId),
+      new Date(),
+    );
 
     const [row] = await tx
       .update(workItems)

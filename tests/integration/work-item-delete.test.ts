@@ -1,7 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
-import { planEntries, workItems } from "@/server/db/schema";
+import { dayPlans, planEntries, workItems } from "@/server/db/schema";
+import { localDate } from "@/server/time";
 import { deleteWorkItem, updateWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
@@ -95,6 +96,25 @@ describe("deleteWorkItem", () => {
     expect((await row(item.id)).deletedAt).not.toBeNull();
     const entries = await db.select({ id: planEntries.id }).from(planEntries).where(eq(planEntries.workItemId, item.id));
     expect(entries).toEqual([{ id: closedEntry.id }]);
+  });
+
+  test("deleting the only item in today's submitted plan puts the plan back to not submitted; a plan with other items stays submitted", async () => {
+    const { org, ws, project, reporter, other } = await setup();
+    const today = localDate(ws, new Date());
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id, number: 1 });
+    const keep = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: other.id, number: 2 });
+    const submitted = { projectId: project.id, date: today, planSubmittedAt: new Date(), latePlan: true };
+    const onlyThis = await makeDayPlan(db, { orgId: org.id, userId: reporter.id, ...submitted });
+    const withOther = await makeDayPlan(db, { orgId: org.id, userId: other.id, ...submitted });
+    await makeEntry(db, { orgId: org.id, dayPlanId: onlyThis.id, workItemId: item.id, position: 0 });
+    await makeEntry(db, { orgId: org.id, dayPlanId: withOther.id, workItemId: item.id, position: 0 });
+    await makeEntry(db, { orgId: org.id, dayPlanId: withOther.id, workItemId: keep.id, position: 1 });
+
+    await deleteWorkItem(db, await actorFor(db, reporter.id), { id: item.id });
+
+    const plan = async (id: string) => (await db.select().from(dayPlans).where(eq(dayPlans.id, id)))[0];
+    expect(await plan(onlyThis.id)).toMatchObject({ planSubmittedAt: null, latePlan: false });
+    expect((await plan(withOther.id)).planSubmittedAt).not.toBeNull();
   });
 
   test("a member still cannot delete another member's planned item", async () => {

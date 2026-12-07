@@ -96,6 +96,32 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     await expect(entriesSection.locator("li").filter({ hasText: NEW_ITEM_TITLE })).toBeVisible();
   });
 
+  await test.step("After submitting, a new work item is only created; Asha adds it to the plan with 'Add to plan & submit'", async () => {
+    const lateItem = "Update the cookie banner copy";
+    await projectLi.getByRole("button", { name: "+ New work item" }).click();
+    const createForm = ashaPage.getByRole("dialog", { name: "New work item" });
+    await createForm.getByLabel("Title").fill(lateItem);
+    await createForm.getByLabel("Description").fill("Legal asked for clearer wording.");
+    await createForm.getByLabel("Estimate (days)").fill("1");
+    await createForm.getByRole("button", { name: "Create" }).click();
+
+    // Created, but not in the submitted plan until Asha says so.
+    const next = ashaPage.getByRole("dialog", { name: /created$/ });
+    await expect(next).toBeVisible();
+    // A CSS locator: the open modal hides the page behind it from role queries such as `entriesSection`'s heading.
+    await expect(projectLi.locator("li", { hasText: lateItem })).toHaveCount(0);
+
+    await next.getByRole("button", { name: "Add to plan & submit" }).click();
+    await expect(next).toHaveCount(0);
+    const added = entriesSection.locator("li").filter({ hasText: lateItem });
+    await expect(added).toBeVisible();
+    await expect(projectLi.getByText("Plan submitted", { exact: true })).toBeVisible();
+
+    // Put the plan back to the three entries later specs expect.
+    await added.getByRole("button", { name: "Remove" }).click();
+    await expect(entriesSection.locator("ul > li")).toHaveCount(3);
+  });
+
   await test.step("Ravi logs in and sees two groups, Web Team and Ops", async () => {
     const raviContext = await browser.newContext();
     const raviPage = await raviContext.newPage();

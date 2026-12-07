@@ -20,19 +20,37 @@ import { Textarea } from "@/components/ui/textarea";
 import { PRIORITY_LABELS, PRIORITY_OPTIONS, TYPE_LABELS, TYPE_OPTIONS } from "@/components/work-items/work-item-badges";
 import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
-import { createAndPlanWorkItemAction } from "@/server/actions/day-plans";
+import { addEntryAction, createAndPlanWorkItemAction } from "@/server/actions/day-plans";
+import { createWorkItemAction } from "@/server/actions/work-items";
 
 /**
- * "+ New work item" (screens.md): a dialog that creates a work item and adds it to today's plan in
- * one step. Fields are type, priority (medium unless changed), title, description, estimate and
+ * "+ New work item" (screens.md). Before the plan is submitted it creates a work item and adds it to
+ * today's draft plan in one step. Once the plan is submitted it only creates the item, then asks
+ * whether to add it to the submitted plan ("Add to plan & submit") or leave it ("Not now"): adding to
+ * a submitted plan shows on the lead's board straight away, so it must be the member's own choice,
+ * never a side effect of creating an item (user's call, 2026-12-07). Fields are type, priority (medium unless changed), title, description, estimate and
  * optional tags. No assignee: `createAndPlanWorkItem` always assigns the item to the actor. Tags are saved with the item in one request, so an item is never left
  * without the tags it was created with. `useAction` refreshes the page on success, so the new entry
  * shows up in the picker's list.
  */
-export function NewItemDialog({ projectId, workspaceId }: { projectId: string; workspaceId: string }) {
+export function NewItemDialog({
+  projectId,
+  workspaceId,
+  projectKey,
+  planSubmitted,
+}: {
+  projectId: string;
+  workspaceId: string;
+  projectKey: string;
+  /** Today's plan for this project is already submitted: create only, then offer to add it. */
+  planSubmitted: boolean;
+}) {
   const id = useId();
   const { run, submitting, error, clearError } = useAction();
+  const add = useAction();
   const [open, setOpen] = useState(false);
+  // The item just created while the plan was already submitted, waiting for "Add to plan & submit".
+  const [created, setCreated] = useState<{ id: string; number: number } | null>(null);
   const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]>("task");
   const [priority, setPriority] = useState<(typeof PRIORITY_OPTIONS)[number]>("medium");
   const [title, setTitle] = useState("");
@@ -40,28 +58,42 @@ export function NewItemDialog({ projectId, workspaceId }: { projectId: string; w
   const [estimateDays, setEstimateDays] = useState("1");
   const [tagNames, setTagNames] = useState<string[]>([]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const result = await run(
-      () =>
-        createAndPlanWorkItemAction({
-          projectId,
-          type,
-          title,
-          description,
-          estimateDays: Number(estimateDays),
-          priority,
-          tags: tagNames,
-        }),
-      { success: "Work item created and added to today's plan" },
-    );
-    if (!result.ok) return;
+  function resetForm() {
     setType("task");
     setPriority("medium");
     setTitle("");
     setDescription("");
     setEstimateDays("1");
     setTagNames([]);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const fields = { projectId, type, title, description, estimateDays: Number(estimateDays), priority, tags: tagNames };
+
+    if (planSubmitted) {
+      // `source: "today"` assigns it to the actor, as the planning flow does, but plans nothing.
+      const result = await run(() => createWorkItemAction({ ...fields, source: "today" }), { success: "Work item created" });
+      if (!result.ok) return;
+      resetForm();
+      setCreated({ id: result.data.id, number: result.data.number });
+      return;
+    }
+
+    const result = await run(() => createAndPlanWorkItemAction(fields), { success: "Work item created and added to today's plan" });
+    if (!result.ok) return;
+    resetForm();
+    setOpen(false);
+  }
+
+  async function addToPlan() {
+    if (!created) return;
+    const key = `${projectKey}-${created.number}`;
+    const result = await add.run(() => addEntryAction({ projectId, workItemId: created.id }), {
+      success: `${key} added to your plan and submitted`,
+    });
+    if (!result.ok) return;
+    setCreated(null);
     setOpen(false);
   }
 
@@ -70,17 +102,50 @@ export function NewItemDialog({ projectId, workspaceId }: { projectId: string; w
       open={open}
       onOpenChange={(next) => {
         // Never close mid-submit: the result would land on a closed dialog.
-        if (submitting) return;
-        if (next) clearError();
+        if (submitting || add.submitting) return;
+        if (next) {
+          clearError();
+          add.clearError();
+        } else {
+          setCreated(null);
+        }
         setOpen(next);
       }}
     >
       <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>+ New work item</DialogTrigger>
       <DialogContent className="sm:max-w-md">
+        {created ? (
+          <div className="grid gap-4">
+            <DialogHeader>
+              <DialogTitle>
+                {projectKey}-{created.number} created
+              </DialogTitle>
+              <DialogDescription>
+                Your plan for today is already submitted. Add this item to it and submit, so your lead sees it on the board, or
+                leave it for now and add it later from Pick work item.
+              </DialogDescription>
+            </DialogHeader>
+            {add.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {add.error}
+              </p>
+            )}
+            <DialogFooter>
+              <DialogClose render={<Button type="button" variant="outline" disabled={add.submitting} />}>Not now</DialogClose>
+              <Button type="button" loading={add.submitting} onClick={addToPlan}>
+                Add to plan &amp; submit
+              </Button>
+            </DialogFooter>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>New work item</DialogTitle>
-            <DialogDescription>It is assigned to you and added to today&apos;s plan for this project.</DialogDescription>
+            <DialogDescription>
+              {planSubmitted
+                ? "It is assigned to you. Your plan is already submitted, so you choose next whether to add it."
+                : "It is assigned to you and added to today's plan for this project."}
+            </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="grid gap-2">
@@ -165,6 +230,7 @@ export function NewItemDialog({ projectId, workspaceId }: { projectId: string; w
             </Button>
           </DialogFooter>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
