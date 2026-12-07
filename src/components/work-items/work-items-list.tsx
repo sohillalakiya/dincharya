@@ -1,13 +1,15 @@
 "use client";
 
-import { FilterXIcon, InboxIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { FilterXIcon, InboxIcon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 import { RowMenu } from "@/components/register/row-menu";
 import { TagInput } from "@/components/tag-input";
-import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { DeleteWorkItem } from "@/components/work-items/delete-work-item";
+import { WorkItemEditDialog } from "@/components/work-items/work-item-edit-dialog";
+import { WorkItemTagsDialog } from "@/components/work-items/work-item-tags-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -467,11 +469,14 @@ export function WorkItemsTally({ items }: { items: WorkItemListRow[] }) {
 export function WorkItemsTable({
   items,
   wsSlug,
+  workspaceId,
   projectKey,
   filtered,
 }: {
   items: WorkItemListRow[];
   wsSlug: string;
+  /** For the tag suggestions in a row's "Edit tags". */
+  workspaceId: string;
   projectKey: string;
   /** Whether any filter is set, to word the empty state. */
   filtered: boolean;
@@ -532,7 +537,9 @@ export function WorkItemsTable({
                   </div>
                   {/* Beside the title below lg; the last column on lg. */}
                   <div className="-my-1 justify-self-end lg:order-last lg:self-center">
-                    {item.canDelete && <WorkItemRowMenu id={item.id} itemKey={`${projectKey}-${item.number}`} />}
+                    {(item.canEdit || item.canTag || item.canDelete) && (
+                      <WorkItemRowMenu item={item} itemKey={`${projectKey}-${item.number}`} workspaceId={workspaceId} />
+                    )}
                   </div>
 
                   {/* Below lg the stamps share one line under the title; on lg each is its own column. */}
@@ -568,17 +575,50 @@ export function WorkItemsTable({
 }
 
 /** A row's ⋯ menu, shown only when the actor may delete the item (the reporter, leads, admins). */
-function WorkItemRowMenu({ id, itemKey }: { id: string; itemKey: string }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
+/**
+ * A row's ⋯ menu: Edit (title, description, type, priority) and Delete for the reporter, the
+ * project's leads, WS admins and the Super Admin; Edit tags for any project member. Each item opens
+ * its own dialog, kept outside the menu so it stays open after the menu closes.
+ */
+function WorkItemRowMenu({ item, itemKey, workspaceId }: { item: WorkItemListRow; itemKey: string; workspaceId: string }) {
+  const [dialog, setDialog] = useState<"edit" | "tags" | "delete" | null>(null);
+  const onOpenChange = (which: "edit" | "tags" | "delete") => (open: boolean) => setDialog(open ? which : null);
   return (
     <>
       <RowMenu label={`Actions for ${itemKey}`}>
-        <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
-          <Trash2Icon aria-hidden="true" />
-          Delete
-        </DropdownMenuItem>
+        {item.canEdit && (
+          <DropdownMenuItem onClick={() => setDialog("edit")}>
+            <PencilIcon aria-hidden="true" />
+            Edit
+          </DropdownMenuItem>
+        )}
+        {item.canTag && (
+          <DropdownMenuItem onClick={() => setDialog("tags")}>
+            <TagIcon aria-hidden="true" />
+            Edit tags
+          </DropdownMenuItem>
+        )}
+        {item.canDelete && (
+          <>
+            {(item.canEdit || item.canTag) && <DropdownMenuSeparator />}
+            <DropdownMenuItem variant="destructive" onClick={() => setDialog("delete")}>
+              <Trash2Icon aria-hidden="true" />
+              Delete
+            </DropdownMenuItem>
+          </>
+        )}
       </RowMenu>
-      <DeleteWorkItem id={id} itemKey={itemKey} open={confirmDelete} onOpenChange={setConfirmDelete} />
+      {item.canEdit && <WorkItemEditDialog item={item} open={dialog === "edit"} onOpenChange={onOpenChange("edit")} />}
+      {item.canTag && (
+        <WorkItemTagsDialog
+          item={item}
+          itemKey={itemKey}
+          workspaceId={workspaceId}
+          open={dialog === "tags"}
+          onOpenChange={onOpenChange("tags")}
+        />
+      )}
+      {item.canDelete && <DeleteWorkItem id={item.id} itemKey={itemKey} open={dialog === "delete"} onOpenChange={onOpenChange("delete")} />}
     </>
   );
 }

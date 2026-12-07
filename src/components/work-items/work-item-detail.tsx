@@ -1,12 +1,13 @@
 "use client";
 
-import { CheckIcon, PencilIcon, PlayIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
+import { CheckIcon, PlayIcon, RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { BlockerList } from "@/components/blockers/blocker-list";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { ConfirmAction } from "@/components/confirm-action";
 import { DELETE_ITEM_DESCRIPTION } from "@/components/work-items/delete-work-item";
+import { WorkItemEditDialog } from "@/components/work-items/work-item-edit-dialog";
 import { PageContainer } from "@/components/page-header";
 import { TagInput } from "@/components/tag-input";
 import {
@@ -38,12 +39,10 @@ import {
   NotSubmittedBadge,
   OverEstimateBadge,
   PRIORITY_LABELS,
-  PRIORITY_OPTIONS,
   PriorityBadge,
   StatusBadge,
   TagBadge,
   TYPE_LABELS,
-  TYPE_OPTIONS,
   TypeBadge,
 } from "@/components/work-items/work-item-badges";
 import { formatDateTime } from "@/lib/format";
@@ -61,7 +60,6 @@ import {
   deleteWorkItemAction,
   reEstimateAction,
   uncancelWorkItemAction,
-  updateWorkItemAction,
 } from "@/server/actions/work-items";
 import type { ActiveProjectMember, WorkItemDetail } from "@/server/queries/work-items";
 import type { WorkItemPermissions } from "@/server/work-item-permissions";
@@ -117,116 +115,6 @@ function Section({
       </div>
       {children}
     </section>
-  );
-}
-
-/**
- * Edit dialog for title/description/type/priority (Task 4.6). Always rendered regardless of the
- * actor's role (same choice as the cancel/un-cancel controls): `workItem.edit` is narrower than
- * `project.view`, so a denied actor sees the form but gets the server's `NOT_FOUND` in `ErrorAlert`.
- */
-function WorkItemEditDialog({ item }: { item: WorkItemDetail }) {
-  const { run, submitting, error, clearError } = useAction();
-  const [open, setOpen] = useState(false);
-  const [title, setTitle] = useState(item.title);
-  const [description, setDescription] = useState(item.description);
-  const [type, setType] = useState<WorkItemDetail["type"]>(item.type);
-  const [priority, setPriority] = useState<WorkItemDetail["priority"]>(item.priority);
-  const ids = { title: useId(), description: useId(), type: useId(), priority: useId() };
-
-  function onOpenChange(next: boolean) {
-    if (submitting) return;
-    // Start every edit from the item as it is now, not from an abandoned earlier draft.
-    if (next) {
-      setTitle(item.title);
-      setDescription(item.description);
-      setType(item.type);
-      setPriority(item.priority);
-      clearError();
-    }
-    setOpen(next);
-  }
-
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button type="button" variant="outline" size="sm" />}>
-        <PencilIcon aria-hidden="true" />
-        Edit
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <form
-          className="grid gap-4"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const result = await run(() => updateWorkItemAction({ id: item.id, title, description, type, priority }), {
-              success: "Work item updated",
-            });
-            if (result.ok) setOpen(false);
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Edit work item</DialogTitle>
-            <DialogDescription>Change the title, description, type or priority.</DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-1.5">
-            <Label htmlFor={ids.title}>Title</Label>
-            <Input id={ids.title} required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor={ids.description}>Description</Label>
-            <Textarea
-              id={ids.description}
-              required
-              maxLength={10000}
-              className="min-h-28"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid gap-1.5">
-              <Label htmlFor={ids.type}>Type</Label>
-              <NativeSelect
-                id={ids.type}
-                className="w-full"
-                value={type}
-                onChange={(e) => setType(e.target.value as WorkItemDetail["type"])}
-              >
-                {TYPE_OPTIONS.map((t) => (
-                  <NativeSelectOption key={t} value={t}>
-                    {TYPE_LABELS[t]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-            <div className="grid gap-1.5">
-              <Label htmlFor={ids.priority}>Priority</Label>
-              <NativeSelect
-                id={ids.priority}
-                className="w-full"
-                value={priority}
-                onChange={(e) => setPriority(e.target.value as WorkItemDetail["priority"])}
-              >
-                {PRIORITY_OPTIONS.map((p) => (
-                  <NativeSelectOption key={p} value={p}>
-                    {PRIORITY_LABELS[p]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </div>
-          </div>
-          <ErrorAlert error={error} />
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={submitting} onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={submitting}>
-              Save
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 

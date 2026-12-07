@@ -2,7 +2,7 @@ import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArr
 import { alias } from "drizzle-orm/pg-core";
 import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
-import { assertCan } from "@/server/authz";
+import { assertCan, can } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import {
   blockers,
@@ -29,8 +29,8 @@ import { getProjectByKey } from "./projects";
 
 type Db = ReturnType<typeof createDb>;
 
-type WorkItemType = (typeof workItemTypeEnum.enumValues)[number];
-type WorkItemPriority = (typeof workItemPriorityEnum.enumValues)[number];
+export type WorkItemType = (typeof workItemTypeEnum.enumValues)[number];
+export type WorkItemPriority = (typeof workItemPriorityEnum.enumValues)[number];
 type WorkItemStatus = (typeof workItemStatusEnum.enumValues)[number];
 
 /**
@@ -115,6 +115,11 @@ export type WorkItemListRow = {
   daysWorked: number;
   overEstimate: boolean;
   tags: ProjectTag[];
+  description: string;
+  /** Whether the actor may edit its fields (`workItem.edit`): its reporter, leads, WS admins, the Super Admin. */
+  canEdit: boolean;
+  /** Whether the actor may change its tags (`workItem.tag`): any project member or WS admin. */
+  canTag: boolean;
   /** Whether the actor may delete it (`canDeleteWorkItem`): its reporter, leads, admins. */
   canDelete: boolean;
   /** Created from Today and not yet in a submitted plan: only its creator sees it (`visibleWorkItem`). */
@@ -150,6 +155,7 @@ export async function listWorkItems(
       id: workItems.id,
       number: workItems.number,
       title: workItems.title,
+      description: workItems.description,
       type: workItems.type,
       priority: workItems.priority,
       status: workItems.status,
@@ -190,14 +196,19 @@ export async function listWorkItems(
 
   const daysWorkedMap = await getDaysWorked(db, matched.map((r) => r.id));
 
+  // `workItem.tag` is per project, so it is the same for every row.
+  const canTag = can(actor, "workItem.tag", { type: "project", projectId: project.id, workspaceId: project.workspaceId });
   const result = matched.map(({ reporterId, sharedAt, ...r }) => {
     const daysWorked = daysWorkedMap.get(r.id) ?? 0;
+    const editable = canDeleteWorkItem(actor, project, { reporterId, assigneeId: r.assigneeId });
     return {
       ...r,
       daysWorked,
       overEstimate: isOverEstimate(daysWorked, r.estimateDays),
       tags: tagsByItem.get(r.id) ?? [],
-      canDelete: canDeleteWorkItem(actor, project, { reporterId, assigneeId: r.assigneeId }),
+      canEdit: editable,
+      canTag,
+      canDelete: editable,
       notSubmitted: sharedAt === null,
     };
   });

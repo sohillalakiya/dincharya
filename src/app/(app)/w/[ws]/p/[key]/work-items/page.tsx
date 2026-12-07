@@ -97,7 +97,7 @@ export default async function WorkItemsPage({
       {/* The tally and the register read as one block: the tally's hairline above, the register's 2px ink rule below. */}
       <div>
         {rows.length > 0 && <WorkItemsTally items={rows} />}
-        <WorkItemsTable items={rows} wsSlug={ws} projectKey={key} filtered={filtered} />
+        <WorkItemsTable items={rows} wsSlug={ws} workspaceId={project.workspaceId} projectKey={key} filtered={filtered} />
       </div>
     </PageContainer>
   );
