@@ -24,6 +24,7 @@ import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isLocked, type WsClock } from "@/server/time";
 import { canDeleteWorkItem } from "@/server/work-item-permissions";
+import { visibleWorkItem } from "@/server/work-item-visibility";
 import { getProjectByKey } from "./projects";
 
 type Db = ReturnType<typeof createDb>;
@@ -116,6 +117,8 @@ export type WorkItemListRow = {
   tags: ProjectTag[];
   /** Whether the actor may delete it (`canDeleteWorkItem`): its reporter, leads, admins. */
   canDelete: boolean;
+  /** Created from Today and not yet in a submitted plan: only its creator sees it (`visibleWorkItem`). */
+  notSubmitted: boolean;
 };
 
 /**
@@ -132,7 +135,7 @@ export async function listWorkItems(
 ): Promise<WorkItemListRow[]> {
   const project = { id: projectId, ...(await assertProjectView(db, actor, projectId)) };
 
-  const conditions = [eq(workItems.projectId, projectId), isNull(workItems.deletedAt)];
+  const conditions = [eq(workItems.projectId, projectId), isNull(workItems.deletedAt), visibleWorkItem(actor)];
   if (filters.statuses && filters.statuses.length > 0) {
     conditions.push(inArray(workItems.status, filters.statuses));
   } else {
@@ -154,6 +157,7 @@ export async function listWorkItems(
       assigneeName: user.name,
       estimateDays: workItems.estimateDays,
       reporterId: workItems.reporterId,
+      sharedAt: workItems.sharedAt,
     })
     .from(workItems)
     .leftJoin(user, eq(workItems.assigneeId, user.id))
@@ -186,7 +190,7 @@ export async function listWorkItems(
 
   const daysWorkedMap = await getDaysWorked(db, matched.map((r) => r.id));
 
-  const result = matched.map(({ reporterId, ...r }) => {
+  const result = matched.map(({ reporterId, sharedAt, ...r }) => {
     const daysWorked = daysWorkedMap.get(r.id) ?? 0;
     return {
       ...r,
@@ -194,6 +198,7 @@ export async function listWorkItems(
       overEstimate: isOverEstimate(daysWorked, r.estimateDays),
       tags: tagsByItem.get(r.id) ?? [],
       canDelete: canDeleteWorkItem(actor, project, { reporterId, assigneeId: r.assigneeId }),
+      notSubmitted: sharedAt === null,
     };
   });
 
@@ -234,6 +239,8 @@ export type BlockerRow = {
 
 export type WorkItemDetail = {
   id: string;
+  /** Created from Today and not yet in a submitted plan: only its creator can open it. */
+  notSubmitted: boolean;
   workspaceId: string;
   number: number;
   title: string;
@@ -302,11 +309,14 @@ export async function getWorkItemDetail(
       estimateDays: workItems.estimateDays,
       originalEstimateDays: workItems.originalEstimateDays,
       completedAt: workItems.completedAt,
+      sharedAt: workItems.sharedAt,
     })
     .from(workItems)
     .innerJoin(reporter, eq(workItems.reporterId, reporter.id))
     .leftJoin(assignee, eq(workItems.assigneeId, assignee.id))
-    .where(and(eq(workItems.projectId, project.id), eq(workItems.number, number), isNull(workItems.deletedAt)));
+    .where(
+      and(eq(workItems.projectId, project.id), eq(workItems.number, number), isNull(workItems.deletedAt), visibleWorkItem(actor)),
+    );
   if (!item) throw new AppError("NOT_FOUND", "Not found");
 
   const [daysWorkedMap, tagRows, dailyLogRows, noteRows, blockerRows] = await Promise.all([
@@ -375,8 +385,10 @@ export async function getWorkItemDetail(
     };
   });
 
+  const { sharedAt, ...fields } = item;
   return {
-    ...item,
+    ...fields,
+    notSubmitted: sharedAt === null,
     workspaceId: project.workspaceId,
     daysWorked,
     overEstimate: isOverEstimate(daysWorked, item.estimateDays),

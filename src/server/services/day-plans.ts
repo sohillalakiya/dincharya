@@ -17,6 +17,7 @@ import { dayPlans, planEntries, projects, workItemTags, workItems, workspaces } 
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { shareWorkItems, visibleWorkItem } from "@/server/work-item-visibility";
 import { reopenEmptiedPlans } from "./plan-reopen";
 import { createWorkItem } from "./work-items";
 
@@ -135,7 +136,7 @@ export async function addEntry(db: Db, actor: Actor, input: unknown) {
       deletedAt: workItems.deletedAt,
     })
     .from(workItems)
-    .where(and(eq(workItems.id, workItemId), eq(workItems.orgId, actor.orgId)));
+    .where(and(eq(workItems.id, workItemId), eq(workItems.orgId, actor.orgId), visibleWorkItem(actor)));
   if (!item || item.deletedAt) throw new AppError("VALIDATION", "This item can't be planned");
   if (item.projectId !== projectId) throw new AppError("VALIDATION", "This item belongs to a different project");
   if (item.assigneeId && item.assigneeId !== actor.userId) {
@@ -177,6 +178,8 @@ export async function addEntry(db: Db, actor: Actor, input: unknown) {
         .insert(planEntries)
         .values({ orgId: actor.orgId, dayPlanId, workItemId, todayNote: todayNote ?? null, position })
         .returning();
+      // Added to a plan that is already submitted ("Add & submit"): the lead sees it now.
+      if (dayPlan.planSubmittedAt) await shareWorkItems(tx, [workItemId], now);
       return entry;
     } catch (error) {
       if (isUniqueViolation(error)) throw new AppError("VALIDATION", "This item is already in today's plan");
@@ -336,6 +339,9 @@ export async function setEntryDone(db: Db, actor: Actor, input: unknown) {
  *
  * No membership check beyond `loadProjectForActor`'s org scoping, and no `dayPlan.own` check: the
  * plan is found/created keyed on `actor.userId`, so it's inherently the actor's own, same as `addEntry`.
+ *
+ * Also shares every item in the plan (`shareWorkItems`): an item created from Today is private to
+ * its creator until it is in a submitted plan.
  */
 export async function submitPlan(db: Db, actor: Actor, input: unknown) {
   const parsed = submitPlanSchema.safeParse(input);
@@ -358,12 +364,21 @@ export async function submitPlan(db: Db, actor: Actor, input: unknown) {
     throw new AppError("VALIDATION", "Pick at least one work item, or mark no work today");
   }
 
-  const [row] = await db
-    .update(dayPlans)
-    .set({ planSubmittedAt: now, latePlan: workingDay && isPastDue(clock, "plan", now, date), updatedAt: new Date() })
-    .where(eq(dayPlans.id, dayPlan.id))
-    .returning();
-  return row;
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .update(dayPlans)
+      .set({ planSubmittedAt: now, latePlan: workingDay && isPastDue(clock, "plan", now, date), updatedAt: new Date() })
+      .where(eq(dayPlans.id, dayPlan.id))
+      .returning();
+    // Submitting shares every item in the plan, including ones created from Today and still private.
+    const entries = await tx.select({ workItemId: planEntries.workItemId }).from(planEntries).where(eq(planEntries.dayPlanId, dayPlan.id));
+    await shareWorkItems(
+      tx,
+      entries.map((e) => e.workItemId),
+      now,
+    );
+    return row;
+  });
 }
 
 /**

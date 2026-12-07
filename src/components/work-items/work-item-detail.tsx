@@ -35,6 +35,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Textarea } from "@/components/ui/textarea";
 import {
   humanize,
+  NotSubmittedBadge,
   OverEstimateBadge,
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
@@ -394,6 +395,7 @@ function WorkItemHeader({
           <TypeBadge type={item.type} />
           <PriorityBadge priority={item.priority} />
           {item.overEstimate && <OverEstimateBadge />}
+          {item.notSubmitted && <NotSubmittedBadge />}
           <span className="w-full text-sm text-muted-foreground sm:ml-1.5 sm:w-auto">
             Reported by {item.reporterName} · {item.assigneeName ? `Assigned to ${item.assigneeName}` : "Unassigned"}
           </span>

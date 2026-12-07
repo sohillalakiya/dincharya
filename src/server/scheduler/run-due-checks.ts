@@ -27,6 +27,7 @@ import {
 } from "@/server/db/schema";
 import { logError, logInfo } from "@/server/log";
 import { leadRecipients, notify, type Tx } from "@/server/notify";
+import { sharedWorkItem } from "@/server/work-item-visibility";
 import { getDaysWorked } from "@/server/queries/work-items";
 import { isLocked, isPastDue, isWorkingDay, localDate, previousWorkingDay, type WsClock } from "@/server/time";
 import { buildDigest } from "./digest";
@@ -360,7 +361,7 @@ async function loadOverEstimate(db: Db, projectId: string): Promise<DigestOverEs
     })
     .from(workItems)
     .where(
-      and(eq(workItems.projectId, projectId), isNull(workItems.deletedAt), inArray(workItems.status, ["open", "in_progress"])),
+      and(eq(workItems.projectId, projectId), isNull(workItems.deletedAt), inArray(workItems.status, ["open", "in_progress"]), sharedWorkItem),
     )
     .orderBy(asc(workItems.number));
   if (items.length === 0) return [];

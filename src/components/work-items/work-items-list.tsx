@@ -24,6 +24,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  NotSubmittedBadge,
   OverEstimateBadge,
   PRIORITY_LABELS,
   PRIORITY_OPTIONS,
@@ -527,6 +528,7 @@ export function WorkItemsTable({
                     {item.tags.map((t) => (
                       <TagBadge key={t.id} name={t.name} color={t.color} />
                     ))}
+                    {item.notSubmitted && <NotSubmittedBadge />}
                   </div>
                   {/* Beside the title below lg; the last column on lg. */}
                   <div className="-my-1 justify-self-end lg:order-last lg:self-center">

@@ -140,7 +140,7 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
 
   await test.step("Asha adds the over-estimate item to today's plan", async () => {
     await projectLi.getByPlaceholder("Search by number, title or tag").fill("Payment retry");
-    await projectLi.getByRole("button", { name: "Search" }).click();
+    // Results appear as you type; there is no Search button.
 
     // Scoped to the picker: on a non-working day, or on a working day before plan-due, the
     // "Yesterday's EOD" section is also on the page and lists this item (it is on day1's plan).

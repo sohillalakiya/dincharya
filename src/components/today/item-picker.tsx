@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon, Trash2Icon } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { EodForm } from "@/components/today/eod-form";
 import { InkTag } from "@/components/ink-tag";
@@ -11,6 +11,7 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { DeleteWorkItem } from "@/components/work-items/delete-work-item";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useAction } from "@/lib/use-action";
@@ -77,6 +78,8 @@ function TypeCell({ type, priority }: { type: string; priority?: string }) {
 }
 
 const ADDED = "Added to today's plan";
+/** How long the search box waits after the last keystroke before it searches. */
+const SEARCH_DELAY_MS = 250;
 /** After the plan is submitted, adding an entry submits it too: it shows on the lead's board at once. */
 const ADDED_SUBMITTED = "Added to your plan and submitted";
 
@@ -211,22 +214,39 @@ function SearchBox({
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<PlannableItemSummary[]>([]);
   const [searchedFor, setSearchedFor] = useState<string | null>(null);
+  // Searches run as you type, after a short pause. Each one takes a ticket; a response whose ticket
+  // is no longer the latest is dropped, so a slow early search never overwrites a newer one.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const latest = useRef(0);
 
-  async function search() {
-    const q = query.trim();
-    const result = await run(() => searchPlannableItemsAction({ projectId, q: query, date }), { refresh: false, read: true });
-    if (result.ok) {
-      setResults(result.data);
-      setSearchedFor(q);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  async function search(value: string, ticket: number) {
+    const result = await run(() => searchPlannableItemsAction({ projectId, q: value, date }), { refresh: false, read: true });
+    if (ticket !== latest.current || !result.ok) return;
+    setResults(result.data);
+    setSearchedFor(value.trim());
+  }
+
+  /** Schedules a search for `value` after `delay` ms, cancelling any pending one; an empty box clears the results. */
+  function schedule(value: string, delay: number) {
+    clearTimeout(timer.current);
+    const ticket = ++latest.current;
+    if (value.trim().length === 0) {
+      setResults([]);
+      setSearchedFor(null);
+      return;
     }
+    timer.current = setTimeout(() => void search(value, ticket), delay);
   }
 
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(e) => {
+        // Enter searches at once instead of waiting for the pause.
         e.preventDefault();
-        void search();
+        schedule(query, 0);
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -235,15 +255,19 @@ function SearchBox({
           <Input
             type="search"
             aria-label="Search work items"
-            className="pl-8"
+            className="pr-8 pl-8"
             placeholder="Search by number, title or tag"
+            autoComplete="off"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              schedule(e.target.value, SEARCH_DELAY_MS);
+            }}
           />
+          {submitting && (
+            <Spinner aria-label="Searching" className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          )}
         </div>
-        <Button type="submit" variant="secondary" loading={submitting} disabled={query.trim().length === 0}>
-          Search
-        </Button>
         {trailing}
       </div>
       <ErrorAlert error={error} />
@@ -262,7 +286,7 @@ function SearchBox({
         </ul>
       ) : (
         searchedFor !== null && (
-          <p className="text-sm text-muted-foreground">
+          <p aria-live="polite" className="text-sm text-muted-foreground">
             No work items you can plan match &ldquo;{searchedFor}&rdquo;.
           </p>
         )

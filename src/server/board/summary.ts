@@ -14,6 +14,7 @@ import { blockers, dayPlans, leaves, planEntries, projectMembers, user, workItem
 import { getProjectByKey } from "@/server/queries/projects";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
+import { sharedWorkItem } from "@/server/work-item-visibility";
 import { isLocked, isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
@@ -320,7 +321,8 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
     db
       .select({ userId: workItems.assigneeId, completedAt: workItems.completedAt, workItemId: workItems.id })
       .from(workItems)
-      .where(and(eq(workItems.projectId, projectId), inArray(workItems.assigneeId, memberIds), isNull(workItems.deletedAt))),
+      // Shared items only: an item still private to its creator counts for nobody yet.
+      .where(and(eq(workItems.projectId, projectId), inArray(workItems.assigneeId, memberIds), isNull(workItems.deletedAt), sharedWorkItem)),
     db
       .select({ userId: workItemNotes.authorId, createdAt: workItemNotes.createdAt, workItemId: workItemNotes.workItemId })
       .from(workItemNotes)

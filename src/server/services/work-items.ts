@@ -7,6 +7,7 @@ import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
 import { notify } from "@/server/notify";
 import { AppError } from "@/server/result";
+import { shareWorkItems, visibleWorkItem } from "@/server/work-item-visibility";
 import { reopenEmptiedPlans } from "./plan-reopen";
 import { distinctTagNames, replaceItemTags } from "./tag-names";
 import type { Actor } from "@/server/session";
@@ -107,6 +108,8 @@ export async function createWorkItem(
         reporterId: actor.userId,
         estimateDays,
         originalEstimateDays: estimateDays,
+        // From Today: private to its creator until it is in a submitted plan (`work-item-visibility.ts`).
+        sharedAt: source === "today" ? null : new Date(),
       })
       .returning({ id: workItems.id });
 
@@ -150,7 +153,8 @@ export type WorkItemIdInput = z.infer<typeof workItemIdSchema>;
  * Loads a work item joined to its project and workspace, scoped to the actor's org, excluding
  * soft-deleted items — enough to build both the `{type:"project",...}` and `{type:"workItem",...}`
  * authz resources (plus `wsSlug`/`projectKey`/`number` for a notification link) without a second
- * query. `NOT_FOUND` if missing, deleted, or outside the actor's org.
+ * query. `NOT_FOUND` if missing, deleted, outside the actor's org, or still private to someone else
+ * (`visibleWorkItem`).
  *
  * Also carries the workspace's clock fields (`timezone`/`workingDays`/`planDueTime`/`eodDueTime`,
  * i.e. enough to assign to a `WsClock`) since the workspace row is already joined in here — added
@@ -168,6 +172,7 @@ export async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: str
       reporterId: workItems.reporterId,
       assigneeId: workItems.assigneeId,
       estimateDays: workItems.estimateDays,
+      sharedAt: workItems.sharedAt,
       wsSlug: workspaces.slug,
       projectKey: projects.key,
       timezone: workspaces.timezone,
@@ -178,7 +183,9 @@ export async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: str
     .from(workItems)
     .innerJoin(projects, eq(workItems.projectId, projects.id))
     .innerJoin(workspaces, eq(projects.workspaceId, workspaces.id))
-    .where(and(eq(workItems.id, workItemId), eq(workItems.orgId, actor.orgId), isNull(workItems.deletedAt)));
+    .where(
+      and(eq(workItems.id, workItemId), eq(workItems.orgId, actor.orgId), isNull(workItems.deletedAt), visibleWorkItem(actor)),
+    );
   if (!row) throw new AppError("NOT_FOUND", "Not found");
   return row;
 }
@@ -270,6 +277,8 @@ export async function changeAssignee(db: Db, actor: Actor, input: unknown) {
       .returning();
 
     if (assigneeId && assigneeId !== actor.userId) {
+      // Someone else now owns it, so it can no longer be private to its creator.
+      await shareWorkItems(tx, [id]);
       await notify(tx, {
         orgId: actor.orgId,
         recipientIds: [assigneeId],

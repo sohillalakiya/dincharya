@@ -24,6 +24,20 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen is unassigned unless an assignee is picked (agent's call). The assignee must be an active member of the project.
 - Planning an unassigned item assigns it to the member who plans it. See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md).
 
+## Private until submitted (user's call, 2026-12-07)
+
+- An item created from the `/today` pop-up is private to its creator until it is first in a submitted plan. Until then nobody else sees it: not other members, the project's leads, WS admins or the Super Admin. It is left out of their Work items list, search, board and digests, and opening or acting on it by URL gives `NOT_FOUND`.
+- The creator sees it everywhere, with a **Not submitted** tag on the list and on its page.
+- It becomes visible to the project, for good, when:
+  - the plan it is in is submitted;
+  - it is added to a plan that is already submitted ("Add & submit");
+  - a blocker is raised on it, because the leads are notified;
+  - it is assigned to someone else.
+- Removing it from the plan afterwards does not hide it again.
+- Items created on the Work items screen are visible at once.
+- The 30-day summary and the lead digests count shared items only.
+- `work_items.shared_at` records when it became visible (`null` = private). The rule is `visibleWorkItem` in `src/server/work-item-visibility.ts`.
+
 ## Tags
 
 - Tags are free-form labels (for example `frontend` or `client-x`) used to group and filter work items.
@@ -161,3 +175,4 @@ See [notifications](../notifications/functionality.md).
 - [x] Reopening a done item that has plan entries sets `in_progress` and clears `completed_at`. Un-cancelling a cancelled item with no plan entries sets `open`.
 - [x] A re-estimate below days worked fails with `VALIDATION`.
 - [x] Days worked count only dates whose day plan was submitted.
+- [x] An item created from Today is seen only by its creator (with a Not submitted tag) until its plan is submitted, or it is added to a submitted plan, gets a blocker or is assigned to someone else. Leads, WS admins, the Super Admin and other members get `NOT_FOUND` on it until then. Removing it from the plan later does not hide it again.
