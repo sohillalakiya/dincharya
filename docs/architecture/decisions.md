@@ -68,13 +68,13 @@ Added while splitting the docs into features (agent's calls):
 - The bell endpoint returns the latest 20 notifications.
 
 Added with the "work items first" change (agent's calls):
-- "+ New work item" on `/today` opens the same create form as a pop-up. The item is still created before it is planned, and it is assigned to its creator.
+- "+ New work item" on `/today` opens the same create form as a pop-up. The item is still created before it is planned, and it is assigned to its creator. (Changed 2026-12-07: once the plan is submitted, the pop-up only creates the item and asks. See below.)
 - Planning an unassigned item assigns it to the planner. The first planning moves the item to `in_progress`.
 - Members can plan only items assigned to them or unassigned.
 - Over estimate means days worked > the estimate rounded up, because days worked are whole days.
 - A new estimate must be greater than days worked. Marking the item complete at the same EOD needs only the reason.
 - Overrun and re-estimate notes cannot be deleted.
-- An item with any plan entry cannot be deleted, only cancelled.
+- An item with any plan entry cannot be deleted, only cancelled (replaced 2026-12-07: any item can be deleted, planned or not. See below).
 - Blockers attach to the work item, not to one day's entry.
 - Going over estimate is shown in the EOD digest and on the board, with no instant alert.
 
@@ -96,7 +96,7 @@ Added with the 2-hour check and the member summary (agent's calls):
 
 Added with the readiness review on 2026-12-02 (agent's calls):
 - **Build order:** phase 1 creates the whole database schema. Users and workspaces are built together in phase 2. The user starts each phase and accepts it.
-- **One delete rule:** a work item can be deleted only if no `plan_entries` row points to it.
+- **One delete rule:** a work item can be deleted only if no `plan_entries` row points to it (replaced 2026-12-07: any item can be deleted, planned or not. See below).
 - **Status `open` means not started.** Reopening or un-cancelling an item sets `in_progress` if it has plan entries, otherwise `open`.
 - **"Missing EOD" has one meaning:** a submitted plan with no EOD update after EOD-due. Members with no plan are listed separately.
 - **Common columns:** the `org_id` rule covers app tables. Better Auth tables keep their own shape, plus `user.org_id`. `work_item_tags` and `check_runs` have no `updated_at`.
@@ -122,6 +122,18 @@ Added after the pilot went live, on 2026-12-05 (asked for by the user; the detai
 - **One progress line for saves and page loads** along the bottom of the app bar, instead of a spinner on every control. Buttons also keep their spinner until the refreshed page shows the change. Searches (`useAction` with `read: true`) do not count as saves.
 - **Back button with a fallback.** Back returns to the previous in-app page, or goes up a level when the page was opened directly, so it never leaves the app.
 - **A visible Settings link** in the app bar for workspaces you manage, besides the switcher's Settings item.
+
+Added on 2026-12-06:
+- **Nothing is late or missing on a non-working day.** Submitting a plan or EOD update on a weekend or holiday never sets `late_plan` or `late_eod`, and the board ignores a saved late flag on such a day.
+- **Full-day leave is not late on Today,** as on the board (from 2026-12-05). Half-day leave still counts as a working day.
+- **"+ New work item" on Today has Priority and Tags,** like the Work items form. Tags given on create are saved with the item in one step.
+- **Summary tab filters:** member and tag filters, shared with the Day tab and kept across tabs.
+
+Added on 2026-12-07 (user's calls):
+- **Delete planned work items.** The reporter, project leads, WS admins and the Super Admin can delete any work item, planned or not. Its entries leave every day plan whose EOD update is not submitted. Entries in EOD-submitted plans stay in the database, but the board, the summary and Today skip deleted items. Cancel instead to keep the history visible. Replaces "an item with any plan entry cannot be deleted" and the one delete rule.
+- **A member's board shows only their own things.** On both board tabs a plain member sees only their own row, over-estimate items assigned to them and open blockers on their items or raised by them, with no member filter. Leads, WS admins and the Super Admin see everyone. Replaces "members can read teammates' plans".
+- **An emptied plan is not submitted.** If today's submitted plan loses its last entry (removed, or its work item deleted), it goes back to "not submitted" and the member submits it again; that is marked late after plan-due. A past day's plan stays submitted.
+- **Adding after submitting is the member's choice.** Once the plan is submitted, "+ New work item" only creates the item, then asks "Add to plan & submit" or "Not now". Keep and Add in suggestions and search read "Add & submit", because adding to a submitted plan sends it at once.
 
 ## Considered, not taken (2026-12-02 review)
 
@@ -149,6 +161,11 @@ Replaced by the readiness review on 2026-12-02:
 - An external free cron service as the default trigger. Replaced by a GitHub Actions scheduled workflow, with cron-job.org as the fallback.
 - Separate build phases for "auth and admin" and "workspaces and projects". Merged into one phase.
 - The 8 build phases. Replaced by the 10 sprints on 2026-12-02.
+
+Replaced on 2026-12-07:
+- Members can read teammates' plans on the board. Replaced by the member-only board.
+- A work item with any plan entry cannot be deleted, only cancelled. Replaced by deleting planned work items.
+- "+ New work item" always adds the new item to today's plan. Once the plan is submitted, it now only creates the item and asks.
 
 ## Rejected options
 

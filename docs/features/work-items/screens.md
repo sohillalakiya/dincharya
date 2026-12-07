@@ -4,46 +4,56 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 ## `/w/[ws]/p/[key]/work-items`: work item list
 
-- Columns: number (`WEB-12`), title, tags (coloured chips), type, priority, status, assignee, estimate, days worked, and an "over estimate" badge.
-- Filters: type, status, assignee, priority, tags (pick one or more; shows items with any of them), and "over estimate only".
+- Columns: number (`WEB-12`), title with its tags (coloured chips), type, priority, status, assignee ("Unassigned" when none), and days worked against the estimate ("1 of 2 days") with an "over estimate" badge under it. Done and cancelled titles are struck through.
+- A tally above the list counts the items shown, each status present, and those over estimate (red once above zero). It follows the filters.
+- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), and "Over estimate only". The filters live in the URL. **Clear filters** shows once any is set.
 - A **New work item** button opens the create form.
-- Deleted items are not shown. Done and cancelled items are hidden by default and shown with the status filter.
+- Deleted items are not shown. Done and cancelled items are hidden by default (the status filter reads "Open and in progress") and shown by picking their status.
+- **Row menu (⋯):** shown only to users allowed to delete the item (its reporter, leads, admins). It holds **Delete**, which asks first, as on the detail page.
+- Empty list: "Nothing is open or in progress", or "No work items match these filters" with **Clear filters**.
 
 ## Create and edit form
 
 - Required: type (Task, Bug, Feature, Improvement, Research or Support), title, description, and, when creating, the estimate in working days (0.5 steps).
-- Optional: priority (High, Medium or Low, default Medium), assignee (a project member), and tags.
-- The edit form does not show the estimate. After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
-- **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. At most 10 tags. The suggestion list closes once a tag is added, so it never covers the form's buttons; typing opens it again.
+- Optional: priority (High, Medium or Low, default Medium), assignee (an active project member, default Unassigned), and tags.
+- The create form starts on Task, Medium and a 1-day estimate.
+- The edit form (title, description, type, priority) does not show the estimate. After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
+- **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. Each added tag has a remove (x). At most 10 tags. The suggestion list closes once a tag is added, so it never covers the form's buttons; typing opens it again.
 - Tags chosen in the create form are saved with the item in the same step. If a tag is invalid, nothing is created.
-- A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority, title, description, estimate and tags. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
+- A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority (default Medium), title, description, estimate and tags. No assignee: the item is assigned to its creator. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
 - Only the reporter, project leads, workspace admins and the Super Admin can edit title, description, type and priority.
 
 ## `/w/[ws]/p/[key]/work-items/[number]`: work item detail
 
-- **Header:** number, title, type, priority, status, assignee and reporter.
-- **Tags:** coloured chips with a remove (x) on each, and the same tag input as the form to add more. Any project member can change tags.
+- **Header:** number and title, then status, type and priority badges, an "over estimate" badge when it applies, and "Reported by … · Assigned to …" (or "Unassigned").
+- **Actions** in the header:
+  - **Edit**, **Cancel** (asks first) and **Un-cancel**, shown only to the reporter, leads and admins.
+  - Status buttons, for any project member: **Start** and **Mark done** on an open item, **Mark done** on an in-progress item, **Reopen** on a done item. None on a cancelled item: un-cancel first. Reopen sets `in_progress` if the item has plan entries, otherwise `open`.
+  - **Delete**, shown only to users allowed to delete the item (its reporter, leads, admins). It asks first, saying the item leaves the list and any day plan whose EOD update isn't submitted, its past history is hidden from the board and summary, and this can't be undone. After deleting, the page goes to the work items list.
+- The page has a main column (Description, Blockers, Daily log, Notes) and a side column (Details, Estimate, Tags). On a phone the side column comes first.
+- **Details:** an assignee select (any project member can change it, including to themselves), then reporter, type and priority.
 - **Estimate panel:**
+  - days worked against the current estimate ("1 of 2 days worked"), and the days left or an "over estimate" badge
   - original estimate
   - current estimate
-  - days worked
-  - an "over estimate" badge when days worked pass the estimate
   - a **Re-estimate** action, which asks for a new estimate (not below days worked) and a reason. Shown only to the reporter, the assignee, leads and admins.
-- **Quick change** of status (in progress, done, or reopen) and assignee. Any project member can use it, including to assign the item to themselves. Reopen sets `in_progress` if the item has plan entries, otherwise `open`.
-- **Edit**, **Cancel** and **Un-cancel** actions, shown only to the reporter, leads and admins.
-- **Daily log:** every date the item was in a submitted plan, with date, member, today's note, EOD status, EOD note and whether the item was marked complete.
-- **Blockers:** open and resolved blockers on this item. Open blockers have a resolve action, and there is a "Raise blocker" action. See [blockers](../blockers/screens.md).
+- **Tags:** coloured chips, or "No tags." An **Edit tags** button turns them into the tag input from the form (each chip gets a remove (x)); each change saves at once, and **Done** closes it. Any project member can change tags.
+- **Daily log:** every date the item was in a submitted plan, with date, member, today's note, EOD status, EOD note and whether the item was marked complete. "No submitted plans yet." when there are none.
+- **Blockers:** open and resolved blockers on this item, with a red count of open ones. Open blockers have a resolve action, and there is a "Raise blocker" action. See [blockers](../blockers/screens.md).
 - **Notes:**
-  - A list of notes, newest first. Each is tagged as comment, progress, overrun or re-estimate. Overrun and re-estimate notes show the old and new estimate.
-  - A box to add a comment or progress note.
-  - A delete action on comment and progress notes, shown only to the note's author, leads and admins. Overrun and re-estimate notes are permanent and have none.
+  - A box to add a note, with a Comment or Progress choice (Comment by default).
+  - A list of notes, newest first, each with its author and time. Each is tagged as comment, progress, overrun or re-estimate. Overrun and re-estimate notes show the old and new estimate.
+  - A delete action on comment and progress notes, shown only to the note's author, leads and admins. It asks first. Overrun and re-estimate notes are permanent and have none.
   - Times show in the workspace's timezone.
-- **Delete** button, shown only to users allowed to delete the item (its reporter, leads, admins). It asks first, saying the item leaves open day plans and its history is hidden.
+
+## `/today`: Delete on an entry
+
+Each entry in today's plan has a ⋯ menu with **Delete work item**, shown only to users allowed to delete the item and only until that day's EOD update is submitted. It asks first, with the same wording as the detail page. **Remove** beside it only takes the entry off today's plan. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
 
 ## `/w/[ws]/settings`: Tags tab (workspace admins)
 
-- A list of the workspace's tags, each with its colour chip, name and the number of work items that use it.
-- **Rename:** edit the name in place. A name that another tag already uses is rejected.
-- **Recolour:** pick one of 8 preset colours.
-- **Delete:** a confirmation shows how many work items use the tag. Deleting removes the tag from all of them.
-- Tags are created from work items, not on this tab.
+- A list of the workspace's tags, each with its name, colour and the number of work items that use it.
+- **Colour:** 8 preset swatches on each row (slate, red, orange, amber, green, teal, blue, purple); a click recolours the tag.
+- **Rename** (in the row's ⋯ menu): edit the name in place. A name that another tag already uses is rejected.
+- **Delete** (in the row's ⋯ menu): a confirmation shows how many work items use the tag. Deleting removes the tag from all of them.
+- Tags are created from work items, not on this tab. With none yet, the tab says so.

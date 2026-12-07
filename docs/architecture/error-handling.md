@@ -2,7 +2,7 @@
 
 ## Server action results
 
-Every server action validates its input with Zod and returns:
+Every server action is wrapped by `defineAction` (`src/server/action.ts`). It loads the actor, validates the input with Zod, runs the handler and returns (`src/server/result.ts`):
 
 ```ts
 { ok: true, data } | { ok: false, code, message, fieldErrors? }
@@ -10,16 +10,19 @@ Every server action validates its input with Zod and returns:
 
 Error codes: `VALIDATION`, `UNAUTHENTICATED`, `NOT_FOUND`, `CONFLICT`, `INTERNAL`.
 
+Services throw `AppError(code, message)`, and `defineAction` turns it into the result above. A Zod failure in the wrapper gives the message "Validation failed" with the reasons in `fieldErrors`; forms show those reasons instead (`errorMessage()` in `src/lib/action-errors.ts`). A service's own Zod check gives `VALIDATION` with the first reason as the message.
+
 ## Outputs by case
 
 | Case | Result |
 |---|---|
 | Success | `{ ok: true, data }`, page revalidated |
 | Invalid input | `{ ok: false, code: VALIDATION, fieldErrors }` |
-| Not logged in | redirect to `/login` |
-| Must change password | redirect to `/change-password` |
-| Resource outside the actor's scope | `NOT_FOUND` (never `FORBIDDEN`, so existence does not leak) |
-| Duplicate (unique clash), for example a workspace slug or project key already used | `CONFLICT` with a message |
+| A rule refuses the change (for example "The plan is closed", or an item already in today's plan) | `VALIDATION` with a message |
+| Not logged in | pages redirect to `/login`; a server action returns `UNAUTHENTICATED` ("Your session has ended. Please log in again."); `GET /api/notifications` returns HTTP 401 |
+| Must change password | redirect to `/change-password` (pages and server actions) |
+| Resource outside the actor's scope | `NOT_FOUND` (never `FORBIDDEN`, so existence does not leak); a page shows the 404 page |
+| Duplicate (unique clash): a workspace slug, project key, tag name, holiday date or leave date already used | `CONFLICT` with a message |
 | Tick without the secret | HTTP 401 |
 
 ## Concurrency
@@ -32,4 +35,4 @@ Error codes: `VALIDATION`, `UNAUTHENTICATED`, `NOT_FOUND`, `CONFLICT`, `INTERNAL
 
 ## Unexpected errors
 
-Unexpected errors are logged with a request id to the host's runtime logs. The user sees a generic message, never a stack trace or SQL error. There is no external monitoring in the MVP. See [configuration.md](configuration.md#logs).
+Unexpected errors are logged with a request id to the host's runtime logs, as one JSON line (`src/server/log.ts`). The user sees `INTERNAL` with "Something went wrong", never a stack trace or SQL error. `redirect()` and `notFound()` thrown by a handler still reach Next.js. There is no external monitoring in the MVP. See [configuration.md](configuration.md#logs).

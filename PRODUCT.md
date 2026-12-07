@@ -23,20 +23,20 @@ Dinacharya (दिनचर्या, "daily routine") is an internal web portal
 
 ## Positioning
 
-The daily cycle is built on work items. A plan entry must point to a real work item with an estimate, so a day's work shows up as days worked against that estimate. Overrun is noticed and explained at EOD, not found later. Visibility goes both ways: members see their teammates' plans too, so the tool reports work and does not feel like surveillance.
+The daily cycle is built on work items. A plan entry must point to a real work item with an estimate, so a day's work shows up as days worked against that estimate. Overrun is noticed and explained at EOD, not found later. Leads and admins see the whole team on the board. A member sees only their own row, items and blockers there (user's call, 2026-12-07), so the tool reports work and does not feel like surveillance.
 
 ## Operating Context
 
 - **Daily cycle per workspace:** the morning plan is due at the workspace's plan-due time. The EOD is due at EOD-due and can be edited until the next working day's plan-due, when the day locks. Each workspace has its own timezone, working days and holidays.
 - **Home screen:** `/today`, grouped by workspace and then by project. It shows yesterday's EOD (until plan-due), the morning plan with suggestions, today's entries, and the EOD form.
-- **Leads:** the project board (`/w/[ws]/p/[key]/board`) has a Day tab (who did what on a date, over-estimate items) and a 30-day member Summary tab.
+- **Leads:** the project board (`/w/[ws]/p/[key]/board`) has a Day tab (who did what on a date, over-estimate items) and a 30-day member Summary tab, both with member and tag filters. Members see only their own row on both tabs.
 - **Alerts:** in-app only. The header bell polls every 30 s. Blocker alerts go to the lead straight away. Digests are sent by a scheduled check every 2 hours, with one digest per project per check and none when there is nothing to report.
 - **Accounts:** admins create every account (no self sign-up, no email). New and reset accounts get a temporary password and must change it before using the app.
 - **Pilot:** runs at https://my-dincharya.vercel.app for the organisation "Infopercept".
 
 ## Capabilities and Constraints
 
-- **Built:** login and forced password change; Super Admin console; workspace settings (Users, Projects, Schedule, Tags, Holidays); work items (Task, Bug, Feature, Improvement, Research, Support) with estimates, days worked, overrun, notes and tags; morning plan; EOD with Done / Partial / Not done and a "work item complete" toggle; day lock; blockers; project board and 30-day summary; personal and lead-recorded leave; the notification bell and scheduled digests.
+- **Built:** login and forced password change; Super Admin console; workspace settings (Users with Member and Admin roles, Projects, Schedule, Tags, Holidays); work items (Task, Bug, Feature, Improvement, Research, Support) with priority, estimates, days worked, overrun, notes and tags, deletable even once planned; morning plan, with a new-item pop-up on Today (type, priority, tags) and "Add to plan & submit" after submitting; EOD with Done / Partial / Not done and a "work item complete" toggle; day lock; nothing late on non-working days, holidays or full-day leave; blockers; project board and 30-day summary with member and tag filters; personal and lead-recorded leave; the notification bell and scheduled digests.
 - **Stack (existing):** Next.js 16 App Router, React 19, TypeScript, Drizzle ORM on PostgreSQL (Neon), Better Auth, Tailwind 4 with shadcn/ui (Base UI), lucide icons, sonner toasts. Server Actions handle all forms.
 - **Hosting:** Vercel Hobby and Neon Free for the pilot. The code avoids Vercel-only APIs so it can move hosts.
 - **Themes:** light and dark, both shipped, with a switch in the user menu (decided 2026-12-05 for the visual redesign).
@@ -59,6 +59,6 @@ The daily cycle is built on work items. A plan entry must point to a real work i
 
 1. **The daily cycle is the product.** Posting a plan and an EOD must be fast and frictionless at the desk. Every other screen supports that ritual.
 2. **Nothing missed goes unnoticed, and nothing noisy gets sent.** Blockers and overruns surface straight away. Digests are batched and skipped when empty.
-3. **Visibility goes both ways.** Members see what leads see about their team. The tool reports work and never feels like surveillance.
+3. **Visibility fits the role.** Leads and admins see the team; a member sees their own record (user's call, 2026-12-07). The tool reports work and never feels like surveillance.
 4. **One vocabulary for every team.** Engineering and non-engineering teams share the same work item types, words and flows. Nothing should assume a developer is using it.
 5. **It should feel finished.** The user judges the app by how smooth it is, not only by whether it works: feedback, loading and confirmation on every action.

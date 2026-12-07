@@ -7,7 +7,7 @@ The pilot:
 - **Database:** Neon Free, Singapore, Postgres 17.
 - **Tick:** the **tick** workflow in GitHub Actions, at minute 45 UTC of every odd hour. Its secrets are `CRON_SECRET` and `TICK_URL`.
 
-Run every local command below from the repository root. A local command reaches the pilot database only when you set `DATABASE_URL` to the Neon string in that shell. Your `.env.local` keeps pointing at the local database, and a variable set in the shell takes precedence over it.
+Run every local command below from the repository root. Every script reads `.env.local`, but a variable set in the shell takes precedence over it. Keep `.env.local`'s `DATABASE_URL` on the local database, and set it to the Neon string in the shell only for the command that needs the pilot. If `.env.local` points at Neon, every local command (`pnpm dev`, `pnpm tick`, `pnpm db:migrate`, `pnpm user:reset-password`) works on the pilot. Tests are not affected: they use `TEST_DATABASE_URL`, and `pnpm db:seed:demo` refuses any non-local database.
 
 ## Rotate `CRON_SECRET`
 
@@ -62,7 +62,7 @@ Vercel Hobby keeps runtime logs for a short time only. Check the current retenti
 
 | Whose password | How |
 |---|---|
-| A member | Their workspace admin, or a Super Admin: **Settings > Users > Reset password** |
+| A member | A workspace admin of every workspace they belong to, or a Super Admin: **Settings > Users > Reset password** |
 | A workspace admin | A Super Admin: **Admin > Workspace admins > Reset password** |
 | A Super Admin, when no other Super Admin can log in | The operator script below |
 

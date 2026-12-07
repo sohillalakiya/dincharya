@@ -11,17 +11,17 @@
 | Table | Columns | Constraints and notes |
 |---|---|---|
 | `organizations` | name | `pnpm db:seed` creates the one row. See [configuration.md](configuration.md#pnpm-dbseed-rules) |
-| Better Auth tables (`user`, `session`, `account`, `verification`) | plus `user.org_id`, `user.is_super_admin`, `user.must_change_password` | Deactivation uses Better Auth ban, which revokes sessions. Reactivation lifts the ban |
-| `workspaces` | name, slug, timezone (IANA), working_days (int[], ISO 1-7), plan_due_time, eod_due_time | slug unique per org; lower-case letters, digits and `-`, 2-40 chars; cannot change after creation |
+| Better Auth tables (`user`, `session`, `account`, `verification`) | plus `user.org_id`, `user.is_super_admin`, `user.must_change_password`; the admin plugin's `user.role`, `banned`, `ban_reason`, `ban_expires` and `session.impersonated_by` | `user.email` unique. Deactivation uses Better Auth ban, which revokes sessions. Reactivation lifts the ban |
+| `workspaces` | name, slug, timezone (IANA), working_days (int[], ISO 1-7), plan_due_time, eod_due_time (`HH:MM` text) | slug unique per org; lower-case letters, digits and `-`, 2-40 chars (a check constraint); cannot change after creation |
 | `workspace_members` | workspace_id, user_id, role `admin \| member`, joined_at, removed_at | unique (workspace_id, user_id); removal sets removed_at; adding again clears removed_at and sets a new joined_at |
-| `projects` | workspace_id, name, key (2-6 upper-case letters), next_item_number, archived_at | key unique per workspace; key cannot change after creation |
+| `projects` | workspace_id, name, key (2-6 upper-case letters), next_item_number (starts at 1), archived_at | key unique per workspace (format is a check constraint); key cannot change after creation |
 | `project_members` | project_id, user_id, role `lead \| member`, joined_at, removed_at | unique (project_id, user_id); same removal rule as `workspace_members`; adding a user to a project also adds them (or adds them again) to the workspace as a member |
-| `work_items` | project_id, number, type `task \| bug \| feature \| improvement \| research \| support`, title (1-200), description (1-10 000), priority `high \| medium \| low`, status `open \| in_progress \| done \| cancelled`, assignee_id, reporter_id, estimate_days (0.5-60, step 0.5), original_estimate_days, completed_at, deleted_at | unique (project_id, number); shown as `WEB-12`; days worked and "over estimate" are calculated, not stored |
+| `work_items` | project_id, number, type `task \| bug \| feature \| improvement \| research \| support`, title (1-200), description (1-10 000), priority `high \| medium \| low`, status `open \| in_progress \| done \| cancelled`, assignee_id, reporter_id, estimate_days (0.5-60, step 0.5), original_estimate_days, completed_at, deleted_at | unique (project_id, number); shown as `WEB-12`; check constraints keep both estimates in 0.5-60, step 0.5; days worked and "over estimate" are calculated, not stored |
 | `work_item_notes` | work_item_id, author_id, kind `comment \| progress \| overrun \| re_estimate`, body (1-5 000), old_estimate_days, new_estimate_days, deleted_at | estimate columns used by `overrun` and `re_estimate` only; on an `overrun` note, new_estimate_days is empty when the item was completed at the same EOD |
 | `tags` | workspace_id, name (1-30), color | unique (workspace_id, lower(name)); shared by all projects in the workspace |
 | `work_item_tags` | work_item_id, tag_id | unique (work_item_id, tag_id); at most 10 per work item; rows removed when the tag is deleted |
-| `day_plans` | user_id, project_id, date, no_work (bool), plan_submitted_at, eod_submitted_at, late_plan, late_eod | unique (user_id, project_id, date); `no_work` sets both submitted times and never sets `late_plan` or `late_eod` |
-| `plan_entries` | day_plan_id, work_item_id, today_note (up to 500), position, status `planned \| done \| partial \| not_done`, eod_note, item_completed (bool, default false) | unique (day_plan_id, work_item_id); work_item_id required; item_completed records the EOD "Work item complete" toggle |
+| `day_plans` | user_id, project_id, date, no_work (bool), plan_submitted_at, eod_submitted_at, late_plan, late_eod | unique (user_id, project_id, date); `no_work` sets both submitted times and never sets `late_plan` or `late_eod`; late flags are set only on a working day; when today's submitted plan (EOD not submitted) loses its last entry, plan_submitted_at and late_plan are cleared |
+| `plan_entries` | day_plan_id, work_item_id, today_note (up to 500), position, status `planned \| done \| partial \| not_done` (default `planned`), eod_note, item_completed (bool, default false) | unique (day_plan_id, work_item_id); work_item_id required; item_completed records the EOD "Work item complete" toggle; removing an entry from a plan deletes the row |
 | `blockers` | work_item_id, description, raised_by, raised_at, raised_on (date), resolved_at, resolved_by | raised_on is the date in the workspace's timezone when the blocker was raised |
 | `leaves` | user_id, date, part `full \| am \| pm` | unique (user_id, date) |
 | `holidays` | workspace_id, date, name | unique (workspace_id, date) |
@@ -50,7 +50,7 @@ These values are calculated in queries, and the 30-day member summary is also ca
 ## Soft delete and soft remove
 
 - `work_items` and `work_item_notes` use `deleted_at`. Deleted rows are hidden from lists but stay in the database.
-- A work item can be deleted only if no `plan_entries` row points to it. Otherwise it can only be set to `cancelled`.
+- Any work item can be deleted, planned or not (user's call, 2026-12-07; before, only an item with no `plan_entries` rows). In the same transaction its `plan_entries` rows in day plans with no EOD update yet are deleted, and today's submitted plan left with no entries goes back to not submitted. Its entries in EOD-submitted plans stay as history; the board, the summary and Today skip deleted items. Cancelling instead keeps the item's history visible.
 - Only `comment` and `progress` notes can be deleted.
 - Projects use `archived_at` instead of deletion. Un-archiving clears it.
 - Memberships use `removed_at` instead of deletion, so past plans keep their member. A membership has one period: adding the person again starts a new period from the new `joined_at` (agent's call).

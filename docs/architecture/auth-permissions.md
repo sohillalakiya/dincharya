@@ -2,17 +2,19 @@
 
 ## Authentication
 
-- **Library:** Better Auth 1.6.x, with email and password and sessions stored in Postgres. Its admin plugin is used to create users, set passwords, and ban and unban users. Verify the plugin API at bootstrap.
-- **No self sign-up.** Admins create every account. See [users-and-auth](../features/users-and-auth/functionality.md).
+- **Library:** Better Auth 1.6.x, with email and password and sessions stored in Postgres. Its admin plugin is used to create users, set passwords, and ban and unban users. The config is in `src/server/auth.ts`.
+- **No self sign-up** (`disableSignUp`). Admins create every account. See [users-and-auth](../features/users-and-auth/functionality.md).
 - **Temporary passwords:** a new or reset account has `must_change_password` set. Every app page sends the user to `/change-password` until the password is changed, and server actions refuse with the same redirect.
 - **Password rule:** minimum length 10 (agent's call).
-- **Rate limit:** Better Auth's built-in login rate limiter (verify at bootstrap).
-- **Deactivation:** uses Better Auth ban. The user cannot log in, and their open sessions are revoked. Reactivation lifts the ban.
+- **Rate limit:** Better Auth's built-in rate limiter, turned on explicitly (`rateLimit.enabled`), so it also applies outside production.
+- **Session checks:** `src/proxy.ts` sends a request with no session cookie to `/login` (a cookie check only). Pages call `requireActor()`, which redirects to `/login` without a valid session and to `/change-password` while one is due. Server actions go through `defineAction`, which returns `UNAUTHENTICATED` without a session. See [error-handling.md](error-handling.md).
+- **Deactivation:** uses Better Auth ban. The user cannot log in, and their open sessions are revoked. A banned user also gets no actor, even with a live session. Reactivation lifts the ban.
 - **No email in the MVP,** so there are no invite or reset emails. An admin resets passwords.
 
 ## Authorization
 
-- One module, `src/server/authz.ts`, exposes `can(actor, action, resource)`. Every server action calls it before doing anything.
+- One module, `src/server/authz.ts`, exposes `can(actor, action, resource)` and `assertCan()`. The services behind the server actions call `assertCan()` before changing anything.
+- The actor (`src/server/session.ts`) carries the user's active workspace and project roles (`removed_at` not set).
 - Every query filters by `org_id` and by the actor's active membership (`removed_at` not set).
 - A resource outside the actor's scope returns `NOT_FOUND`, not `FORBIDDEN`, so its existence does not leak.
 
@@ -41,6 +43,7 @@
 | View project board, for any date and member | yes | own WS | own project | own project, own row and items only (read-only) |
 | View 30-day member summary | all rows | all rows, own WS | all rows, own project | own row only |
 | Own plan, EOD and leave | yes | yes | yes | yes |
+| Raise a blocker on a work item | yes | own WS | own project | own project |
 | Resolve blocker | yes | own WS | own project | own blocker |
 | Create work item; add comment or progress note | yes | own WS | own project | own project |
 | Plan a work item in my daily plan | own or unassigned items | own or unassigned items | own or unassigned items | own or unassigned items |
@@ -63,3 +66,7 @@
 - The work item rows (plan own or unassigned items, re-estimate, delete planned or not, permanent overrun notes) come from the "work items first" change. See [work-items](../features/work-items/functionality.md).
 - On the project board, members see only their own plans, EOD updates, over-estimate items and blockers; leads, workspace admins and the Super Admin see everyone's (user's call, 2026-12-07, replacing the earlier two-way visibility).
 - The reactivate, demote, remove, un-archive, un-cancel and remove-leave rows were added by the readiness review (agent's calls).
+- Making a plain member a workspace admin (`workspaceMember.promote`) was added on 2026-12-05. Making an admin a member again stays with the Super Admin, so workspace admins cannot demote each other. See [decisions.md](decisions.md).
+- `can()` returns yes for the Super Admin on every action. Rules that bind the Super Admin too, such as planning only own or unassigned items, are checked in the service instead.
+- Board visibility is not a `can()` action. `canSeeWholeBoard` in `src/server/board/states.ts` decides it for both board tabs and for the leave controls on member rows.
+- Pages hide controls the actor cannot use (`src/server/work-item-permissions.ts`, built on `can()`). The server still checks every action.

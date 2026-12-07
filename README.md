@@ -18,9 +18,9 @@ Daily plans, end-of-day updates and a project board for teams, built on work ite
 
 Dinacharya is an internal web portal for daily work tracking. Without it, project leads cannot see each day what each member planned, finished and is stuck on, so missed work goes unnoticed.
 
-Dinacharya turns every activity into a **work item** with a type, a description and an estimate in days. Each morning, members pick the work items they will work on. At the end of the day, they post an update on each one. Blockers reach the lead at once. Leads get a digest when a plan or update is missing, work is not done, or a work item runs over its estimate. On the **project board**, anyone in the project can see who did what on any date.
+Dinacharya turns every activity into a **work item** with a type, a description and an estimate in days. Each morning, members pick the work items they will work on. At the end of the day, they post an update on each one. Blockers reach the lead at once. Leads get a digest when a plan or update is missing, work is not done, or a work item runs over its estimate. On the **project board**, leads see who did what on any date, and members see their own days.
 
-It works the same for engineering teams (developers, QA) and for non-engineering teams such as operations, support and research. Visibility goes both ways: members see their teammates' plans too, so the tool reports work rather than watching people.
+It works the same for engineering teams (developers, QA) and for non-engineering teams such as operations, support and research. Leads and admins see the whole team on the board. A member sees only their own row there, which keeps the tool from feeling like surveillance.
 
 ## Contents
 
@@ -42,9 +42,10 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 
 - **Today** (`/today`): one home screen, grouped by workspace and then project. It shows yesterday's EOD until plan-due, the morning plan with suggestions, today's entries and the EOD form.
 - **Morning plan:** pick work items assigned to you or unassigned. Items still in progress from the previous working day are suggested.
+- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and tags. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**.
 - **EOD update:** mark each entry Done, Partial or Not done, add a note, and flag the work item as complete when it is.
 - **Overrun prompt:** when an item passes its estimate, the EOD form asks for a reason and a new estimate.
-- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags.
+- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags. The reporter, the project's leads and admins can delete an item, even one already planned.
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
@@ -55,18 +56,18 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 Leads post plans and EOD updates like any member. They also get:
 
 - **Project board, Day tab:** who planned, who posted an EOD, who is late or on leave, every entry with its status and notes, open blockers and over-estimate items, for any date and any member.
-- **Project board, Summary tab:** a sortable 30-day table per member, with on-time plans, late and missing plans and EODs, entry outcomes, completed items, overruns and blockers raised.
+- **Project board, Summary tab:** a sortable 30-day table per member, with on-time plans, late and missing plans and EODs, entry outcomes, completed items, overruns and blockers raised. It has the same member and tag filters as the Day tab.
 - **Instant blocker alerts**, and the right to resolve blockers in their project.
 - **Digests** when plans or EOD updates are missing, work is not done, or items run over.
 - **Leave on behalf** of a project member who cannot log in.
 
 ### For workspace admins
 
-Workspace settings (`/w/[ws]/settings`) with five tabs:
+Workspace settings (`/w/[ws]/settings`, linked from the app bar) with five tabs:
 
 | Tab | What it does |
 |---|---|
-| Users | Create accounts with a temporary password, add existing users, make admins, reset passwords, deactivate, reactivate, remove |
+| Users | Create accounts with a temporary password and a role, add existing users (suggested as you type), make admins, reset passwords, deactivate, reactivate, remove |
 | Projects | Create, rename, archive and un-archive projects; add members and set leads |
 | Schedule | Timezone, working days, plan-due and EOD-due times |
 | Tags | Rename, recolour or delete the workspace's tags |
@@ -86,16 +87,19 @@ Workspace settings (`/w/[ws]/settings`) with five tabs:
 Each workspace has its own timezone, working days, holidays and two due times: **plan-due** (default 10:30) and **EOD-due** (default 19:00).
 
 1. **Morning, before plan-due.** The member opens Today, picks work items for each project and submits the plan. A plan submitted after plan-due is marked late. "No work on this project today" covers days with nothing to do.
-2. **During the day.** The member adds or removes entries and creates new work items from Today when needed. A blocker can be raised on any item, and the project's leads are alerted at once.
+2. **During the day.** The member adds or removes entries and creates new work items from Today when needed. If a submitted plan loses its last entry, it goes back to not submitted and must be submitted again. A blocker can be raised on any item, and the project's leads are alerted at once.
 3. **End of day, before EOD-due.** The member sets each entry to Done, Partial or Not done. Partial and Not done need a note. An over-estimate item needs an overrun reason and a new estimate.
 4. **Next morning.** Yesterday's EOD can still be posted or edited until plan-due. Then the day **locks**: entries left without an update count as Not done ("no EOD").
+
+Nothing is late or missing on a non-working day or a holiday, and full-day leave excuses the day.
 
 Every plan entry points to a real work item, so each planned day adds to that item's days worked. An overrun is noticed and explained at EOD, not found weeks later.
 
 ### What leads see
 
 - On the Board's **Day** tab, a lead picks a date and optionally one member. The tab shows counts (plans, missing plans, EODs, missing EODs, leave, open blockers, over-estimate items), one row per member with their entries, and panels for over-estimate items and open blockers.
-- On the Board's **Summary** tab, a lead sees the last 30 days per member. Clicking a name opens that member's most recent day on the Day tab. Members see only their own row.
+- On the Board's **Summary** tab, a lead sees the last 30 days per member, filtered by member or tag if needed. Clicking a name opens that member's most recent day on the Day tab.
+- A member sees a read-only board with only their own row, the over-estimate items assigned to them and the blockers on their items or raised by them. Their Summary tab shows only their own row.
 
 ### Tags
 
@@ -116,11 +120,12 @@ Roles belong to a membership, so one person can be a workspace admin in one work
 |---|:-:|:-:|:-:|:-:|
 | Create workspaces and workspace admins | ✓ | | | |
 | Create users, manage projects, schedule, tags and holidays | ✓ | own workspace | | |
-| View the project board | ✓ | own workspace | own project | own project, read-only |
+| View the project board | ✓ | own workspace | own project | own project, own row only, read-only |
 | View the 30-day summary | all rows | all rows | all rows | own row |
 | Post own plan, EOD and leave | ✓ | ✓ | ✓ | ✓ |
 | Create work items, add notes and tags | ✓ | own workspace | own project | own project |
-| Edit, re-estimate or delete work items | ✓ | own workspace | any in own project | own items only |
+| Edit or delete work items | ✓ | own workspace | any in own project | items they reported |
+| Re-estimate work items | ✓ | own workspace | any in own project | items they reported or are assigned |
 | Resolve a blocker | ✓ | own workspace | own project | own blockers |
 | Record leave for someone else | ✓ | workspace members | project members | |
 
@@ -231,7 +236,7 @@ Scheduled alerts come from `runDueChecks`. Locally there is no cron, so run it b
 ```sh
 pnpm tick                                       # run the checks once, now
 pnpm tick --at "2026-12-03T19:05:00+05:30"      # run them as if it were that time
-pnpm tick:loop                                  # run now, then every 2 hours, until stopped
+pnpm tick:loop                                  # run now, then every 2 hours (minute 45 UTC of odd hours), until stopped
 ```
 
 Each prints a JSON summary of what it did. The checks are idempotent, so running them again is safe.
@@ -270,7 +275,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 | `pnpm db:migrate` | Applies migrations to `DATABASE_URL` |
 | `pnpm db:seed` | Creates the organisation and the first Super Admin |
 | `pnpm db:seed:demo` | Loads the demo organisation (local databases only) |
-| `pnpm tick`, `pnpm tick:loop` | Runs the scheduled checks once, or every 2 hours |
+| `pnpm tick`, `pnpm tick:loop` | Runs the scheduled checks once, or now and then every 2 hours |
 | `pnpm user:reset-password` | Operator script: sets a temporary password for `USER_EMAIL` to `NEW_PASSWORD`. It has no permission check; see [docs/operations.md](docs/operations.md#reset-a-password). |
 
 ## Project structure
@@ -282,7 +287,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │   │   ├── (auth)/         login and change-password
 │   │   ├── (app)/          today, leave, admin, and w/[ws]/… (project, board, work items, settings)
 │   │   └── api/            Better Auth, the notification bell and the cron tick
-│   ├── components/         feature UI (today, board, work-items, blockers, bell) and ui/ primitives
+│   ├── components/         feature UI (today, board, work-items, blockers, bell), register/ layout pieces, ui/ primitives
 │   ├── lib/                shared helpers: validation, tags, day lock, formatting, useAction
 │   └── server/             server-only code
 │       ├── actions/        Server Actions called by forms

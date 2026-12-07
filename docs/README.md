@@ -3,9 +3,9 @@
 Dinacharya (दिनचर्या, "daily routine") is an internal web portal for daily work tracking.
 - **Work items first:** every activity starts as a work item (Task, Bug, Feature, Improvement, Research or Support), created with a description and an estimate in days.
 - **Daily cycle:** each morning, members pick the work items they will work on. At the end of the day, they post an update on each one.
-- **Leads:** blockers reach the project lead at once. Leads get a digest when plans or updates are missing, work is not done, or a work item runs over its estimate. On the project board, leads and workspace admins can see who did what on any date.
+- **Leads:** blockers reach the project lead at once. Leads get a digest when plans or updates are missing, work is not done, or a work item runs over its estimate. On the project board, leads and workspace admins can see who did what on any date. A member sees only their own row.
 
-Status: design approved on 2026-12-02 and changed the same day to "work items first". A readiness review on 2026-12-02 fixed contradictions and recorded the owner's hosting and repository decisions. The app is built: sprints 1 to 9 are merged, and sprint 10 deployed the pilot on 2026-12-05 (see [sprints/README.md](sprints/README.md) for what remains). Changes since then are recorded in the feature docs. To run the app, start with the repository's [README](../README.md).
+Status: design approved on 2026-12-02 and changed the same day to "work items first". A readiness review on 2026-12-02 fixed contradictions and recorded the owner's hosting and repository decisions. The app is built: sprints 1 to 9 are merged, and sprint 10 deployed the pilot on 2026-12-05 (see [sprints/README.md](sprints/README.md) for what remains). Changes since then (PRs #11 to #18: the Calendar Leaf redesign, workspace roles, tags and priority in Today's new-item pop-up, board filters, no late marks on days off, deleting planned work items, a member-only board, and reopening an emptied plan) are recorded in the feature docs, not in a sprint. To run the app, start with the repository's [README](../README.md).
 
 ## Docs map
 

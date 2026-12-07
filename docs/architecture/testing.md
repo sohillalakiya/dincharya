@@ -2,30 +2,37 @@
 
 ## Test levels
 
-- **Vitest unit tests:**
-  - the `can()` permission matrix
-  - `time.ts`: DST, timezones, working days
+- **Vitest unit tests** (`tests/unit`, Vitest project `unit`, `pnpm test:unit`):
+  - the `can()` permission matrix, and which work item controls a page shows
+  - `time.ts`: DST, timezones, working days, `previousWorkingDay` across weekends and holidays
   - the digest builder, including the empty digest
-  - days worked (submitted plans only) and the over-estimate rule (including 0.5-day estimates)
+  - the over-estimate rule (including 0.5-day estimates) and estimate validation
   - the day lock: entries still `planned` on a locked day read as `not_done`
-  - next-morning suggestions
-  - tag name rules and case-insensitive reuse of existing tags
-  - workspace slug rules
-  - `previousWorkingDay` across weekends and holidays
-- **Vitest integration tests on a real Postgres in Docker** (a Postgres service container in GitHub Actions):
-  - server actions
-  - `pnpm db:seed` run twice
-  - `runDueChecks` with a fixed `now`
-  - idempotency, and catch-up of the previous working day
+  - board plan and EOD states, including non-working days, and the 30-day summary maths
+  - tag name rules, workspace slug rules, password rules and membership dates
+  - the action wrapper, result helpers, environment parsing, the cron secret check, logs and the next tick time
+  - the demo seed's local-database guard
+- **Vitest integration tests on a real Postgres** (`tests/integration`, Vitest project `integration`, `pnpm test:integration`). They run against `TEST_DATABASE_URL`, one file at a time; `tests/global-setup.ts` applies the migrations first. Locally the database runs in Docker Compose; in GitHub Actions it is a Postgres service container.
+  - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete), tags, plans, EOD updates, blockers, leave and holidays
+  - deleting a planned work item: entries leave open plans, and today's emptied submitted plan goes back to not submitted
+  - `pnpm db:seed` run twice, and the demo seed
+  - `runDueChecks` with a fixed `now`, eligibility, idempotency, and catch-up of the previous working day
+  - next-morning suggestions and the day lock
   - 30-day member summary counts (expected days, on-time %, completed items) against seeded data, including a member who joined or was removed inside the range
-  - the board for a past date filtered to one member
+  - the board for a past date filtered to one member, and a plain member seeing only their own row
   - leave and holiday skips
   - cross-project access
-- **Playwright end-to-end tests:**
-  - An admin creates a user, who is forced to change the password.
-  - A member creates a work item, plans it, then submits an EOD update.
-  - A work item goes over estimate, and the EOD form demands a reason and a new estimate.
-  - A tick runs, and the lead sees the digest in the bell.
+  - the tick route's secret check
+- **Playwright end-to-end tests** (`tests/e2e`, `pnpm test:e2e`). Playwright starts its own dev server on port 3100 against `TEST_DATABASE_URL`, resets that database and loads fixtures in `tests/e2e/global-setup.ts`, and runs one spec at a time (one worker), because the specs share the database and Better Auth's login rate limiter.
+  - The seeded Super Admin logs in and is forced to change the password.
+  - A WS admin creates a user, adds them to a project, and later removes them from the workspace.
+  - A member keeps a suggestion, picks an item from search, creates a work item, and submits the plan; a work item created after submitting is added only with "Add to plan & submit".
+  - A work item is created with tags, filtered by tag, re-estimated, and the lead sees it over estimate; another item is deleted from the list's row menu.
+  - A member submits an EOD update with an overrun reason and new estimate, then raises a blocker that alerts the lead.
+  - A tick runs, and the lead sees the digest in the bell; a member with no plan gets a `plan_reminder`.
+  - The board's date and member filters and Summary sort; a plain member sees only their own row on both tabs.
+  - Leave from `/leave` and from the board, and schedule settings.
+- **Production smoke test** (`tests/e2e/smoke-prod.spec.ts`, `pnpm test:smoke` with `BASE_URL`, `playwright.prod.config.ts`): read-only checks against the live app. It never logs in and writes nothing.
 
 `runDueChecks(now)` takes `now` as a parameter, so tests can run any time of day without a fake clock.
 
@@ -35,7 +42,7 @@ Each feature's `functionality.md` lists its acceptance criteria, and each criter
 
 ## Build verification (future work)
 
-- **Each phase:** `pnpm lint && pnpm typecheck && pnpm test` pass locally and in GitHub Actions CI, with integration tests against Postgres.
-- **End to end:** `pnpm test:e2e` (Playwright) covers user creation, the forced password change, plan, EOD, tick and the lead's digest.
+- **Each change:** `pnpm lint && pnpm typecheck && pnpm test` pass locally and in GitHub Actions CI, with integration tests against Postgres.
+- **End to end:** `pnpm test:e2e` (Playwright) runs locally and as its own CI job. It covers user creation, the forced password change, plan, EOD, tick and the lead's digest.
 - **Manual:** `pnpm db:migrate && pnpm db:seed:demo` loads a demo organisation. Then run `pnpm tick --at "2026-12-03T19:05:00+05:30"` and check the lead's bell.
 - **Deploy:** `curl -X POST -H "Authorization: Bearer $CRON_SECRET" https://<app>/api/cron/tick` returns a JSON summary, and the same call without the header returns 401. A manual run of the `tick.yml` workflow succeeds. See [configuration.md](configuration.md#pilot-deploy).

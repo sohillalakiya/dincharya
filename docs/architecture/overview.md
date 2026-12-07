@@ -19,9 +19,9 @@ Dinacharya is a new, standalone internal web portal. It does not reuse the exist
 
 ## Constraints
 
-- **Stack:** Next.js 16 App Router, TypeScript, PostgreSQL. Versions in use in sibling repos (launcher-console, idb-next) on 2026-12-02: Next 16.4.x, React 19.2, Drizzle 0.45.x, Tailwind 4, Vitest 4, Zod 4. Pin exact versions with `pnpm view` at bootstrap.
+- **Stack:** Next.js 16 App Router, TypeScript, PostgreSQL. Pinned in `package.json`: Next 16.5, React 19.3, Drizzle ORM 0.45.4 (drizzle-kit 0.31), Better Auth 1.6.35, Zod 4.6, Tailwind 4.3, Vitest 4.1, Playwright 1.65, date-fns 4 with `@date-fns/tz`.
 - **Package manager:** pnpm (agent's call).
-- **Repository and CI:** GitHub, with GitHub Actions running lint, typecheck and tests on every push and pull request (user's decision). See [configuration.md](configuration.md#github-actions).
+- **Repository and CI:** GitHub, with GitHub Actions running lint, typecheck, unit and integration tests, and the Playwright tests on every push and pull request (user's decision). See [configuration.md](configuration.md#github-actions).
 - **Hosting (user's decision, risk accepted):** the pilot runs on Vercel Hobby with Neon Free.
   - Vercel Hobby is for non-commercial use only, and Vercel can suspend a Hobby project without notice. The user accepts this risk for the pilot.
   - Company work data is stored on Neon, a third party.
@@ -47,11 +47,11 @@ Browser ──────────────> Next.js 16 app (Vercel) ─�
 GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 ```
 
-- **App:** one Next.js 16 App Router app. Server Actions handle all forms. Route handlers exist only for `GET /api/notifications` (the bell) and `POST /api/cron/tick`.
+- **App:** one Next.js 16 App Router app, with Cache Components on (`next.config.ts`). Server Actions handle all forms. Route handlers exist only for Better Auth (`/api/auth/[...all]`), `GET /api/notifications` (the bell) and `POST /api/cron/tick`. A proxy (`src/proxy.ts`) sends a visitor with no session cookie to `/login`; pages and actions still check the session themselves.
 - **Database:** PostgreSQL, on Neon in the cloud and in Docker Compose locally. Drizzle ORM 0.45 with drizzle-kit migrations. See [data-model.md](data-model.md).
 - **Auth and permissions:** Better Auth 1.6.x with email and password, plus one `can()` module for every permission check. See [auth-permissions.md](auth-permissions.md).
 - **Time:** IANA timezones through a tested helper, `src/server/time.ts`. See [scheduler.md](scheduler.md#time-helper).
-- **UI:** Tailwind 4 with shadcn/ui components.
+- **UI:** Tailwind 4 with shadcn/ui components on Base UI, sonner toasts, and light and dark themes. The look ("Calendar Leaf") is described in [DESIGN.md](../../DESIGN.md).
 - **Configuration:** environment variables, seed and deploy steps are in [configuration.md](configuration.md).
 - **Project location** (agent's call): `/home/sohil/code/dev/dinacharya`.
 
@@ -62,13 +62,16 @@ GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 | Route | Who | Feature doc |
 |---|---|---|
 | `/login`, `/change-password` | everyone | [users-and-auth](../features/users-and-auth/screens.md) |
+| `/` | everyone | redirects to `/today` |
 | `/admin` | Super Admin | [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md) |
 | `/today` | every member | [daily-plan-and-eod](../features/daily-plan-and-eod/screens.md), [blockers](../features/blockers/screens.md) |
-| `/w/[ws]/p/[key]/board?date=YYYY-MM-DD&member=<userId>`, `?tab=summary` | project members, WS admins | [project-board](../features/project-board/screens.md) |
-| `/w/[ws]/p/[key]/work-items`, `/w/[ws]/p/[key]/work-items/[number]` | project members, WS admins | [work-items](../features/work-items/screens.md) |
-| `/w/[ws]/settings/{users,projects,schedule,tags,holidays}` (bare `/w/[ws]/settings` redirects to `users`) | WS admins, Super Admin | tabs split across [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md), [work-items](../features/work-items/screens.md) (Tags), [leave-and-holidays](../features/leave-and-holidays/screens.md) |
+| `/w/[ws]/p/[key]` | project members, WS admins, Super Admin | project home: links to the board and work items |
+| `/w/[ws]/p/[key]/board?date=YYYY-MM-DD&member=<userId>&tagIds=<ids>`, `?tab=summary` | project members (only their own row), leads, WS admins, Super Admin | [project-board](../features/project-board/screens.md) |
+| `/w/[ws]/p/[key]/work-items`, `/w/[ws]/p/[key]/work-items/[number]` | project members, WS admins, Super Admin | [work-items](../features/work-items/screens.md) |
+| `/w/[ws]/settings/{users,projects,schedule,tags,holidays}` and `/w/[ws]/settings/projects/[key]` (one project's members and leads); bare `/w/[ws]/settings` redirects to `users` | WS admins, Super Admin | tabs split across [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md), [work-items](../features/work-items/screens.md) (Tags), [leave-and-holidays](../features/leave-and-holidays/screens.md) |
 | `/leave` | every member | [leave-and-holidays](../features/leave-and-holidays/screens.md) |
 | header bell | every member | [notifications](../features/notifications/screens.md) |
+| `/api/auth/*` | Better Auth (login, logout, sessions) | [users-and-auth](../features/users-and-auth/functionality.md) |
 | `GET /api/notifications` | logged-in users | [notifications](../features/notifications/functionality.md) |
 | `POST /api/cron/tick` | GitHub Actions with the secret | [scheduler](scheduler.md) |
 
