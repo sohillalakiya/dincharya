@@ -38,7 +38,7 @@
 | Remove a user from a workspace | yes | own WS, plain users only | no | no |
 | Make a plain member a workspace admin (row menu, or Role: Admin when creating or adding a user) | yes | own WS, plain users only | no | no |
 | WS schedule; create, rename, archive and un-archive projects; project members and leads; holidays | yes | own WS | no | no |
-| View project board, for any date and member | yes | own WS | own project | own project (read-only) |
+| View project board, for any date and member | yes | own WS | own project | own project, own row and items only (read-only) |
 | View 30-day member summary | all rows | all rows, own WS | all rows, own project | own row only |
 | Own plan, EOD and leave | yes | yes | yes | yes |
 | Resolve blocker | yes | own WS | own project | own blocker |
@@ -47,7 +47,7 @@
 | Change work item status (in progress, done, reopen) or assignee (including self-assign) | yes | own WS | own project | own project |
 | Edit work item title, description, type, priority; cancel or un-cancel | yes | own WS | any in project | own items only |
 | Re-estimate a work item | yes | own WS | any in project | items I reported or am assigned to |
-| Delete a work item that has no plan entries | yes | own WS | any in project | own items only |
+| Delete a work item, planned or not | yes | own WS | any in project | items they reported only |
 | Delete a comment or progress note | yes | own WS | any in project | own notes only |
 | Add or remove tags on a work item (creating a new tag by name) | yes | own WS | own project | own project |
 | Rename, recolour or delete workspace tags | yes | own WS | no | no |
@@ -60,6 +60,6 @@
 - User management follows the user's rule. The Super Admin creates workspaces and workspace admins. Workspace admins create users and projects, and assign users to projects.
 - The password-reset limit is an agent's call for security. Without it, an admin of workspace A could reset the password of someone who also belongs to workspace B, and then log in as them there. Reactivation and removal from a workspace follow the same idea: a WS admin manages only plain users.
 - The status, assignee and proxy-leave rows are agent's calls from the builder check.
-- The work item rows (plan own or unassigned items, re-estimate, delete only with no plan entries, permanent overrun notes) come from the "work items first" change. See [work-items](../features/work-items/functionality.md).
-- Members can read their teammates' plans in the same project (agent's call). This keeps visibility two-way.
+- The work item rows (plan own or unassigned items, re-estimate, delete planned or not, permanent overrun notes) come from the "work items first" change. See [work-items](../features/work-items/functionality.md).
+- On the project board, members see only their own plans, EOD updates, over-estimate items and blockers; leads, workspace admins and the Super Admin see everyone's (user's call, 2026-12-07, replacing the earlier two-way visibility).
 - The reactivate, demote, remove, un-archive, un-cancel and remove-leave rows were added by the readiness review (agent's calls).

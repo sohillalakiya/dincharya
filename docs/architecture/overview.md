@@ -14,7 +14,7 @@ Dinacharya is a new, standalone internal web portal. It does not reuse the exist
 - **Non-goals (MVP):** see [Out of scope](#out-of-scope).
 - **Anti-goals:**
   - Alert spam: one digest per project per check, never one alert per task, and no digest when there is nothing to report.
-  - Surveillance feel: members see their teammates' plans too, so visibility goes both ways.
+  - Surveillance feel: kept small by showing members their own board only; leads and admins see the team (user's call, 2026-12-07).
   - Data leaking between projects or organisations.
 
 ## Constraints

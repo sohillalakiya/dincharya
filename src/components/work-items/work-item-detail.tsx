@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 import { BlockerList } from "@/components/blockers/blocker-list";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { ConfirmAction } from "@/components/confirm-action";
+import { DELETE_ITEM_DESCRIPTION } from "@/components/work-items/delete-work-item";
 import { PageContainer } from "@/components/page-header";
 import { TagInput } from "@/components/tag-input";
 import {
@@ -233,11 +234,10 @@ function WorkItemEditDialog({ item }: { item: WorkItemDetail }) {
  * from `open`; "Mark done" from `in_progress`; "Reopen" only from `done` (never offered otherwise,
  * per the brief); none once `cancelled` (un-cancel first).
  *
- * Cancel / Un-cancel and Delete are rendered regardless of the actor's role: `workItem.edit` is
- * narrower than `project.view` (reporter/leads/WS admins/Super Admin only), and whether the item has
- * plan entries (which blocks Delete, per screens.md) isn't known client-side either, so a denied
- * actor gets the server's `NOT_FOUND`/`CONFLICT` as a toast and in the `ErrorAlert` instead of a
- * hidden button. Cancel and Delete ask first (ConfirmAction); the rest are easy to undo.
+ * Edit, Cancel / Un-cancel and Delete show only when the server worked out (`workItemPermissions`)
+ * that the actor may use them: `workItem.edit`, i.e. the reporter, leads, WS admins and the Super
+ * Admin. The server still checks, so a stale page gets its `NOT_FOUND` as a toast and in the
+ * `ErrorAlert`. Cancel and Delete ask first (ConfirmAction); the rest are easy to undo.
  */
 function WorkItemActions({
   item,
@@ -334,7 +334,7 @@ function WorkItemActions({
           <ConfirmAction
             label="Delete"
             title={`Delete ${itemKey}?`}
-            description="This can't be undone."
+            description={DELETE_ITEM_DESCRIPTION}
             disabled={submitting}
             onConfirm={async () => {
               setPending("delete");

@@ -38,7 +38,7 @@ Rules behind these screens: [functionality.md](functionality.md).
   - A box to add a comment or progress note.
   - A delete action on comment and progress notes, shown only to the note's author, leads and admins. Overrun and re-estimate notes are permanent and have none.
   - Times show in the workspace's timezone.
-- **Delete** button, shown only when the item has no plan entries and the user is allowed to delete it.
+- **Delete** button, shown only to users allowed to delete the item (its reporter, leads, admins). It asks first, saying the item leaves open day plans and its history is hidden.
 
 ## `/w/[ws]/settings`: Tags tab (workspace admins)
 

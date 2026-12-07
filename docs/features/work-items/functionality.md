@@ -78,7 +78,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 | Change status (in progress, done, reopen) or assignee, including self-assign | any project member |
 | Edit title, description, type, priority; cancel or un-cancel | the reporter, project leads, WS admins, Super Admin |
 | Re-estimate | the assignee, the reporter, project leads, WS admins, Super Admin |
-| Delete (only if it has no plan entries) | the reporter, project leads, WS admins, Super Admin |
+| Delete, planned or not | the reporter, project leads, WS admins, Super Admin |
 | Add or remove tags on an item (creating new tags by name) | any project member |
 | Rename, recolour or delete workspace tags | WS admins, Super Admin |
 
@@ -86,8 +86,9 @@ Full matrix: [auth-permissions.md](../../architecture/auth-permissions.md).
 
 ## Delete and cancel
 
-- An item can be deleted only if no plan entry points to it. Deleting sets `deleted_at`: the item leaves the list but stays in the database.
-- An item with plan entries cannot be deleted (`CONFLICT`). It can be cancelled instead, which keeps its daily log (agent's call).
+- Any item can be deleted, including one that has been planned (user's call, 2026-12-07). Deleting sets `deleted_at`: the item leaves the list but stays in the database.
+- In the same step, its entries leave every day plan whose EOD update isn't submitted yet, whoever's plan it is. Entries in plans with a submitted EOD update stay in the database as history, but the board, the summary, Today and the item's daily log no longer show a deleted item.
+- To keep an item's history visible, cancel it instead of deleting it.
 - A cancelled item can be un-cancelled. See [Reopen and un-cancel](#work-items).
 
 ## Notifications
@@ -122,7 +123,7 @@ See [notifications](../notifications/functionality.md).
 | Item cancelled while planned today | The plan entry stays; EOD for it is still allowed (agent's call) |
 | Item reassigned after it was planned today | Today's entry stays with the member who planned it |
 | Assignee removed from the project | Item keeps the assignee until someone changes it (agent's call) |
-| Delete an item that has plan entries | `CONFLICT`; cancel instead |
+| Delete an item that has plan entries | Allowed; it leaves open plans, and its history is hidden |
 | Re-estimate below days worked | `VALIDATION` |
 | Estimate sent in the edit form after creation | Ignored; only Re-estimate changes it |
 | Done item with plan entries reopened | Becomes `in_progress`, `completed_at` cleared |
@@ -137,7 +138,7 @@ See [notifications](../notifications/functionality.md).
 
 - [x] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
 - [x] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
-- [x] A member can delete their own item that has no plan entries but not another member's, and a lead can delete any item that has no plan entries. Deleting an item that has plan entries fails with `CONFLICT`, and cancelling it works. Deleted items leave the list but stay in the database.
+- [x] A member can delete their own item but not another member's (even one assigned to them), and a lead, a WS admin and the Super Admin can delete any item, planned or not. Deleting a planned item removes it from open day plans and keeps its entries in EOD-submitted plans. Deleted items leave the list but stay in the database.
 - [x] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
 - [x] A user cannot open another project's work item by URL (`NOT_FOUND`).
 - [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.

@@ -47,7 +47,7 @@ Design approved by the user on 2026-12-02.
 - Drizzle 0.45 stable, not the v1 release candidate.
 - shadcn/ui components.
 - Bell polling every 30 seconds.
-- Members can read teammates' plans.
+- Members can read teammates' plans (replaced 2026-12-07: on the board a member sees only their own plans and items; leads and admins see everyone's).
 - Edit windows for plan and EOD.
 - "No work today" option.
 - Alerts go to workspace admins when a project has no lead.

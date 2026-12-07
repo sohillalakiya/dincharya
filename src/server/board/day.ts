@@ -3,7 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import { isMemberOn } from "@/lib/membership";
-import { eodState, planState, type EodState, type LeavePart, type PlanState } from "@/server/board/states";
+import { canSeeWholeBoard, eodState, planState, type EodState, type LeavePart, type PlanState } from "@/server/board/states";
 import type { createDb } from "@/server/db";
 import {
   blockers,
@@ -168,10 +168,16 @@ export type GetBoardDayInput = {
  * gives an empty `members[]`, not an error. `tagIds` narrows `members[].entries` to entries whose
  * work item has any of the given tags (same "any tag matches" semantics as `listWorkItems`); omitted
  * or empty does no filtering.
+ *
+ * Visibility (`canSeeWholeBoard`): the Super Admin, a workspace admin and this project's lead see
+ * everything above. A plain member sees only their own row, the over-estimate items assigned to
+ * them, and the open blockers on their items or raised by them; `counts` count only what they see,
+ * and a `memberId` for anyone else gives an empty `members[]`.
  */
 export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput): Promise<BoardDay> {
   const project = await getProjectByKey(db, actor, input.wsSlug, input.key);
   const projectId = project.id;
+  const seeAll = canSeeWholeBoard(actor, project);
 
   const [wsRow] = await db.select().from(workspaces).where(eq(workspaces.id, project.workspaceId));
   if (!wsRow) throw new AppError("NOT_FOUND", "Not found");
@@ -377,6 +383,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
   const openBlockers: BoardBlocker[] = [];
   const openBlockersByAssignee = new Map<string, BoardBlocker[]>();
   for (const row of openBlockerRows) {
+    if (!seeAll && row.assigneeId !== actor.userId && row.raisedBy !== actor.userId) continue;
     const blocker: BoardBlocker = {
       id: row.id,
       description: row.description,
@@ -405,7 +412,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
   }
   for (const p of planRows) shownIds.add(p.userId);
 
-  const allMembers: BoardMemberRow[] = [...shownIds].map((userId) => {
+  const allMembers: BoardMemberRow[] = [...shownIds].filter((userId) => seeAll || userId === actor.userId).map((userId) => {
     const memberRow = memberByUser.get(userId);
     const plan = planByUser.get(userId);
     const leave = leaveByUser.get(userId);
@@ -437,7 +444,8 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
 
   allMembers.sort((a, b) => a.name.localeCompare(b.name));
 
-  const overEstimateIds = [...itemMap.values()].filter((i) => i.overEstimate).map((i) => i.id);
+  const visibleOverEstimate = [...itemMap.values()].filter((item) => item.overEstimate && (seeAll || item.assigneeId === actor.userId));
+  const overEstimateIds = visibleOverEstimate.map((i) => i.id);
   const overrunNotes =
     overEstimateIds.length === 0
       ? []
@@ -451,9 +459,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
     if (!latestOverrunByItem.has(n.workItemId)) latestOverrunByItem.set(n.workItemId, n.body);
   }
 
-  const overEstimate: OverEstimateItem[] = [...itemMap.values()]
-    .filter((item) => item.overEstimate)
-    .map((item) => ({
+  const overEstimate: OverEstimateItem[] = visibleOverEstimate.map((item) => ({
       workItemId: item.id,
       number: item.number,
       title: item.title,

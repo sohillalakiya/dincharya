@@ -6,6 +6,7 @@ import { blockers, dayPlans, holidays, leaves, planEntries, projects, tags, work
 import { getSuggestions } from "@/server/queries/plannable";
 import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
+import { canDeleteWorkItem } from "@/server/work-item-permissions";
 import {
   dueAt,
   isLocked,
@@ -34,6 +35,10 @@ type PlanEntryRow = {
   eodNote: string | null;
   itemCompleted: boolean;
   estimateDays: number;
+  projectId: string;
+  workspaceId: string;
+  reporterId: string;
+  assigneeId: string | null;
 };
 
 /** The `day_plans` row for one project/date, or `null` when none has been started yet. */
@@ -70,6 +75,8 @@ export type EntryView = {
   blocked: boolean;
   /** The work item's tags, by name. */
   tags: ProjectTag[];
+  /** Whether the actor may delete the work item itself (`canDeleteWorkItem`), not just remove the entry. */
+  canDeleteItem: boolean;
 };
 
 /** A work item offered as a one-click addition to today's plan (`getSuggestions`, in `plannable.ts`). */
@@ -132,7 +139,14 @@ export type TodayView = TodayWorkspaceView[];
  * per Task 6.3's brief) so the "today" and "yesterday" entry selects build the exact same shape
  * from the day lock onward rather than keeping two copies that could quietly diverge.
  */
-function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blocked: boolean, tags: ProjectTag[]): EntryView {
+function toEntryView(
+  actor: Actor,
+  row: PlanEntryRow,
+  daysWorked: number,
+  locked: boolean,
+  blocked: boolean,
+  tags: ProjectTag[],
+): EntryView {
   return {
     id: row.id,
     workItemId: row.workItemId,
@@ -150,6 +164,7 @@ function toEntryView(row: PlanEntryRow, daysWorked: number, locked: boolean, blo
     overEstimate: isOverEstimate(daysWorked, row.estimateDays),
     blocked,
     tags,
+    canDeleteItem: canDeleteWorkItem(actor, { id: row.projectId, workspaceId: row.workspaceId }, row),
   };
 }
 
@@ -226,10 +241,16 @@ async function loadYesterday(
       eodNote: planEntries.eodNote,
       itemCompleted: planEntries.itemCompleted,
       estimateDays: workItems.estimateDays,
+      projectId: workItems.projectId,
+      workspaceId: projects.workspaceId,
+      reporterId: workItems.reporterId,
+      assigneeId: workItems.assigneeId,
     })
     .from(planEntries)
     .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
-    .where(eq(planEntries.dayPlanId, dp.id))
+    .innerJoin(projects, eq(workItems.projectId, projects.id))
+    // A deleted item's entry stays in a closed plan as history, but isn't shown.
+    .where(and(eq(planEntries.dayPlanId, dp.id), isNull(workItems.deletedAt)))
     .orderBy(asc(planEntries.position));
 
   const workItemIds = entryRows.map((r) => r.workItemId);
@@ -250,7 +271,7 @@ async function loadYesterday(
       latePlan: dp.latePlan,
     },
     entries: entryRows.map((row) =>
-      toEntryView(row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []),
+      toEntryView(actor, row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []),
     ),
     eodPending: !dp.eodSubmittedAt,
   };
@@ -354,10 +375,15 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
               eodNote: planEntries.eodNote,
               itemCompleted: planEntries.itemCompleted,
               estimateDays: workItems.estimateDays,
+              projectId: workItems.projectId,
+              workspaceId: projects.workspaceId,
+              reporterId: workItems.reporterId,
+              assigneeId: workItems.assigneeId,
             })
             .from(planEntries)
             .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
-            .where(inArray(planEntries.dayPlanId, dayPlanIds))
+            .innerJoin(projects, eq(workItems.projectId, projects.id))
+            .where(and(inArray(planEntries.dayPlanId, dayPlanIds), isNull(workItems.deletedAt)))
             .orderBy(asc(planEntries.position));
 
     const workspaceWorkItemIds = entryRows.map((r) => r.workItemId);
@@ -371,7 +397,7 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     for (const row of entryRows) {
       const list = entriesByDayPlan.get(row.dayPlanId) ?? [];
       const daysWorked = daysWorkedMap.get(row.workItemId) ?? 0;
-      list.push(toEntryView(row, daysWorked, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []));
+      list.push(toEntryView(actor, row, daysWorked, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []));
       entriesByDayPlan.set(row.dayPlanId, list);
     }
 

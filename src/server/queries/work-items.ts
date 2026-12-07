@@ -23,6 +23,7 @@ import {
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { isLocked, type WsClock } from "@/server/time";
+import { canDeleteWorkItem } from "@/server/work-item-permissions";
 import { getProjectByKey } from "./projects";
 
 type Db = ReturnType<typeof createDb>;
@@ -113,6 +114,8 @@ export type WorkItemListRow = {
   daysWorked: number;
   overEstimate: boolean;
   tags: ProjectTag[];
+  /** Whether the actor may delete it (`canDeleteWorkItem`): its reporter, leads, admins. */
+  canDelete: boolean;
 };
 
 /**
@@ -127,7 +130,7 @@ export async function listWorkItems(
   projectId: string,
   filters: WorkItemListFilters = {},
 ): Promise<WorkItemListRow[]> {
-  await assertProjectView(db, actor, projectId);
+  const project = { id: projectId, ...(await assertProjectView(db, actor, projectId)) };
 
   const conditions = [eq(workItems.projectId, projectId), isNull(workItems.deletedAt)];
   if (filters.statuses && filters.statuses.length > 0) {
@@ -150,6 +153,7 @@ export async function listWorkItems(
       assigneeId: workItems.assigneeId,
       assigneeName: user.name,
       estimateDays: workItems.estimateDays,
+      reporterId: workItems.reporterId,
     })
     .from(workItems)
     .leftJoin(user, eq(workItems.assigneeId, user.id))
@@ -182,13 +186,14 @@ export async function listWorkItems(
 
   const daysWorkedMap = await getDaysWorked(db, matched.map((r) => r.id));
 
-  const result = matched.map((r) => {
+  const result = matched.map(({ reporterId, ...r }) => {
     const daysWorked = daysWorkedMap.get(r.id) ?? 0;
     return {
       ...r,
       daysWorked,
       overEstimate: isOverEstimate(daysWorked, r.estimateDays),
       tags: tagsByItem.get(r.id) ?? [],
+      canDelete: canDeleteWorkItem(actor, project, { reporterId, assigneeId: r.assigneeId }),
     };
   });
 
@@ -249,8 +254,6 @@ export type WorkItemDetail = {
   dailyLog: WorkItemDailyLogRow[];
   notes: WorkItemNoteRow[];
   blockers: BlockerRow[];
-  /** In any plan, submitted or draft. Such an item can't be deleted, only cancelled. */
-  hasPlanEntries: boolean;
 };
 
 /**
@@ -306,7 +309,7 @@ export async function getWorkItemDetail(
     .where(and(eq(workItems.projectId, project.id), eq(workItems.number, number), isNull(workItems.deletedAt)));
   if (!item) throw new AppError("NOT_FOUND", "Not found");
 
-  const [daysWorkedMap, tagRows, dailyLogRows, noteRows, blockerRows, anyEntry] = await Promise.all([
+  const [daysWorkedMap, tagRows, dailyLogRows, noteRows, blockerRows] = await Promise.all([
     getDaysWorked(db, [item.id]),
     db
       .select({ id: tags.id, name: tags.name, color: tags.color })
@@ -359,8 +362,6 @@ export async function getWorkItemDetail(
       .leftJoin(resolver, eq(blockers.resolvedBy, resolver.id))
       .where(eq(blockers.workItemId, item.id))
       .orderBy(desc(blockers.raisedAt)),
-    // Any plan entry, submitted or not: the same check `deleteWorkItem` refuses on.
-    db.select({ id: planEntries.id }).from(planEntries).where(eq(planEntries.workItemId, item.id)).limit(1),
   ]);
 
   const daysWorked = daysWorkedMap.get(item.id) ?? 0;
@@ -383,6 +384,5 @@ export async function getWorkItemDetail(
     dailyLog,
     notes: noteRows,
     blockers: blockerRows,
-    hasPlanEntries: anyEntry.length > 0,
   };
 }
