@@ -180,6 +180,31 @@ describe("listWorkItems", () => {
   });
 });
 
+describe("listWorkItems row actions", () => {
+  beforeEach(async () => {
+    await resetDb();
+  });
+
+  test("a lead may edit, tag and delete a member's item; another member may only tag it", async () => {
+    const { org, project, reporter } = await setup();
+    const lead = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: project.id, userId: lead.id, role: "lead" });
+    const other = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: project.id, userId: other.id, role: "member" });
+    await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id, assigneeId: reporter.id, number: 1 });
+
+    const [asLead] = await listWorkItems(db, await actorFor(db, lead.id), project.id);
+    expect(asLead).toMatchObject({ canEdit: true, canTag: true, canDelete: true });
+    expect(asLead?.description).toBeTruthy();
+
+    const [asOther] = await listWorkItems(db, await actorFor(db, other.id), project.id);
+    expect(asOther).toMatchObject({ canEdit: false, canTag: true, canDelete: false });
+
+    const [asReporter] = await listWorkItems(db, await actorFor(db, reporter.id), project.id);
+    expect(asReporter).toMatchObject({ canEdit: true, canTag: true, canDelete: true });
+  });
+});
+
 describe("getWorkItemDetail", () => {
   beforeEach(async () => {
     await resetDb();

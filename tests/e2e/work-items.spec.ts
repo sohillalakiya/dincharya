@@ -101,4 +101,26 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
       .filter({ has: leoPage.getByRole("heading", { name: "Estimate", exact: true }) });
     await expect(estimateSection.locator("span", { hasText: "Over estimate" })).toBeVisible();
   });
+
+  await test.step("Leo, the lead, edits Asha's item and its tags from the list's row menu", async () => {
+    await leoPage.goto(workItemsUrl);
+    const row = () => leoPage.getByRole("list", { name: "Work items" }).getByRole("listitem").filter({ hasText: "WEB-3" });
+
+    await row().getByRole("button", { name: "Actions for WEB-3" }).click();
+    await leoPage.getByRole("menuitem", { name: "Edit", exact: true }).click();
+    const editDialog = leoPage.getByRole("dialog", { name: "Edit work item" });
+    await editDialog.getByLabel("Priority").selectOption("low");
+    await editDialog.getByRole("button", { name: "Save" }).click();
+    await expect(editDialog).toBeHidden();
+    await expect(row().getByText("Low", { exact: true })).toBeVisible();
+
+    await row().getByRole("button", { name: "Actions for WEB-3" }).click();
+    await leoPage.getByRole("menuitem", { name: "Edit tags" }).click();
+    const tagsDialog = leoPage.getByRole("dialog", { name: "Tags for WEB-3" });
+    await tagsDialog.getByLabel("Tags").fill("needs-review");
+    await tagsDialog.getByLabel("Tags").press("Enter");
+    await expect(leoPage.getByText("Tags updated").first()).toBeVisible();
+    await tagsDialog.getByRole("button", { name: "Done" }).click();
+    await expect(row().getByText("needs-review")).toBeVisible();
+  });
 });

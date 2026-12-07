@@ -9,7 +9,11 @@ Rules behind these screens: [functionality.md](functionality.md).
 - Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), and "Over estimate only". The filters live in the URL. **Clear filters** shows once any is set.
 - A **New work item** button opens the create form.
 - Deleted items are not shown. Done and cancelled items are hidden by default (the status filter reads "Open and in progress") and shown by picking their status.
-- **Row menu (⋯):** shown only to users allowed to delete the item (its reporter, leads, admins). It holds **Delete**, which asks first, as on the detail page.
+- **Row menu (⋯):** the item page's edits without opening the item (user's call, 2026-12-07):
+  - **Edit** (title, description, type, priority) and **Delete**, for the item's reporter, the project's leads, WS admins and the Super Admin. Delete asks first, as on the detail page.
+  - **Edit tags**, for any project member or WS admin. Each add or remove saves at once.
+
+  Only the entries the user may use show.
 - Empty list: "Nothing is open or in progress", or "No work items match these filters" with **Clear filters**.
 
 ## Create and edit form
