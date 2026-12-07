@@ -119,7 +119,7 @@ test("Leo filters the Day tab by date and member, then sorts the Summary tab by 
   });
 });
 
-test("Asha opens the Summary tab and sees only her own row", async ({ browser }) => {
+test("Asha sees only her own row on both tabs, with no member filter", async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
 
@@ -136,5 +136,13 @@ test("Asha opens the Summary tab and sees only her own row", async ({ browser })
     const rows = page.locator("table tbody tr");
     await expect(rows).toHaveCount(1);
     await expect(rows.getByText("Asha", { exact: true })).toBeVisible();
+  });
+
+  await test.step("Asha opens the Day tab: one sheet, hers, and no member filter", async () => {
+    await page.goto(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/board`);
+    const memberBoxes = page.getByTestId("member-row");
+    await expect(memberBoxes).toHaveCount(1);
+    await expect(memberBoxes.getByText("Asha", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Member")).toHaveCount(0);
   });
 });

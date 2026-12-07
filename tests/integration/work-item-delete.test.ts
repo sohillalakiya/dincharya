@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { db } from "@/server/db";
-import { workItems } from "@/server/db/schema";
+import { planEntries, workItems } from "@/server/db/schema";
 import { deleteWorkItem, updateWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
@@ -66,18 +66,47 @@ describe("deleteWorkItem", () => {
     expect(r.deletedAt).not.toBeNull();
   });
 
-  test("an item with a plan entry gives CONFLICT and is not deleted (work-items #3)", async () => {
-    const { org, project, reporter } = await setup();
+  test("a planned item can be deleted: it leaves open plans, and its entries in EOD-submitted plans stay as history (work-items #3)", async () => {
+    const { org, project, reporter, other } = await setup();
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id });
-    const dayPlan = await makeDayPlan(db, { orgId: org.id, userId: reporter.id, projectId: project.id, date: "2026-01-05" });
+    // A closed day (EOD submitted), today's submitted plan with no EOD yet, and someone else's draft.
+    const closedPlan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: reporter.id,
+      projectId: project.id,
+      date: "2026-01-05",
+      planSubmittedAt: new Date("2026-01-05T04:00:00Z"),
+      eodSubmittedAt: new Date("2026-01-05T13:00:00Z"),
+    });
+    const openPlan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: reporter.id,
+      projectId: project.id,
+      date: "2026-01-06",
+      planSubmittedAt: new Date("2026-01-06T04:00:00Z"),
+    });
+    const draftPlan = await makeDayPlan(db, { orgId: org.id, userId: other.id, projectId: project.id, date: "2026-01-06" });
+    const closedEntry = await makeEntry(db, { orgId: org.id, dayPlanId: closedPlan.id, workItemId: item.id, position: 0, status: "done" });
+    await makeEntry(db, { orgId: org.id, dayPlanId: openPlan.id, workItemId: item.id, position: 0 });
+    await makeEntry(db, { orgId: org.id, dayPlanId: draftPlan.id, workItemId: item.id, position: 0 });
+
+    await deleteWorkItem(db, await actorFor(db, reporter.id), { id: item.id });
+
+    expect((await row(item.id)).deletedAt).not.toBeNull();
+    const entries = await db.select({ id: planEntries.id }).from(planEntries).where(eq(planEntries.workItemId, item.id));
+    expect(entries).toEqual([{ id: closedEntry.id }]);
+  });
+
+  test("a member still cannot delete another member's planned item", async () => {
+    const { org, project, reporter, other } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id, assigneeId: other.id });
+    const dayPlan = await makeDayPlan(db, { orgId: org.id, userId: other.id, projectId: project.id, date: "2026-01-05" });
     await makeEntry(db, { orgId: org.id, dayPlanId: dayPlan.id, workItemId: item.id, position: 0 });
 
-    await expect(deleteWorkItem(db, await actorFor(db, reporter.id), { id: item.id })).rejects.toMatchObject({
-      code: "CONFLICT",
-      message: "This item has plan entries. Cancel it instead.",
-    });
-    const r = await row(item.id);
-    expect(r.deletedAt).toBeNull();
+    // The assignee is not the reporter: they may plan it, but not delete it.
+    await expect(deleteWorkItem(db, await actorFor(db, other.id), { id: item.id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await row(item.id)).deletedAt).toBeNull();
+    expect(await db.select().from(planEntries).where(eq(planEntries.workItemId, item.id))).toHaveLength(1);
   });
 });
 

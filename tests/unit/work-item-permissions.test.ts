@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Actor } from "@/server/session";
-import { resolvableBlockerIds, workItemPermissions } from "@/server/work-item-permissions";
+import { canDeleteWorkItem, resolvableBlockerIds, workItemPermissions } from "@/server/work-item-permissions";
 
 function actor(overrides: Partial<Actor>): Actor {
   return {
@@ -18,7 +18,6 @@ const project = { id: "P", workspaceId: "W" };
 const item = {
   reporterId: "reporter",
   assigneeId: "assignee",
-  hasPlanEntries: false,
   notes: [
     { id: "n-reporter", kind: "comment", authorId: "reporter" },
     { id: "n-other", kind: "progress", authorId: "someone" },
@@ -72,11 +71,24 @@ describe("workItemPermissions", () => {
   });
 });
 
-test("Delete is hidden once the item is in a plan, even for a lead", () => {
-  const lead = actor({ userId: "lead", projectRoles: { P: "lead" } });
-  const p = workItemPermissions(lead, project, { ...item, hasPlanEntries: true });
-  expect(p.edit).toBe(true);
-  expect(p.delete).toBe(false);
+describe("canDeleteWorkItem", () => {
+  test("the reporter, a lead, a WS admin and the Super Admin may delete; the assignee and other members may not", () => {
+    const allowed = [
+      actor({ userId: "reporter", projectRoles: { P: "member" } }),
+      actor({ userId: "lead", projectRoles: { P: "lead" } }),
+      actor({ userId: "admin", workspaceRoles: { W: "admin" } }),
+      actor({ userId: "super", isSuperAdmin: true, workspaceRoles: {} }),
+    ];
+    for (const a of allowed) expect(canDeleteWorkItem(a, project, item)).toBe(true);
+
+    const denied = [
+      actor({ userId: "assignee", projectRoles: { P: "member" } }),
+      actor({ userId: "bystander", projectRoles: { P: "member" } }),
+      // A lead of another project only.
+      actor({ userId: "lead-elsewhere", projectRoles: { Q: "lead" } }),
+    ];
+    for (const a of denied) expect(canDeleteWorkItem(a, project, item)).toBe(false);
+  });
 });
 
 describe("resolvableBlockerIds", () => {

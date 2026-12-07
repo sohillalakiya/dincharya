@@ -8,7 +8,7 @@
 import { and, eq, gte, inArray, isNotNull, isNull, lte } from "drizzle-orm";
 import { effectiveEntryStatus, loadHolidaySet } from "@/lib/day-lock";
 import { isMemberOn } from "@/lib/membership";
-import { eodState, planState, type DayPlanSnapshot, type LeavePart } from "@/server/board/states";
+import { canSeeWholeBoard, eodState, planState, type DayPlanSnapshot, type LeavePart } from "@/server/board/states";
 import type { createDb } from "@/server/db";
 import { blockers, dayPlans, leaves, planEntries, projectMembers, user, workItemNotes, workItemTags, workItems, workspaces } from "@/server/db/schema";
 import { getProjectByKey } from "@/server/queries/projects";
@@ -238,9 +238,10 @@ export type GetBoardSummaryInput = {
  * every date's `pastPlanDue`/`pastEodDue` true).
  *
  * Visibility: a plain project member gets only their own row; the Super Admin, a workspace admin, or
- * this project's lead get every row (`functionality.md`'s "30-day member summary" visibility table —
- * there's no dedicated `authz.ts` action for it, so it's computed inline here, same three conditions
- * `can()`'s `workItem.edit` case already uses).
+ * this project's lead get every row (`canSeeWholeBoard`, shared with the Day tab).
+ *
+ * A deleted work item's entries, overruns and blockers are not counted: its history stays in the
+ * database but is hidden everywhere (work-items functionality.md, "Delete and cancel").
  */
 export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSummaryInput): Promise<SummaryRow[]> {
   const project = await getProjectByKey(db, actor, input.wsSlug, input.key);
@@ -305,6 +306,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
       .select({ userId: dayPlans.userId, date: dayPlans.date, status: planEntries.status, workItemId: planEntries.workItemId })
       .from(planEntries)
       .innerJoin(dayPlans, eq(planEntries.dayPlanId, dayPlans.id))
+      .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
       .where(
         and(
           eq(dayPlans.projectId, projectId),
@@ -312,6 +314,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
           gte(dayPlans.date, rangeStart),
           lte(dayPlans.date, rangeEnd),
           isNotNull(dayPlans.planSubmittedAt),
+          isNull(workItems.deletedAt),
         ),
       ),
     db
@@ -328,6 +331,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
           inArray(workItemNotes.authorId, memberIds),
           eq(workItemNotes.kind, "overrun"),
           isNull(workItemNotes.deletedAt),
+          isNull(workItems.deletedAt),
         ),
       ),
     db
@@ -340,6 +344,7 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
           inArray(blockers.raisedBy, memberIds),
           gte(blockers.raisedOn, rangeStart),
           lte(blockers.raisedOn, rangeEnd),
+          isNull(workItems.deletedAt),
         ),
       ),
   ]);
@@ -414,7 +419,6 @@ export async function getBoardSummary(db: Db, actor: Actor, input: GetBoardSumma
 
   rows.sort((a, b) => a.name.localeCompare(b.name));
 
-  const canSeeAll = actor.isSuperAdmin || actor.workspaceRoles[workspaceId] === "admin" || actor.projectRoles[projectId] === "lead";
-  const visible = canSeeAll ? rows : rows.filter((r) => r.userId === actor.userId);
+  const visible = canSeeWholeBoard(actor, project) ? rows : rows.filter((r) => r.userId === actor.userId);
   return input.memberId ? visible.filter((r) => r.userId === input.memberId) : visible;
 }

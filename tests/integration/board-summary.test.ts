@@ -137,6 +137,36 @@ describe("getBoardSummary", () => {
     expect(onlyFrontend?.missingPlans).toBe(all?.missingPlans);
   });
 
+  test("a deleted work item's entries and blockers are not counted, but the day's plan still is", async () => {
+    const { ws, project, asha, leo } = await setup();
+    const kept = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, assigneeId: asha.id, number: 1 });
+    const deleted = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, assigneeId: asha.id, number: 2 });
+    const plan = await makeDayPlan(db, {
+      orgId: ws.orgId,
+      userId: asha.id,
+      projectId: project.id,
+      date: "2026-11-30",
+      planSubmittedAt: new Date("2026-11-30T04:00:00Z"),
+      eodSubmittedAt: new Date("2026-11-30T12:00:00Z"),
+    });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan.id, workItemId: kept.id, position: 0, status: "done" });
+    await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan.id, workItemId: deleted.id, position: 1, status: "done" });
+    await makeBlocker(db, {
+      orgId: ws.orgId,
+      workItemId: deleted.id,
+      description: "On the deleted item",
+      raisedBy: asha.id,
+      raisedAt: new Date("2026-11-30T06:00:00Z"),
+      raisedOn: "2026-11-30",
+    });
+    await db.update(workItems).set({ deletedAt: new Date("2026-12-01T10:00:00Z") }).where(eq(workItems.id, deleted.id));
+
+    const row = (await getBoardSummary(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", now: NOW })).find((r) => r.userId === asha.id);
+    expect(row).toMatchObject({ entriesDone: 1, blockersRaised: 0 });
+    // The plan itself is whole-day data and still counts.
+    expect(row?.plansOnTime).toBeGreaterThanOrEqual(1);
+  });
+
   test("a member filter gives only that member's row; a member can't see someone else's row through it", async () => {
     const { asha, leo } = await setup();
 

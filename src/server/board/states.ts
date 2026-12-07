@@ -5,6 +5,17 @@
  * part, and the working-day/due-time booleans, and passes them in.
  */
 
+import type { Actor } from "@/server/session";
+
+/**
+ * Whether the actor sees every member on this project's board (Day and Summary tabs) and can manage
+ * their leave: the Super Admin, a workspace admin, or this project's lead. A plain member sees only
+ * their own row, their own work items and blockers (project-board functionality.md, "Visibility").
+ */
+export function canSeeWholeBoard(actor: Actor, project: { id: string; workspaceId: string }): boolean {
+  return actor.isSuperAdmin || actor.workspaceRoles[project.workspaceId] === "admin" || actor.projectRoles[project.id] === "lead";
+}
+
 /** The leave part covering a date, from `leaves.part`, or `null` when the member is not on leave. */
 export type LeavePart = "full" | "am" | "pm" | null;
 

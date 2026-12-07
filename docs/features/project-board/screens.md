@@ -16,7 +16,7 @@ The member and tag filters are shared by both tabs and kept when switching betwe
 
 - Project name and key.
 - A **date picker**. The default is today in the workspace's timezone. Past dates show history. It sets `?date=`.
-- A **member filter**: all members (default) or one member. It sets `&member=`.
+- A **member filter**: all members (default) or one member. It sets `&member=`. Shown to leads, workspace admins and the Super Admin only: a member's board shows only their own row.
 - A **tag filter**. Picking tags shows only entries whose work items have any of them.
 
 ### Summary (for the chosen date)
@@ -49,7 +49,7 @@ Every open blocker in the project, whatever its date. Leads and workspace admins
 ### Actions
 
 - Leads and workspace admins can **record leave** for a member, and remove leave they recorded. See [leave-and-holidays](../leave-and-holidays/screens.md).
-- Members see the same board read-only.
+- Members see a read-only board holding only their own row, their own over-estimate items and the blockers on their items or raised by them. See [functionality.md](functionality.md#what-each-role-sees-on-a-board-users-call-2026-12-07).
 
 ## Summary tab (`/w/[ws]/p/[key]/board?tab=summary`)
 

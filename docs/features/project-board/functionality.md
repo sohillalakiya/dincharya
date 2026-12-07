@@ -9,9 +9,16 @@ Screen: [screens.md](screens.md).
 | Super Admin | every board |
 | Workspace admin | every board in their workspace |
 | Project lead | their projects' boards; can resolve blockers and record leave |
-| Member | their projects' boards, read-only |
+| Member | their projects' boards, read-only, with only their own things on them |
 
-Members can read their teammates' plans (agent's call), so visibility goes both ways.
+### What each role sees on a board (user's call, 2026-12-07)
+
+| Role | Day tab | Summary tab |
+|---|---|---|
+| Super Admin, workspace admin, project lead | every member's row, every over-estimate item, every open blocker, the member filter | every row |
+| Member | their own row only; over-estimate items assigned to them; open blockers on their items or raised by them; counts of these only; no member filter | their own row only |
+
+A member who asks for someone else's row with `&member=` gets an empty list, not that row.
 
 ## Who did what on a date
 

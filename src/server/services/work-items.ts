@@ -1,10 +1,10 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { workItemLink } from "@/lib/links";
 import { createWorkItemSchema, updateWorkItemSchema } from "@/lib/validation/work-items";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
-import { planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
+import { dayPlans, planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
 import { notify } from "@/server/notify";
 import { AppError } from "@/server/result";
 import { distinctTagNames, replaceItemTags } from "./tag-names";
@@ -375,8 +375,11 @@ export async function updateWorkItem(db: Db, actor: Actor, input: unknown) {
 
 /**
  * Soft-deletes a work item (`deleted_at`, never a real SQL `DELETE`). Requires `workItem.edit` (same
- * actor set as cancel/un-cancel/edit, per R2). `CONFLICT` if any `plan_entries` row points to this
- * item (existence only, R4/R7) — "Cancel it instead."
+ * actor set as cancel/un-cancel/edit, per R2): the reporter, project leads, WS admins, Super Admin.
+ * An item that has been planned can be deleted too (user's call, 2026-12-07): in the same
+ * transaction its entries leave every still-open day plan (EOD not submitted), so nobody is left
+ * reporting on a deleted item. Entries in EOD-submitted plans stay in the database as history, but
+ * the board, the summary and Today skip deleted items, so they are not shown.
  */
 export async function deleteWorkItem(db: Db, actor: Actor, input: unknown) {
   const parsed = workItemIdSchema.safeParse(input);
@@ -394,13 +397,15 @@ export async function deleteWorkItem(db: Db, actor: Actor, input: unknown) {
     assigneeId: item.assigneeId,
   });
 
-  const [entry] = await db.select({ id: planEntries.id }).from(planEntries).where(eq(planEntries.workItemId, id)).limit(1);
-  if (entry) throw new AppError("CONFLICT", "This item has plan entries. Cancel it instead.");
+  return db.transaction(async (tx) => {
+    const openPlans = tx.select({ id: dayPlans.id }).from(dayPlans).where(isNull(dayPlans.eodSubmittedAt));
+    await tx.delete(planEntries).where(and(eq(planEntries.workItemId, id), inArray(planEntries.dayPlanId, openPlans)));
 
-  const [row] = await db
-    .update(workItems)
-    .set({ deletedAt: new Date(), updatedAt: new Date() })
-    .where(eq(workItems.id, id))
-    .returning();
-  return row;
+    const [row] = await tx
+      .update(workItems)
+      .set({ deletedAt: new Date(), updatedAt: new Date() })
+      .where(eq(workItems.id, id))
+      .returning();
+    return row;
+  });
 }

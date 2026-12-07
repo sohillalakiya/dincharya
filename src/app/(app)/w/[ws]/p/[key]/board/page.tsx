@@ -12,6 +12,7 @@ import { PageContainer } from "@/components/page-header";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay } from "@/lib/format";
 import { getBoardDay } from "@/server/board/day";
+import { canSeeWholeBoard } from "@/server/board/states";
 import { getBoardSummary, type SummaryRow } from "@/server/board/summary";
 import { db } from "@/server/db";
 import { workspaces } from "@/server/db/schema";
@@ -95,10 +96,10 @@ export default async function BoardPage({
     throw error;
   }
 
-  // Leads of this project, WS admins and the Super Admin see Record/Remove leave on each member row
-  // (leave-and-holidays screens.md), and every member's row on the Summary tab.
-  const canManageLeave =
-    actor.isSuperAdmin || actor.workspaceRoles[project.workspaceId] === "admin" || actor.projectRoles[project.id] === "lead";
+  // Leads of this project, WS admins and the Super Admin see every member's row on both tabs, the
+  // member filter, and Record/Remove leave on each member row (leave-and-holidays screens.md). A
+  // plain member's board holds only their own things, so it has no member filter.
+  const canManageLeave = canSeeWholeBoard(actor, project);
   const selectedTags = tags.filter((t) => tagIds.includes(t.id));
 
   // Open blockers appear both under their raiser and in the project panel; work out Resolve once for all.
@@ -136,7 +137,7 @@ export default async function BoardPage({
         <p className="text-sm text-muted-foreground">Nothing to show.</p>
       ) : (
         <>
-          <BoardFilters date={board.date} members={members} tags={tags} />
+          <BoardFilters date={board.date} members={members} tags={tags} showMember={canManageLeave} />
           <BoardDateline date={board.date} calendar={board.calendar} counts={board.counts} />
 
           {/* The day sheet: the roster to read at a glance, then each member's full sheet, then the

@@ -416,6 +416,51 @@ describe("getBoardDay", () => {
     const overEstimateItem = board.overEstimate.find((i) => i.workItemId === item.id);
     expect(overEstimateItem?.latestOverrunReason).toBe("Second (latest) reason");
   });
+
+  test("a plain member sees only their own row, their own over-estimate items and blockers on their items or raised by them; a lead sees everything", async () => {
+    const { ws, project, asha, leo, ravi } = await setup();
+    const date = "2026-11-25";
+    // One over-estimate item each for Asha and Ravi (1-day estimate, worked 2 days).
+    const ashaItem = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, assigneeId: asha.id, number: 1, estimateDays: 1 });
+    const raviItem = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: ravi.id, assigneeId: ravi.id, number: 2, estimateDays: 1 });
+    for (const [user, item] of [
+      [asha, ashaItem],
+      [ravi, raviItem],
+    ] as const) {
+      for (const d of ["2026-11-23", "2026-11-24", date]) {
+        const plan = await makeDayPlan(db, {
+          orgId: ws.orgId,
+          userId: user.id,
+          projectId: project.id,
+          date: d,
+          planSubmittedAt: new Date(`${d}T04:00:00Z`),
+        });
+        await makeEntry(db, { orgId: ws.orgId, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+      }
+    }
+    const blocker = { orgId: ws.orgId, raisedAt: new Date("2026-11-24T10:00:00Z"), raisedOn: "2026-11-24" };
+    // On Asha's item; raised by Asha on Ravi's item; on Ravi's item by Ravi (not Asha's to see).
+    await makeBlocker(db, { ...blocker, workItemId: ashaItem.id, raisedBy: ravi.id, description: "On Asha's item" });
+    await makeBlocker(db, { ...blocker, workItemId: raviItem.id, raisedBy: asha.id, description: "Raised by Asha" });
+    await makeBlocker(db, { ...blocker, workItemId: raviItem.id, raisedBy: ravi.id, description: "Ravi's own" });
+
+    const now = new Date("2026-11-25T14:00:00Z");
+    const mine = await getBoardDay(db, await actorFor(db, asha.id), { wsSlug: "web-team", key: "WEB", date, now });
+    expect(mine.members.map((m) => m.name)).toEqual(["Asha"]);
+    expect(mine.overEstimate.map((i) => i.workItemId)).toEqual([ashaItem.id]);
+    expect(mine.openBlockers.map((b) => b.description).sort()).toEqual(["On Asha's item", "Raised by Asha"]);
+    expect(mine.counts).toMatchObject({ plansSubmitted: 1, noPlan: 0, openBlockers: 2, overEstimate: 1 });
+
+    // Asking for someone else's row gives nothing, not their row.
+    const asked = await getBoardDay(db, await actorFor(db, asha.id), { wsSlug: "web-team", key: "WEB", date, memberId: ravi.id, now });
+    expect(asked.members).toEqual([]);
+
+    const all = await getBoardDay(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", date, now });
+    expect(all.members.map((m) => m.name)).toEqual(["Asha", "Leo", "Ravi"]);
+    expect(all.overEstimate).toHaveLength(2);
+    expect(all.openBlockers).toHaveLength(3);
+    expect(all.counts).toMatchObject({ plansSubmitted: 2, noPlan: 1, openBlockers: 3, overEstimate: 2 });
+  });
 });
 
 describe("boardLink", () => {

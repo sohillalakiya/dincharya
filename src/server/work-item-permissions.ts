@@ -9,8 +9,7 @@ type ProjectRef = { id: string; workspaceId: string };
  * checks every action: this only decides what to show.
  *
  * - `edit`: Edit, Cancel and Un-cancel (`workItem.edit`).
- * - `delete`: Delete (`workItem.edit`), only while the item is in no plan: `deleteWorkItem` refuses
- *   one that is, so it would only fail (work-items screens.md).
+ * - `delete`: Delete (`workItem.edit`, see `canDeleteWorkItem`), planned or not.
  * - `reEstimate`: Re-estimate (`workItem.reEstimate`).
  * - `deletableNoteIds`: the notes whose Delete shows (`workItemNote.delete`), comments and progress
  *   notes only: overrun and re-estimate notes are permanent history that `deleteNote` refuses.
@@ -33,7 +32,6 @@ export function workItemPermissions(
   item: {
     reporterId: string;
     assigneeId: string | null;
-    hasPlanEntries: boolean;
     notes: { id: string; kind: string; authorId: string }[];
     blockers: { id: string; raisedBy: string }[];
   },
@@ -48,7 +46,7 @@ export function workItemPermissions(
   const edit = can(actor, "workItem.edit", workItem);
   return {
     edit,
-    delete: edit && !item.hasPlanEntries,
+    delete: edit,
     reEstimate: can(actor, "workItem.reEstimate", workItem),
     deletableNoteIds: item.notes
       .filter(
@@ -78,4 +76,18 @@ export function resolvableBlockerIds(actor: Actor, project: ProjectRef, blockers
       }),
     )
     .map((b) => b.id);
+}
+
+/**
+ * Whether the actor may delete this work item (`workItem.edit`): the reporter, the project's leads,
+ * WS admins and the Super Admin. The list and Today use this on their own, per row.
+ */
+export function canDeleteWorkItem(actor: Actor, project: ProjectRef, item: { reporterId: string; assigneeId: string | null }): boolean {
+  return can(actor, "workItem.edit", {
+    type: "workItem",
+    projectId: project.id,
+    workspaceId: project.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
 }

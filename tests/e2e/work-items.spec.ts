@@ -54,6 +54,27 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
     await expect(ashaPage.getByRole("link", { name: NEW_ITEM_TITLE, exact: true })).toBeVisible();
   });
 
+  await test.step("Asha creates a throwaway item and deletes it from the list's row menu", async () => {
+    const throwaway = "Throwaway item to delete";
+    await ashaPage.goto(workItemsUrl);
+    await ashaPage.getByRole("button", { name: "New work item" }).click();
+    const createForm = ashaPage.locator("form").filter({ hasText: "New work item" });
+    await createForm.getByLabel("Title").fill(throwaway);
+    await createForm.getByLabel("Description").fill("Created only to be deleted.");
+    await createForm.getByLabel("Estimate (days)").fill("1");
+    await createForm.getByRole("button", { name: "Create" }).click();
+    const row = ashaPage.getByRole("listitem").filter({ has: ashaPage.getByRole("link", { name: throwaway, exact: true }) });
+    await expect(row).toBeVisible();
+
+    await row.getByRole("button", { name: /^Actions for / }).click();
+    await ashaPage.getByRole("menuitem", { name: "Delete" }).click();
+    await ashaPage.getByRole("alertdialog").getByRole("button", { name: "Delete work item" }).click();
+
+    await expect(ashaPage.getByText("Work item deleted")).toBeVisible();
+    await expect(ashaPage.getByRole("link", { name: throwaway, exact: true })).toHaveCount(0);
+    await ashaPage.getByRole("link", { name: NEW_ITEM_TITLE, exact: true }).waitFor();
+  });
+
   await test.step("Asha opens the item and re-estimates it with a reason", async () => {
     await ashaPage.getByRole("link", { name: NEW_ITEM_TITLE, exact: true }).click();
     await expect(ashaPage.getByRole("heading", { name: new RegExp(NEW_ITEM_TITLE) })).toBeVisible();

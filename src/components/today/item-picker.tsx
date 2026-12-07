@@ -1,11 +1,14 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useId, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { EodForm } from "@/components/today/eod-form";
 import { InkTag } from "@/components/ink-tag";
 import { NewItemDialog } from "@/components/today/new-item-dialog";
+import { RowMenu } from "@/components/register/row-menu";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DeleteWorkItem } from "@/components/work-items/delete-work-item";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -299,6 +302,7 @@ function EntryRow({
   const remove = useAction();
   const toggle = useAction();
   const [note, setNote] = useState(entry.todayNote ?? "");
+  const [confirmDelete, setConfirmDelete] = useState(false);
   // The tick shows the moment it is clicked: `doneWanted` stands in for the saved value while
   // `toggle` runs (which lasts until the refreshed entry arrives), and falls away on failure.
   const [doneWanted, setDoneWanted] = useState<boolean | null>(null);
@@ -311,7 +315,7 @@ function EntryRow({
 
   return (
     <li className="flex flex-col gap-1 border-b py-3">
-      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 lg:grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_8rem_7rem_16.5rem]">
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2.5 lg:grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_8rem_7rem_18.75rem]">
         <span className="pt-0.5">
           <ItemCode projectKey={projectKey} number={entry.number} />
         </span>
@@ -419,6 +423,18 @@ function EntryRow({
               Remove
             </Button>
           )}
+          {!closed && entry.canDeleteItem && (
+            <>
+              {/* Remove only takes it off today's plan; this deletes the work item itself, so it sits behind a menu and a confirmation. */}
+              <RowMenu label={`More actions for ${projectKey}-${entry.number}`}>
+                <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+                  <Trash2Icon aria-hidden="true" />
+                  Delete work item
+                </DropdownMenuItem>
+              </RowMenu>
+              <DeleteWorkItem id={entry.workItemId} itemKey={`${projectKey}-${entry.number}`} open={confirmDelete} onOpenChange={setConfirmDelete} />
+            </>
+          )}
         </div>
       </div>
       <ErrorAlert error={edit.error ?? remove.error} />
@@ -466,7 +482,7 @@ function EntriesList({
       {/* Column heads for wide screens; each row's cells carry their own meaning for screen readers. */}
       <div
         aria-hidden="true"
-        className="hidden h-8 grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_8rem_7rem_16.5rem] items-center gap-x-4 border-b text-[0.6875rem] font-bold tracking-[0.08em] text-muted-foreground uppercase [word-spacing:0.2em] lg:grid"
+        className="hidden h-8 grid-cols-[4.5rem_minmax(0,1fr)_7.5rem_8rem_7rem_18.75rem] items-center gap-x-4 border-b text-[0.6875rem] font-bold tracking-[0.08em] text-muted-foreground uppercase [word-spacing:0.2em] lg:grid"
       >
         <span>Item</span>
         <span>Work and today&apos;s note</span>

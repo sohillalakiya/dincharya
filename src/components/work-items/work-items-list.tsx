@@ -1,10 +1,13 @@
 "use client";
 
-import { FilterXIcon, InboxIcon, PlusIcon } from "lucide-react";
+import { FilterXIcon, InboxIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
+import { RowMenu } from "@/components/register/row-menu";
 import { TagInput } from "@/components/tag-input";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { DeleteWorkItem } from "@/components/work-items/delete-work-item";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
@@ -419,7 +422,7 @@ function DaysWorked({ worked, estimate, over }: { worked: number; estimate: numb
 // Desktop columns: code · title and tags · type · priority · status · assignee · days worked.
 // Below lg a line stacks: code beside the title, then the stamps, then assignee and days.
 const ROW =
-  "grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 lg:grid-cols-[4.5rem_minmax(0,1fr)_7rem_5.5rem_7rem_8rem_8.5rem] lg:items-baseline";
+  "grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] gap-x-4 lg:grid-cols-[4.5rem_minmax(0,1fr)_7rem_5.5rem_7rem_8rem_8.5rem_2rem] lg:items-baseline";
 
 /**
  * The list's tally, printed like the Board's: each count's condensed numeral leads its label. It
@@ -497,6 +500,7 @@ export function WorkItemsTable({
             <span className={HEAD}>Status</span>
             <span className={HEAD}>Assignee</span>
             <span className={cn(HEAD, "text-right")}>Days worked</span>
+            <span />
           </div>
           <ul aria-label="Work items" className="flex flex-col">
             {items.map((item) => {
@@ -523,6 +527,10 @@ export function WorkItemsTable({
                     {item.tags.map((t) => (
                       <TagBadge key={t.id} name={t.name} color={t.color} />
                     ))}
+                  </div>
+                  {/* Beside the title below lg; the last column on lg. */}
+                  <div className="-my-1 justify-self-end lg:order-last lg:self-center">
+                    {item.canDelete && <WorkItemRowMenu id={item.id} itemKey={`${projectKey}-${item.number}`} />}
                   </div>
 
                   {/* Below lg the stamps share one line under the title; on lg each is its own column. */}
@@ -554,6 +562,22 @@ export function WorkItemsTable({
         </>
       )}
     </div>
+  );
+}
+
+/** A row's ⋯ menu, shown only when the actor may delete the item (the reporter, leads, admins). */
+function WorkItemRowMenu({ id, itemKey }: { id: string; itemKey: string }) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  return (
+    <>
+      <RowMenu label={`Actions for ${itemKey}`}>
+        <DropdownMenuItem variant="destructive" onClick={() => setConfirmDelete(true)}>
+          <Trash2Icon aria-hidden="true" />
+          Delete
+        </DropdownMenuItem>
+      </RowMenu>
+      <DeleteWorkItem id={id} itemKey={itemKey} open={confirmDelete} onOpenChange={setConfirmDelete} />
+    </>
   );
 }
 
