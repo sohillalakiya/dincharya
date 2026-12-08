@@ -20,6 +20,13 @@ Rules behind these screens: [functionality.md](functionality.md).
 - Coming back to the page never shows the form still submitting.
 - On a wide screen the calendar leaf beside the form runs the form's full height: its top level with the heading, its foot level with the button.
 
+## `/profile`: your own details (user's call, 2026-12-08)
+
+- Reached from **Profile** in the user menu in the header, above **My leave**.
+- **Name:** editable, with **Save**. Saving shows a "Name updated" toast, and the header's name and initials change at once.
+- **Email:** shown greyed out, with the hint that it can't be changed.
+- Rules: [functionality.md](functionality.md#changing-your-own-name-users-call-2026-12-08).
+
 ## `/admin`: Workspace admins section (Super Admin only)
 
 - A list of workspace admins, grouped by workspace, with name, email and status (Active or Deactivated, plus "Password change pending" while a temporary password is unchanged).
@@ -39,6 +46,7 @@ User's call, 2026-12-08. Rules: [functionality.md](functionality.md#super-admins
 The bare `/w/[ws]/settings` redirects here before anything renders, and every link to a workspace's settings points here directly.
 
 - A list of workspace members with name, email, workspace role, projects and status (Active or Deactivated, plus "Password change pending" while a temporary password is unchanged), under a count such as "5 people in this workspace, 4 active." Removed members are not listed.
+- **Pages** (user's call, 2026-12-08): the same pager as the Work items list, 10 people a page by default, with **Rows per page** (10, 25 or 50). The count above still counts everyone.
 - **Create user:** name, email, temporary password and **Role** (Member or Admin, Member by default). A "Generate" button fills in a random temporary password (agent's call). The password is shown once, with a Copy button, so the admin can pass it on, since the MVP sends no email. If the email already has an account, it is linked instead and the form says "Existing account linked; password unchanged."
 - **Add existing user:** an email field with suggestions, and **Role** (Member by default). Typing two or more characters of a name or email lists matching accounts under the field (name, email, and a red Deactivated tag where it applies); picking one with the mouse or the arrow keys and Enter fills in the email. It links the account to this workspace, or restores a removed member. See [functionality.md](functionality.md#suggestions-when-adding-an-existing-user).
 - For each user, in the row menu: **Make admin** (a plain member), **Make member** (an admin; Super Admin only), **Reset password**, **Deactivate** or **Reactivate**, and **Remove from workspace**. Only the actions the admin is allowed show. See [functionality.md](functionality.md#workspace-roles) and [functionality.md](functionality.md#reset-password).

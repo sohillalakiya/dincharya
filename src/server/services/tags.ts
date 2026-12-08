@@ -28,7 +28,7 @@ export type SetItemTagsInput = z.infer<typeof setItemTagsSchema>;
  * `workItem.tag` (any project member). Normalizes and validates every name (`VALIDATION` on the
  * first bad one), then `VALIDATION` if more than 10 distinct (case-insensitive) normalized names.
  * Each distinct name reuses an existing tag in the item's workspace (case-insensitive lookup) or
- * creates one with the default color (`tag-names.ts`, shared with creating an item). The lookups
+ * creates one in the least-used preset color (`tag-names.ts`, shared with creating an item). The lookups
  * and the `work_item_tags` replace all run inside one transaction.
  */
 export async function setItemTags(db: Db, actor: Actor, input: unknown): Promise<ProjectTag[]> {

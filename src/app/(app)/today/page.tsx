@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { parseDateParam } from "@/lib/paging";
 import { cn } from "@/lib/utils";
 import { DayLeaf } from "@/components/today/day-leaf";
+import { LiveClock } from "@/components/today/leaf-live";
 import { PastDaySections } from "@/components/today/past-day-sections";
 import { TodaySections } from "@/components/today/today-sections";
 import { db } from "@/server/db";
@@ -45,6 +46,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h1 className="text-3xl font-extrabold tracking-[-0.015em]">{past ? "Your day" : "Today"}</h1>
             {firstDate && <p className="text-[0.9375rem] text-muted-foreground">{format(parseISO(firstDate), "EEEE, d MMMM yyyy")}</p>}
+            {!past && view[0] && <LiveClock initial={now.toISOString()} timeZone={view[0].workspace.timezone} />}
             {past && (
               <Link href="/today" className="ml-auto flex items-center gap-1 text-sm font-medium underline-offset-4 hover:underline">
                 Back to today

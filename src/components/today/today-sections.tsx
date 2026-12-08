@@ -1,4 +1,4 @@
-import { CheckIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { InkTag } from "@/components/ink-tag";
 import { DayClosed } from "@/components/today/day-closed";
@@ -6,6 +6,7 @@ import { ItemPicker } from "@/components/today/item-picker";
 import { YesterdayEod } from "@/components/today/yesterday-eod";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay, formatTime } from "@/lib/format";
+import { ASSIGNEE_MINE, workItemsLink } from "@/lib/links";
 import { isEodClosed, type DayPlanSummary, type TodayView, type TodayWorkspaceView } from "@/server/queries/today";
 
 /**
@@ -116,6 +117,15 @@ export function TodaySections({ view, now, actorId }: { view: TodayView; now: Da
                     </Link>
                   </h3>
                   <ProjectStatus dayPlan={dayPlan} workspace={workspace} now={now} />
+                  {/* To the project's full list, narrowed to the member's own and unassigned items (user's call, 2026-12-08). */}
+                  <Link
+                    href={workItemsLink(workspace.slug, project.key, ASSIGNEE_MINE)}
+                    aria-label={`All work items in ${project.name}`}
+                    className="flex items-center gap-1 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                  >
+                    All work items
+                    <ArrowRightIcon aria-hidden="true" className="size-4" />
+                  </Link>
                 </div>
                 <div className="flex flex-col gap-6 pt-4">
                   {/* First, because yesterday's EOD is only open until today's plan-due. */}
@@ -135,6 +145,7 @@ export function TodaySections({ view, now, actorId }: { view: TodayView; now: Da
                       entries={entries}
                       suggestions={suggestions}
                       myOpenItems={myOpenItems}
+                      workItemsHref={workItemsLink(workspace.slug, project.key, ASSIGNEE_MINE)}
                     />
                   )}
                 </div>

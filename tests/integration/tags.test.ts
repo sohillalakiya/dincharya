@@ -66,6 +66,19 @@ describe("setItemTags", () => {
     expect(allTags).toHaveLength(1);
   });
 
+  test("tags created on the fly take the workspace's least-used preset color, not all the first one (user's call, 2026-12-08)", async () => {
+    const { org, web, webDev, reporter } = await setup();
+    await db.insert(tags).values({ orgId: org.id, workspaceId: web.id, name: "existing", color: TAG_COLORS[0] });
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: webDev.id, reporterId: reporter.id });
+
+    await setItemTags(db, await actorFor(db, reporter.id), { workItemId: item.id, names: ["alpha", "beta"] });
+
+    const created = await db.select({ name: tags.name, color: tags.color }).from(tags).where(eq(tags.workspaceId, web.id));
+    const colorOf = (name: string) => created.find((t) => t.name === name)?.color;
+    expect(colorOf("existing")).toBe(TAG_COLORS[0]);
+    expect(new Set([colorOf("alpha"), colorOf("beta")])).toEqual(new Set([TAG_COLORS[1], TAG_COLORS[2]]));
+  });
+
   test("11 distinct names give VALIDATION", async () => {
     const { org, webDev, reporter } = await setup();
     const item = await makeWorkItem(db, { orgId: org.id, projectId: webDev.id, reporterId: reporter.id });

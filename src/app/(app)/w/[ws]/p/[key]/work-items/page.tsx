@@ -1,14 +1,14 @@
 import { notFound } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-header";
+import { Pager } from "@/components/pager";
 import {
   CreateWorkItemForm,
   WorkItemFilters,
-  WorkItemsPager,
   WorkItemsTable,
   WorkItemsTally,
   WorkItemsTitle,
 } from "@/components/work-items/work-items-list";
-import { pageWindow, parseDateRange } from "@/lib/paging";
+import { pageWindow, parseDateRange, parsePageSize } from "@/lib/paging";
 import { canSeeWholeBoard } from "@/server/board/states";
 import { db } from "@/server/db";
 import { workItemPriorityEnum, workItemStatusEnum, workItemTypeEnum } from "@/server/db/schema";
@@ -91,9 +91,10 @@ export default async function WorkItemsPage({
   const filtered = ["type", "status", "priority", "tagIds", "assigneeId", "overEstimateOnly", "createdFrom", "createdTo"].some(
     (k) => sp[k] !== undefined,
   );
-  // 25 a page (user's call, 2026-12-08). The query returns every match (tag and over-estimate filters
-  // run after it, in JS), so the page slices here and the tally still counts all of them.
-  const paging = pageWindow(rows.length, sp.page);
+  // 10, 25 or 50 a page, 10 by default (user's call, 2026-12-08). The query returns every match (tag and
+  // over-estimate filters run after it, in JS), so the page slices here and the tally still counts all of them.
+  const pageSize = parsePageSize(sp.size);
+  const paging = pageWindow(rows.length, sp.page, pageSize);
   const pageRows = rows.slice(paging.start, paging.end);
 
   return (
@@ -104,14 +105,22 @@ export default async function WorkItemsPage({
         actions={<CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />}
       />
 
-      <WorkItemFilters members={members} tags={tags} showAssignee={canSeeWholeBoard(actor, project)} />
+      <WorkItemFilters members={members} tags={tags} assigneeScope={canSeeWholeBoard(actor, project) ? "all" : "self"} />
 
       {/* The tally and the register read as one block: the tally's hairline above, the register's 2px ink rule below. */}
       <div>
         {rows.length > 0 && <WorkItemsTally items={rows} />}
         <WorkItemsTable items={pageRows} wsSlug={ws} workspaceId={project.workspaceId} projectKey={key} filtered={filtered} />
       </div>
-      <WorkItemsPager page={paging.page} pageCount={paging.pageCount} start={paging.start} end={paging.end} total={rows.length} />
+      <Pager
+        label="Work item pages"
+        page={paging.page}
+        pageCount={paging.pageCount}
+        start={paging.start}
+        end={paging.end}
+        total={rows.length}
+        pageSize={pageSize}
+      />
     </PageContainer>
   );
 }

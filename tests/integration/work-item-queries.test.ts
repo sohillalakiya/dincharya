@@ -196,6 +196,24 @@ describe("listWorkItems", () => {
     expect(unassignedRow.assigneeName).toBeNull();
     expect(unassignedRow.tags).toEqual([]);
   });
+
+  test("assigneeId 'mine' gives the actor's own and unassigned items; 'none' only unassigned (user's call, 2026-12-08)", async () => {
+    const { project, reporter, actor } = await setup();
+    const other = await makeUser(db, { orgId: project.orgId });
+    await makeMember(db, { orgId: project.orgId, projectId: project.id, userId: other.id, role: "member" });
+    const base = { orgId: project.orgId, projectId: project.id, reporterId: reporter.id };
+    const mine = await makeWorkItem(db, { ...base, number: 1, assigneeId: reporter.id });
+    const unassigned = await makeWorkItem(db, { ...base, number: 2 });
+    const others = await makeWorkItem(db, { ...base, number: 3, assigneeId: other.id });
+
+    // The reporter sees all three (they reported the other member's item too) until the filter narrows it.
+    expect((await listWorkItems(db, actor, project.id, {})).map((r) => r.id)).toEqual([mine.id, unassigned.id, others.id]);
+    expect((await listWorkItems(db, actor, project.id, { assigneeId: "mine" })).map((r) => r.id)).toEqual([
+      mine.id,
+      unassigned.id,
+    ]);
+    expect((await listWorkItems(db, actor, project.id, { assigneeId: "none" })).map((r) => r.id)).toEqual([unassigned.id]);
+  });
 });
 
 describe("listWorkItems row actions", () => {

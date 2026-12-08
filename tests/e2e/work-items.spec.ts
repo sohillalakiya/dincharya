@@ -18,6 +18,8 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
   const leoPage = await leoContext.newPage();
 
   const workItemsUrl = `/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/work-items`;
+  // 50 a page: the list is ordered by number, so a new item sorts last and could sit past a 10-row first page.
+  const workItemsListUrl = `${workItemsUrl}?size=50`;
 
   await test.step("Asha logs in", async () => {
     await ashaPage.goto("/login");
@@ -28,7 +30,7 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
   });
 
   await test.step("Asha creates a Bug with tags frontend and Urgent", async () => {
-    await ashaPage.goto(workItemsUrl);
+    await ashaPage.goto(workItemsListUrl);
     await ashaPage.getByRole("button", { name: "New work item" }).click();
 
     const createForm = ashaPage.locator("form").filter({ hasText: "New work item" });
@@ -56,7 +58,7 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
 
   await test.step("Asha creates a throwaway item and deletes it from the list's row menu", async () => {
     const throwaway = "Throwaway item to delete";
-    await ashaPage.goto(workItemsUrl);
+    await ashaPage.goto(workItemsListUrl);
     await ashaPage.getByRole("button", { name: "New work item" }).click();
     const createForm = ashaPage.locator("form").filter({ hasText: "New work item" });
     await createForm.getByLabel("Title").fill(throwaway);
@@ -105,7 +107,7 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
   });
 
   await test.step("Leo, the lead, edits Asha's item and its tags from the list's row menu", async () => {
-    await leoPage.goto(workItemsUrl);
+    await leoPage.goto(workItemsListUrl);
     const row = () => leoPage.getByRole("list", { name: "Work items" }).getByRole("listitem").filter({ hasText: "WEB-3" });
 
     await row().getByRole("button", { name: "Actions for WEB-3" }).click();

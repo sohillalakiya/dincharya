@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { isValidTagName, normalizeTagName, TAG_COLORS } from "@/lib/tags";
+import { isValidTagName, normalizeTagName, pickTagColor } from "@/lib/tags";
 import type { createDb } from "@/server/db";
 import { tags, workItemTags } from "@/server/db/schema";
 import { AppError } from "@/server/result";
@@ -34,7 +34,10 @@ export function distinctTagNames(names: string[]): string[] {
   return [...distinctByLower.values()];
 }
 
-/** Finds a tag by case-insensitive name within the workspace, or creates one with the default color. */
+/**
+ * Finds a tag by case-insensitive name within the workspace, or creates one in the workspace's
+ * least-used preset color (`pickTagColor`).
+ */
 async function findOrCreateTag(tx: Tx, orgId: string, workspaceId: string, name: string): Promise<string> {
   const find = () =>
     tx
@@ -45,8 +48,11 @@ async function findOrCreateTag(tx: Tx, orgId: string, workspaceId: string, name:
   const [existing] = await find();
   if (existing) return existing.id;
 
+  const used = await tx.select({ color: tags.color }).from(tags).where(eq(tags.workspaceId, workspaceId));
+  const color = pickTagColor(used.map((t) => t.color));
+
   try {
-    const [created] = await tx.insert(tags).values({ orgId, workspaceId, name, color: TAG_COLORS[0] }).returning({ id: tags.id });
+    const [created] = await tx.insert(tags).values({ orgId, workspaceId, name, color }).returning({ id: tags.id });
     return created.id;
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;

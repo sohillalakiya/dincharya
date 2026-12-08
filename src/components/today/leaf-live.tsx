@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatTime } from "@/lib/format";
+import { ClockIcon } from "lucide-react";
+import { formatClock, formatTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /**
@@ -21,6 +22,29 @@ export function LeafNow({ initial, timeZone, className }: { initial: string; tim
     <time dateTime={now.toISOString()} className={className}>
       {formatTime(now, timeZone)}
     </time>
+  );
+}
+
+/**
+ * The small live clock beside Today's date (user's call, 2026-12-08), in the workspace's timezone. Like
+ * `LeafNow` it starts from the server's `now`; it ticks every second, so the first client render's
+ * seconds may differ from the HTML, which `suppressHydrationWarning` allows.
+ */
+export function LiveClock({ initial, timeZone, className }: { initial: string; timeZone: string; className?: string }) {
+  const [now, setNow] = useState(() => new Date(initial));
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1_000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 text-sm text-muted-foreground tabular-nums", className)}>
+      <ClockIcon aria-hidden="true" className="size-3.5" />
+      <time dateTime={now.toISOString()} suppressHydrationWarning aria-label="Current time">
+        {formatClock(now, timeZone)}
+      </time>
+    </span>
   );
 }
 

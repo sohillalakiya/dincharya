@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon, Trash2Icon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
 import { ConfirmAction } from "@/components/confirm-action";
@@ -327,11 +328,13 @@ function MyOpenItemsList({
   projectId,
   projectKey,
   planSubmitted,
+  workItemsHref,
 }: {
   openItems: MyOpenItems;
   projectId: string;
   projectKey: string;
   planSubmitted: boolean;
+  workItemsHref: string;
 }) {
   // Hidden at once on Add; the page refresh then drops it from the list for good.
   const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
@@ -360,7 +363,11 @@ function MyOpenItemsList({
       </ul>
       {openItems.total > openItems.items.length && (
         <p className="text-xs text-muted-foreground tabular-nums">
-          Showing {openItems.items.length} of {openItems.total}. Search to find the rest.
+          Showing {openItems.items.length} of {openItems.total}. Search to find the rest, or{" "}
+          <Link href={workItemsHref} className="font-medium text-foreground underline underline-offset-4">
+            see all work items
+          </Link>
+          .
         </p>
       )}
     </div>
@@ -614,6 +621,7 @@ export function ItemPicker({
   entries,
   suggestions,
   myOpenItems,
+  workItemsHref,
 }: {
   projectId: string;
   workspaceId: string;
@@ -623,6 +631,8 @@ export function ItemPicker({
   entries: EntryView[];
   suggestions: WorkItemSummary[];
   myOpenItems: MyOpenItems;
+  /** The project's Work items list, filtered to the member's own and unassigned items. */
+  workItemsHref: string;
 }) {
   const noWorkAction = useAction();
   const submitAction = useAction();
@@ -721,7 +731,13 @@ export function ItemPicker({
             planSubmitted={planSubmitted}
             trailing={<NewItemDialog projectId={projectId} workspaceId={workspaceId} projectKey={projectKey} planSubmitted={planSubmitted} />}
           />
-          <MyOpenItemsList openItems={myOpenItems} projectId={projectId} projectKey={projectKey} planSubmitted={planSubmitted} />
+          <MyOpenItemsList
+            openItems={myOpenItems}
+            projectId={projectId}
+            projectKey={projectKey}
+            planSubmitted={planSubmitted}
+            workItemsHref={workItemsHref}
+          />
         </section>
       )}
 

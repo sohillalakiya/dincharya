@@ -107,7 +107,7 @@ export function BoardFilters({
                 <label
                   key={t.id}
                   className={cn(
-                    "flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm transition-colors hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                    "flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 text-sm whitespace-nowrap transition-colors hover:bg-muted has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
                     checked ? "border-primary/40 bg-primary/5" : "border-input",
                   )}
                 >
@@ -117,7 +117,7 @@ export function BoardFilters({
                     onChange={(e) => toggleTag(t.id, e.target.checked)}
                     className="size-4 accent-primary"
                   />
-                  <span aria-hidden="true" className="size-2 rounded-full" style={{ backgroundColor: t.color }} />
+                  <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: t.color }} />
                   {t.name}
                 </label>
               );

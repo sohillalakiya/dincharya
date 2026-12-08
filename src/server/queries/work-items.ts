@@ -1,7 +1,8 @@
-import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
+import { ASSIGNEE_MINE, ASSIGNEE_NONE } from "@/lib/links";
 import { assertCan, can } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import {
@@ -96,6 +97,7 @@ export async function listProjectTags(db: Db, actor: Actor, projectId: string): 
 export type WorkItemListFilters = {
   types?: WorkItemType[];
   statuses?: WorkItemStatus[];
+  /** A user id, `ASSIGNEE_MINE` (the actor's own items plus unassigned ones) or `ASSIGNEE_NONE` (unassigned only). */
   assigneeId?: string;
   priorities?: WorkItemPriority[];
   tagIds?: string[];
@@ -154,7 +156,13 @@ export async function listWorkItems(
   }
   if (filters.types && filters.types.length > 0) conditions.push(inArray(workItems.type, filters.types));
   if (filters.priorities && filters.priorities.length > 0) conditions.push(inArray(workItems.priority, filters.priorities));
-  if (filters.assigneeId) conditions.push(eq(workItems.assigneeId, filters.assigneeId));
+  if (filters.assigneeId === ASSIGNEE_MINE) {
+    conditions.push(or(eq(workItems.assigneeId, actor.userId), isNull(workItems.assigneeId))!);
+  } else if (filters.assigneeId === ASSIGNEE_NONE) {
+    conditions.push(isNull(workItems.assigneeId));
+  } else if (filters.assigneeId) {
+    conditions.push(eq(workItems.assigneeId, filters.assigneeId));
+  }
   if (filters.createdFrom || filters.createdTo) {
     // A day means the workspace's local day, as everywhere else in the app.
     const [ws] = await db.select({ timezone: workspaces.timezone }).from(workspaces).where(eq(workspaces.id, project.workspaceId));
