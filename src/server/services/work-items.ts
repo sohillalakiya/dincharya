@@ -1,7 +1,7 @@
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { workItemLink } from "@/lib/links";
-import { createWorkItemSchema, updateWorkItemSchema } from "@/lib/validation/work-items";
+import { createWorkItemSchema, requiredTagsField, updateWorkItemSchema } from "@/lib/validation/work-items";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
@@ -21,6 +21,9 @@ type Db = ReturnType<typeof createDb>;
 export const createWorkItemWithSourceSchema = createWorkItemSchema.extend({
   source: z.enum(["list", "today"]),
 });
+
+/** The create form's Server Action shape: as above, with at least one tag required. */
+export const createWorkItemActionSchema = createWorkItemWithSourceSchema.extend({ tags: requiredTagsField });
 
 /**
  * Creates a work item with the next per-project number and notifies the assignee (R3). Requires

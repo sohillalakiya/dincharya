@@ -1,11 +1,12 @@
 import { CheckIcon } from "lucide-react";
 import Link from "next/link";
 import { InkTag } from "@/components/ink-tag";
+import { DayClosed } from "@/components/today/day-closed";
 import { ItemPicker } from "@/components/today/item-picker";
 import { YesterdayEod } from "@/components/today/yesterday-eod";
 import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { formatDay, formatTime } from "@/lib/format";
-import type { DayPlanSummary, TodayView, TodayWorkspaceView } from "@/server/queries/today";
+import { isEodClosed, type DayPlanSummary, type TodayView, type TodayWorkspaceView } from "@/server/queries/today";
 
 /**
  * The project's state for today, printed at the right of its heading. "Overdue" compares the due
@@ -47,7 +48,8 @@ function ProjectStatus({
       {dayPlan?.eodSubmittedAt ? (
         <span className="flex items-center gap-1.5">
           <CheckIcon aria-hidden="true" className="size-4 text-success" />
-          EOD submitted
+          <span>EOD submitted</span>
+          <span className="tabular-nums">{formatTime(dayPlan.eodSubmittedAt, workspace.timezone)}</span>
         </span>
       ) : (
         planSubmitted && due && now > workspace.eodDue && <InkTag tone="red">EOD overdue</InkTag>
@@ -61,8 +63,9 @@ function ProjectStatus({
  * leaf's heavy narrow numerals over a 2px ink rule, then its plan, entries and EOD as one table.
  * The date and due times live on the calendar leaf; a workspace whose date differs from the leaf's
  * prints its own beside its name, and one that is off when the leaf's day isn't says so there.
+ * A project whose EOD is in shows only `DayClosed`, linking to `actorId`'s row on its board.
  */
-export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
+export function TodaySections({ view, now, actorId }: { view: TodayView; now: Date; actorId: string }) {
   if (view.length === 0) {
     return (
       <Empty className="border">
@@ -105,7 +108,7 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
                   </span>
                   <h3 className="mr-auto text-lg leading-tight font-bold">
                     <Link
-                      href={`/w/${workspace.slug}/p/${project.key}/work-items`}
+                      href={`/w/${workspace.slug}/p/${project.key}/board`}
                       aria-label={`${project.name} (${project.key})`}
                       className="underline-offset-4 hover:underline"
                     >
@@ -117,15 +120,22 @@ export function TodaySections({ view, now }: { view: TodayView; now: Date }) {
                 <div className="flex flex-col gap-6 pt-4">
                   {/* First, because yesterday's EOD is only open until today's plan-due. */}
                   {yesterday && <YesterdayEod yesterday={yesterday} projectKey={project.key} />}
-                  <ItemPicker
-                    projectId={project.id}
-                    workspaceId={workspace.id}
-                    projectKey={project.key}
-                    date={workspace.date}
-                    dayPlan={dayPlan}
-                    entries={entries}
-                    suggestions={suggestions}
-                  />
+                  {isEodClosed(dayPlan) ? (
+                    <DayClosed
+                      entries={entries}
+                      boardHref={`/w/${workspace.slug}/p/${project.key}/board?${new URLSearchParams({ date: workspace.date, member: actorId })}`}
+                    />
+                  ) : (
+                    <ItemPicker
+                      projectId={project.id}
+                      workspaceId={workspace.id}
+                      projectKey={project.key}
+                      date={workspace.date}
+                      dayPlan={dayPlan}
+                      entries={entries}
+                      suggestions={suggestions}
+                    />
+                  )}
                 </div>
               </li>
             ))}

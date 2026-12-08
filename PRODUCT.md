@@ -23,12 +23,12 @@ Dinacharya (दिनचर्या, "daily routine") is an internal web portal
 
 ## Positioning
 
-The daily cycle is built on work items. A plan entry must point to a real work item with an estimate, so a day's work shows up as days worked against that estimate. Overrun is noticed and explained at EOD, not found later. Leads and admins see the whole team on the board. A member sees only their own row, items and blockers there (user's call, 2026-12-07), so the tool reports work and does not feel like surveillance.
+The daily cycle is built on work items. A plan entry must point to a real work item with an estimate, so a day's work shows up as days worked against that estimate. Overrun is noticed and explained at EOD, not found later. Leads and admins see the whole team on the board and every work item. A member sees only their own row, items and blockers there (user's call, 2026-12-07), and on the Work items tab only items assigned to them, reported by them or unassigned (user's call, 2026-12-08), so the tool reports work and does not feel like surveillance.
 
 ## Operating Context
 
-- **Daily cycle per workspace:** the morning plan is due at the workspace's plan-due time. The EOD is due at EOD-due and can be edited until the next working day's plan-due, when the day locks. Each workspace has its own timezone, working days and holidays.
-- **Home screen:** `/today`, grouped by workspace and then by project. It shows yesterday's EOD (until plan-due), the morning plan with suggestions, today's entries, and the EOD form.
+- **Daily cycle per workspace:** the morning plan is due at the workspace's plan-due time. The EOD is due at EOD-due and is submitted once: it is final, recorded on the board, and the project leaves Today (user's call, 2026-12-08). A missing EOD can still be sent until the next working day's plan-due, when the day locks. Each workspace has its own timezone, working days and holidays.
+- **Home screen:** `/today`, grouped by workspace and then by project. It shows a missing EOD for yesterday (until plan-due), the morning plan with suggestions, today's entries, and the EOD form; after the EOD, only a "Day closed" line with a link to the board.
 - **Leads:** the project board (`/w/[ws]/p/[key]/board`) has a Day tab (who did what on a date, over-estimate items) and a 30-day member Summary tab, both with member and tag filters. Members see only their own row on both tabs.
 - **Alerts:** in-app only. The header bell polls every 30 s. Blocker alerts go to the lead straight away. Digests are sent by a scheduled check every 2 hours, with one digest per project per check and none when there is nothing to report.
 - **Accounts:** admins create every account (no self sign-up, no email). New and reset accounts get a temporary password and must change it before using the app.
@@ -59,6 +59,6 @@ The daily cycle is built on work items. A plan entry must point to a real work i
 
 1. **The daily cycle is the product.** Posting a plan and an EOD must be fast and frictionless at the desk. Every other screen supports that ritual.
 2. **Nothing missed goes unnoticed, and nothing noisy gets sent.** Blockers and overruns surface straight away. Digests are batched and skipped when empty.
-3. **Visibility fits the role.** Leads and admins see the team; a member sees their own record (user's call, 2026-12-07). The tool reports work and never feels like surveillance.
+3. **Visibility fits the role.** Leads and admins see the team; a member sees their own record and their own work items (user's calls, 2026-12-07 and 2026-12-08). The tool reports work and never feels like surveillance.
 4. **One vocabulary for every team.** Engineering and non-engineering teams share the same work item types, words and flows. Nothing should assume a developer is using it.
 5. **It should feel finished.** The user judges the app by how smooth it is, not only by whether it works: feedback, loading and confirmation on every action.

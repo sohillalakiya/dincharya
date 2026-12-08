@@ -417,7 +417,7 @@ describe("getBoardDay", () => {
     expect(overEstimateItem?.latestOverrunReason).toBe("Second (latest) reason");
   });
 
-  test("a plain member sees only their own row, their own over-estimate items and blockers on their items or raised by them; a lead sees everything", async () => {
+  test("a plain member sees only their own row, their own over-estimate items and the blockers on their items (not one they raised on someone else's item); a lead sees everything", async () => {
     const { ws, project, asha, leo, ravi } = await setup();
     const date = "2026-11-25";
     // One over-estimate item each for Asha and Ravi (1-day estimate, worked 2 days).
@@ -448,8 +448,9 @@ describe("getBoardDay", () => {
     const mine = await getBoardDay(db, await actorFor(db, asha.id), { wsSlug: "web-team", key: "WEB", date, now });
     expect(mine.members.map((m) => m.name)).toEqual(["Asha"]);
     expect(mine.overEstimate.map((i) => i.workItemId)).toEqual([ashaItem.id]);
-    expect(mine.openBlockers.map((b) => b.description).sort()).toEqual(["On Asha's item", "Raised by Asha"]);
-    expect(mine.counts).toMatchObject({ plansSubmitted: 1, noPlan: 0, openBlockers: 2, overEstimate: 1 });
+    // Ravi's item is no longer Asha's to see (user's call, 2026-12-08), so neither is her blocker on it.
+    expect(mine.openBlockers.map((b) => b.description)).toEqual(["On Asha's item"]);
+    expect(mine.counts).toMatchObject({ plansSubmitted: 1, noPlan: 0, openBlockers: 1, overEstimate: 1 });
 
     // Asking for someone else's row gives nothing, not their row.
     const asked = await getBoardDay(db, await actorFor(db, asha.id), { wsSlug: "web-team", key: "WEB", date, memberId: ravi.id, now });

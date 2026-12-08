@@ -16,7 +16,7 @@ Screen: [screens.md](screens.md).
 | Role | Day tab | Summary tab |
 |---|---|---|
 | Super Admin, workspace admin, project lead | every member's row, every over-estimate item, every open blocker, the member filter | every row |
-| Member | their own row only; over-estimate items assigned to them; open blockers on their items or raised by them; counts of these only; no member filter | their own row only |
+| Member | their own row only; over-estimate items assigned to them; open blockers on their items, or raised by them on an item they can still see (see [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08)); counts of these only; no member filter | their own row only |
 
 A member who asks for someone else's row with `&member=` gets an empty list, not that row.
 

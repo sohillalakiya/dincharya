@@ -36,7 +36,7 @@ export default async function TodayPage() {
             Pick what you will work on for each project in the morning, and send your end-of-day update before you finish.
           </p>
         </header>
-        <TodaySections view={view} now={now} />
+        <TodaySections view={view} now={now} actorId={actor.userId} />
       </div>
     </div>
   );

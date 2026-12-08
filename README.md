@@ -20,7 +20,7 @@ Dinacharya is an internal web portal for daily work tracking. Without it, projec
 
 Dinacharya turns every activity into a **work item** with a type, a description and an estimate in days. Each morning, members pick the work items they will work on. At the end of the day, they post an update on each one. Blockers reach the lead at once. Leads get a digest when a plan or update is missing, work is not done, or a work item runs over its estimate. On the **project board**, leads see who did what on any date, and members see their own days.
 
-It works the same for engineering teams (developers, QA) and for non-engineering teams such as operations, support and research. Leads and admins see the whole team on the board. A member sees only their own row there, which keeps the tool from feeling like surveillance.
+It works the same for engineering teams (developers, QA) and for non-engineering teams such as operations, support and research. Leads and admins see the whole team on the board and every work item. A member sees only their own row on the board and only their own work items (plus unassigned ones they could pick up), which keeps the tool from feeling like surveillance.
 
 ## Contents
 
@@ -40,12 +40,12 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 
 ### For every member
 
-- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows yesterday's EOD until plan-due, the morning plan with suggestions, today's entries and the EOD form.
-- **Morning plan:** pick work items assigned to you or unassigned. Items still in progress from the previous working day are suggested.
-- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and tags. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**.
-- **EOD update:** mark each entry Done, Partial or Not done, add a note, and flag the work item as complete when it is.
+- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows a missing EOD for yesterday until plan-due, the morning plan with suggestions, today's entries and the EOD form. Each project's name opens its board.
+- **Morning plan:** pick work items assigned to you or unassigned. Items still in progress from the previous working day are suggested, with their tags.
+- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and at least one tag. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**.
+- **EOD update:** mark each entry Done, Partial or Not done, add a note, and flag the work item as complete when it is. Submitting is final: the project then shows "Day closed" on Today, with a link to your record on the board, where your lead sees it too.
 - **Overrun prompt:** when an item passes its estimate, the EOD form asks for a reason and a new estimate.
-- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags. The reporter, the project's leads and admins can delete an item, even one already planned.
+- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags (at least one when creating). A member sees items assigned to them, items they reported and unassigned ones. The reporter, the project's leads and admins can delete an item, even one already planned.
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
@@ -56,6 +56,7 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 Leads post plans and EOD updates like any member. They also get:
 
 - **Project board, Day tab:** who planned, who posted an EOD, who is late or on leave, every entry with its status and notes, open blockers and over-estimate items, for any date and any member.
+- **Every work item** in their projects, whoever it is assigned to.
 - **Project board, Summary tab:** a sortable 30-day table per member, with on-time plans, late and missing plans and EODs, entry outcomes, completed items, overruns and blockers raised. It has the same member and tag filters as the Day tab.
 - **Instant blocker alerts**, and the right to resolve blockers in their project.
 - **Digests** when plans or EOD updates are missing, work is not done, or items run over.
@@ -88,8 +89,8 @@ Each workspace has its own timezone, working days, holidays and two due times: *
 
 1. **Morning, before plan-due.** The member opens Today, picks work items for each project and submits the plan. A plan submitted after plan-due is marked late. "No work on this project today" covers days with nothing to do.
 2. **During the day.** The member adds or removes entries and creates new work items from Today when needed. If a submitted plan loses its last entry, it goes back to not submitted and must be submitted again. A blocker can be raised on any item, and the project's leads are alerted at once.
-3. **End of day, before EOD-due.** The member sets each entry to Done, Partial or Not done. Partial and Not done need a note. An over-estimate item needs an overrun reason and a new estimate.
-4. **Next morning.** Yesterday's EOD can still be posted or edited until plan-due. Then the day **locks**: entries left without an update count as Not done ("no EOD").
+3. **End of day, before EOD-due.** The member sets each entry to Done, Partial or Not done. Partial and Not done need a note. An over-estimate item needs an overrun reason and a new estimate. Submitting is final: the update is recorded on the board and the project leaves Today, which shows only a "Day closed" line and a link to the board.
+4. **Next morning.** A missing EOD for yesterday can still be posted until plan-due. Then the day **locks**: entries left without an update count as Not done ("no EOD").
 
 Nothing is late or missing on a non-working day or a holiday, and full-day leave excuses the day.
 
@@ -99,11 +100,12 @@ Every plan entry points to a real work item, so each planned day adds to that it
 
 - On the Board's **Day** tab, a lead picks a date and optionally one member. The tab shows counts (plans, missing plans, EODs, missing EODs, leave, open blockers, over-estimate items), one row per member with their entries, and panels for over-estimate items and open blockers.
 - On the Board's **Summary** tab, a lead sees the last 30 days per member, filtered by member or tag if needed. Clicking a name opens that member's most recent day on the Day tab.
-- A member sees a read-only board with only their own row, the over-estimate items assigned to them and the blockers on their items or raised by them. Their Summary tab shows only their own row.
+- A member sees a read-only board with only their own row, the over-estimate items assigned to them and the blockers on their items. Their Summary tab shows only their own row.
+- On the **Work items** tab, leads, workspace admins and the Super Admin see every item. A member sees only items assigned to them, items they reported and unassigned items; someone else's item gives "Not found", even by link.
 
 ### Tags
 
-Tags are free-form labels on work items, such as `frontend` or `client-x`. They belong to the workspace and are shared by its projects. Anyone in a project can add a tag by typing its name. Tags can be added when an item is created, on the Work items page or from Today. They filter the **Work items** list and both Board tabs: the Day tab narrows each person's entries, and the Summary tab narrows its per-item columns, so a lead can focus on one stream of work.
+Tags are free-form labels on work items, such as `frontend` or `client-x`. They belong to the workspace and are shared by its projects. Anyone in a project can add a tag by typing its name; a typed name is kept even if you click away without pressing Enter. Every new work item needs at least one tag, whether it is created on the Work items page or from Today. They filter the **Work items** list and both Board tabs: the Day tab narrows each person's entries, and the Summary tab narrows its per-item columns, so a lead can focus on one stream of work.
 
 ### Alerts
 
@@ -122,7 +124,8 @@ Roles belong to a membership, so one person can be a workspace admin in one work
 | Create users, manage projects, schedule, tags and holidays | ✓ | own workspace | | |
 | View the project board | ✓ | own workspace | own project | own project, own row only, read-only |
 | View the 30-day summary | all rows | all rows | all rows | own row |
-| Post own plan, EOD and leave | ✓ | ✓ | ✓ | ✓ |
+| Post own plan, EOD (once, final) and leave | ✓ | ✓ | ✓ | ✓ |
+| View work items | ✓ | own workspace | own project | own project: assigned to them, reported by them, or unassigned |
 | Create work items, add notes and tags | ✓ | own workspace | own project | own project |
 | Edit or delete work items | ✓ | own workspace | any in own project | items they reported |
 | Re-estimate work items | ✓ | own workspace | any in own project | items they reported or are assigned |

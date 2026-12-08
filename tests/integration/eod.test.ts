@@ -261,7 +261,7 @@ describe("submitEod", () => {
     expect(submitted.eodSubmittedAt).toEqual(new Date("2026-12-05T14:00:00Z"));
   });
 
-  test("late EOD on first submit; an edit before the next plan-due keeps the first values and writes no second overrun note; an edit after it is locked", async () => {
+  test("late EOD on first submit; a second submit before the next plan-due is refused and changes nothing; one after it is locked", async () => {
     const { org, project, member, actor } = await setup();
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
     const plan = await makeDayPlan(db, {
@@ -281,17 +281,17 @@ describe("submitEod", () => {
     expect(first.lateEod).toBe(true);
     expect(first.eodSubmittedAt).toEqual(new Date("2026-12-02T13:31:00Z"));
 
-    const edited = await submitEod(db, actor, {
-      dayPlanId: plan.id,
-      rows: [{ entryId: entry.id, status: "partial", note: "Still finishing up" }],
-      now: new Date("2026-12-03T04:00:00Z"), // before Thursday's 10:30 IST plan-due
-    });
-    expect(edited.lateEod).toBe(true); // unchanged, not recomputed
-    expect(edited.eodSubmittedAt).toEqual(new Date("2026-12-02T13:31:00Z")); // unchanged
+    // Submitting is final (user's call, 2026-12-08).
+    await expect(
+      submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "partial", note: "Still finishing up" }],
+        now: new Date("2026-12-03T04:00:00Z"), // before Thursday's 10:30 IST plan-due
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION", message: "This EOD is already submitted" });
     const entry2 = await entryRow(entry.id);
-    expect(entry2.status).toBe("partial");
-    const notes = await db.select().from(workItemNotes).where(eq(workItemNotes.workItemId, item.id));
-    expect(notes).toHaveLength(0); // no overrun note on the edit
+    expect(entry2.status).toBe("done");
+    expect(entry2.eodNote).toBeNull();
 
     await expect(
       submitEod(db, actor, {
@@ -300,5 +300,22 @@ describe("submitEod", () => {
         now: new Date("2026-12-03T05:01:00Z"), // after Thursday's 10:30 IST plan-due
       }),
     ).rejects.toMatchObject({ code: "VALIDATION", message: "This day is locked" });
+  });
+
+  test("two submits racing for the same plan: one wins, the other is refused", async () => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const { plan, entry } = await submittedEntry(org, project, member.id, item.id, "2026-12-02");
+    const submit = (note: string) =>
+      submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "partial", note }],
+        now: new Date("2026-12-02T12:00:00Z"),
+      });
+
+    const results = await Promise.allSettled([submit("first"), submit("second")]);
+    expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const [rejected] = results.filter((r) => r.status === "rejected");
+    expect(rejected).toMatchObject({ reason: { code: "VALIDATION", message: "This EOD is already submitted" } });
   });
 });

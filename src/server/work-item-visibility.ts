@@ -1,6 +1,6 @@
-import { and, eq, inArray, isNotNull, isNull, or, type SQL } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { createDb } from "@/server/db";
-import { workItems } from "@/server/db/schema";
+import { projects, workItems } from "@/server/db/schema";
 import type { Actor } from "@/server/session";
 
 type Db = ReturnType<typeof createDb>;
@@ -13,10 +13,34 @@ type Tx = Pick<Db, "update">;
  * it anywhere, and acting on it by id gives `NOT_FOUND`. `shared_at` records when it became visible
  * and is never cleared, so removing it from the plan later does not hide it again.
  *
+ * On top of that, a plain project member sees only their own items (user's call, 2026-12-08): those
+ * assigned to them, those they reported, and unassigned ones they could pick up — never an item
+ * assigned to someone else. The project's lead, a workspace admin and the Super Admin see every
+ * item, the same people `canSeeWholeBoard` lets see every row of the board.
+ *
  * Add this to every query that reads work items for someone to see or act on.
  */
 export function visibleWorkItem(actor: Actor): SQL {
-  return or(isNotNull(workItems.sharedAt), eq(workItems.reporterId, actor.userId))!;
+  const shared = or(isNotNull(workItems.sharedAt), eq(workItems.reporterId, actor.userId))!;
+  if (actor.isSuperAdmin) return shared;
+
+  const leadProjectIds = Object.entries(actor.projectRoles)
+    .filter(([, role]) => role === "lead")
+    .map(([id]) => id);
+  const adminWorkspaceIds = Object.entries(actor.workspaceRoles)
+    .filter(([, role]) => role === "admin")
+    .map(([id]) => id);
+
+  const scope = or(
+    eq(workItems.assigneeId, actor.userId),
+    eq(workItems.reporterId, actor.userId),
+    isNull(workItems.assigneeId),
+    leadProjectIds.length > 0 ? inArray(workItems.projectId, leadProjectIds) : undefined,
+    adminWorkspaceIds.length > 0
+      ? sql`${workItems.projectId} in (select ${projects.id} from ${projects} where ${inArray(projects.workspaceId, adminWorkspaceIds)})`
+      : undefined,
+  )!;
+  return and(shared, scope)!;
 }
 
 /** For views about the team rather than one viewer (digests, the 30-day summary): shared items only. */

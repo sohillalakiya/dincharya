@@ -24,7 +24,7 @@ Screens: [screens.md](screens.md). Table: `blockers` in [data-model.md](../../ar
 - A blocker stays open on its work item until it is resolved, however many days pass.
 - Boards and EOD digests show every open blocker, whatever its date.
 - On the board, a member's row shows the open blockers on work items assigned to that member.
-- A plain member's board shows only the open blockers on their own items or raised by them. See [project-board](../project-board/functionality.md).
+- A plain member's board shows only the open blockers on their own items, or raised by them on an item they can still see. From 2026-12-08 a member does not see someone else's work items, so a blocker they raised on an item now assigned to someone else is hidden from them, and only the project's leads, WS admins and the Super Admin can resolve it. See [project-board](../project-board/functionality.md) and [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
 - On `/today`, an entry shows as blocked while its work item has an open blocker.
 - Blockers on a deleted work item are no longer shown on the board or in digests.
 - Planning the item again on later days does not change its blockers.

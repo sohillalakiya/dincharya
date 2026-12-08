@@ -4,10 +4,31 @@ import { getTodayView } from "@/server/queries/today";
 import { archiveProject, unarchiveProject } from "@/server/services/projects";
 import { removeProjectMember } from "@/server/services/memberships";
 import { raiseBlocker, resolveBlocker } from "@/server/services/blockers";
-import { addEntry } from "@/server/services/day-plans";
+import { addEntry, markNoWork, submitPlan } from "@/server/services/day-plans";
+import { submitEod } from "@/server/services/eod";
+import { setItemTags } from "@/server/services/tags";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
-import { makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
+import { makeDayPlan, makeEntry, makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
+
+/** A member of WEB with an in-progress item left over from Tuesday's submitted plan, so Wednesday offers it as a suggestion. */
+async function setupWithSuggestion() {
+  const org = await makeOrg(db);
+  const ws = await makeWorkspace(db, { orgId: org.id, slug: "web-team", timezone: "Asia/Kolkata" });
+  const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB" });
+  const memberUser = await makeUser(db, { orgId: org.id });
+  await makeMember(db, { orgId: org.id, projectId: project.id, userId: memberUser.id, role: "member" });
+  const leftover = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: memberUser.id, assigneeId: memberUser.id, status: "in_progress" });
+  const tuesday = await makeDayPlan(db, {
+    orgId: org.id,
+    userId: memberUser.id,
+    projectId: project.id,
+    date: "2026-12-01",
+    planSubmittedAt: new Date("2026-12-01T04:00:00Z"),
+  });
+  await makeEntry(db, { orgId: org.id, dayPlanId: tuesday.id, workItemId: leftover.id, position: 0 });
+  return { org, project, memberUser, leftover, actor: await actorFor(db, memberUser.id) };
+}
 
 describe("getTodayView", () => {
   beforeEach(async () => {
@@ -133,5 +154,42 @@ describe("getTodayView", () => {
     await resolveBlocker(db, actor, { blockerId: blocker.id, now });
     const afterResolve = await getTodayView(db, actor, now);
     expect(afterResolve[0]?.projects[0]?.entries[0]?.blocked).toBe(false);
+  });
+
+  test("once today's EOD is in, the project keeps its plan and entries but offers no suggestions, and Yesterday is gone", async () => {
+    const { org, project, memberUser, leftover, actor } = await setupWithSuggestion();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: memberUser.id });
+    const now = new Date("2026-12-02T05:00:00Z"); // Wednesday 10:30 IST
+    await addEntry(db, actor, { projectId: project.id, workItemId: item.id, now });
+    await submitPlan(db, actor, { projectId: project.id, now });
+
+    const before = (await getTodayView(db, actor, now))[0]?.projects[0];
+    expect(before?.suggestions.map((s) => s.id)).toEqual([leftover.id]);
+
+    const [entry] = before!.entries;
+    await submitEod(db, actor, { dayPlanId: before!.dayPlan!.id, rows: [{ entryId: entry.id, status: "done" }], now });
+
+    const after = (await getTodayView(db, actor, now))[0]?.projects[0];
+    expect(after?.dayPlan?.eodSubmittedAt).toEqual(now);
+    expect(after?.entries.map((e) => e.status)).toEqual(["done"]);
+    expect(after?.suggestions).toEqual([]);
+  });
+
+  test("a no-work day stays open: it still gets its suggestions", async () => {
+    const { project, leftover, actor } = await setupWithSuggestion();
+    const now = new Date("2026-12-02T05:00:00Z");
+    await markNoWork(db, actor, { projectId: project.id, now });
+
+    const view = (await getTodayView(db, actor, now))[0]?.projects[0];
+    expect(view?.dayPlan?.noWork).toBe(true);
+    expect(view?.suggestions.map((s) => s.id)).toEqual([leftover.id]);
+  });
+
+  test("a suggestion carries the tags its work item was given", async () => {
+    const { leftover, actor } = await setupWithSuggestion();
+    await setItemTags(db, actor, { workItemId: leftover.id, names: ["ui", "backend"] });
+
+    const view = (await getTodayView(db, actor, new Date("2026-12-02T05:00:00Z")))[0]?.projects[0];
+    expect(view?.suggestions[0]?.tags.map((t) => t.name)).toEqual(["backend", "ui"]);
   });
 });

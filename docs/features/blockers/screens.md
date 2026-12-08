@@ -5,7 +5,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 ## On `/today` (today's entries)
 
 - Each entry has a **Raise blocker** action. It opens a small dialog with a required description (up to 1 000 characters), and the blocker is raised on that entry's work item. The dialog says the project leads are notified and the item shows as blocked until the blocker is resolved.
-- The action stays on the entry after the EOD update is submitted.
+- Once the EOD update is submitted, the project's entries leave Today (user's call, 2026-12-08), so a blocker is then raised from the work item's own page.
 - An entry whose work item has an open blocker shows a "Blocked" badge. The blocker's text and **Resolve** are on the work item page and the project board, not on `/today`.
 
 ## On the work item detail page

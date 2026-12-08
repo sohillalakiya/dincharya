@@ -110,7 +110,10 @@ function SuggestionRow({
     <li className="flex flex-col gap-1 border-b py-2.5">
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 sm:grid-cols-[4.5rem_minmax(0,1fr)_8rem_auto]">
         <ItemCode projectKey={projectKey} number={item.number} />
-        <span className="min-w-0 text-[0.9375rem] font-semibold">{item.title}</span>
+        <span className="flex min-w-0 flex-col gap-0.5">
+          <span className="text-[0.9375rem] font-semibold">{item.title}</span>
+          {item.tags.length > 0 && <ItemTags tags={item.tags} />}
+        </span>
         <span className="hidden sm:block">
           <TypeCell type={item.type} />
         </span>
@@ -319,14 +322,12 @@ function ItemTags({ tags }: { tags: Array<{ id: string; name: string; color: str
 function EntryRow({
   entry,
   projectKey,
-  closed,
   reorderBusy,
   onMoveUp,
   onMoveDown,
 }: {
   entry: EntryView;
   projectKey: string;
-  closed: boolean;
   reorderBusy: boolean;
   onMoveUp?: () => void;
   onMoveDown?: () => void;
@@ -366,9 +367,8 @@ function EntryRow({
             id={`${id}-note`}
             rows={1}
             className="min-h-8 resize-none rounded-md border-dashed px-2 py-1 text-[0.8125rem] leading-snug shadow-none hover:border-solid focus-visible:border-solid disabled:cursor-default disabled:border-transparent disabled:bg-transparent disabled:px-0 disabled:opacity-100 md:text-[0.8125rem] dark:bg-transparent"
-            placeholder={closed ? undefined : "What you plan to get done (optional)"}
+            placeholder="What you plan to get done (optional)"
             value={note}
-            disabled={closed}
             onChange={(e) => setNote(e.target.value)}
             onKeyDown={(e) => {
               // One line of intent: Enter saves rather than starting a new line.
@@ -407,7 +407,6 @@ function EntryRow({
             className="size-4 shrink-0"
             aria-label={`Done: ${entry.title}`}
             checked={done}
-            disabled={closed}
             aria-busy={toggle.submitting}
             onChange={(e) => {
               if (toggle.submitting) return;
@@ -428,37 +427,24 @@ function EntryRow({
               Blocked
             </span>
           )}
-          {!closed && (
-            <>
-              <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={reorderBusy || !onMoveUp} onClick={onMoveUp}>
-                <ArrowUpIcon />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Move down"
-                disabled={reorderBusy || !onMoveDown}
-                onClick={onMoveDown}
-              >
-                <ArrowDownIcon />
-              </Button>
-            </>
-          )}
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Move up" disabled={reorderBusy || !onMoveUp} onClick={onMoveUp}>
+            <ArrowUpIcon />
+          </Button>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label="Move down" disabled={reorderBusy || !onMoveDown} onClick={onMoveDown}>
+            <ArrowDownIcon />
+          </Button>
           <RaiseBlockerDialog workItemId={entry.workItemId} itemTitle={entry.title} triggerVariant="outline" />
-          {!closed && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-              loading={remove.submitting}
-              onClick={() => remove.run(() => removeEntryAction({ entryId: entry.id }), { success: "Removed from today's plan" })}
-            >
-              Remove
-            </Button>
-          )}
-          {!closed && entry.canDeleteItem && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            loading={remove.submitting}
+            onClick={() => remove.run(() => removeEntryAction({ entryId: entry.id }), { success: "Removed from today's plan" })}
+          >
+            Remove
+          </Button>
+          {entry.canDeleteItem && (
             <>
               {/* Remove only takes it off today's plan; this deletes the work item itself, so it sits behind a menu and a confirmation. */}
               <RowMenu label={`More actions for ${projectKey}-${entry.number}`}>
@@ -486,12 +472,10 @@ function EntriesList({
   entries,
   projectKey,
   dayPlanId,
-  closed,
 }: {
   entries: EntryView[];
   projectKey: string;
   dayPlanId: string | null;
-  closed: boolean;
 }) {
   const { run, submitting, error } = useAction();
 
@@ -532,7 +516,6 @@ function EntriesList({
             key={entry.id}
             entry={entry}
             projectKey={projectKey}
-            closed={closed}
             reorderBusy={submitting}
             onMoveUp={i > 0 ? () => move(i, -1) : undefined}
             onMoveDown={i < entries.length - 1 ? () => move(i, 1) : undefined}
@@ -579,14 +562,10 @@ export function ItemPicker({
   const [noWorkWanted, setNoWorkWanted] = useState<boolean | null>(null);
   const noWork = noWorkAction.submitting && noWorkWanted !== null ? noWorkWanted : (dayPlan?.noWork ?? false);
   const planSubmitted = !!dayPlan?.planSubmittedAt;
-  // A day closed by a real EOD submission blocks further plan edits (functionality.md "Edit
-  // windows"). "No work" also sets `eod_submitted_at`, but that's not this kind of close — the
-  // member must still be able to reach the checkbox below to undo it, so `noWork` days aren't
-  // treated as closed here.
-  const closed = !!dayPlan?.eodSubmittedAt && !noWork;
+  // A day whose EOD is in is not rendered here at all: `TodaySections` shows `DayClosed` instead.
   const visibleSuggestions = suggestions.filter((s) => !droppedIds.has(s.id));
   // `markNoWork` refuses a plan that already has entries, so say so up front instead of failing.
-  const noWorkBlocked = !noWork && (entries.length > 0 || closed);
+  const noWorkBlocked = !noWork && entries.length > 0;
 
   const showEod = !!dayPlan && planSubmitted && !noWork;
   const planFooter = (
@@ -612,7 +591,7 @@ export function ItemPicker({
             />
             No work on this project today
           </label>
-          {noWorkBlocked && !closed && (
+          {noWorkBlocked && (
             <p className="text-xs text-muted-foreground">Remove today&apos;s entries first to mark no work.</p>
           )}
         </div>
@@ -630,7 +609,7 @@ export function ItemPicker({
             Submit plan
           </Button>
         )}
-        {!noWork && planSubmitted && !closed && (
+        {!noWork && planSubmitted && (
           <p className="text-xs text-muted-foreground">
             Your plan is submitted. Changes save as you make them, and an item you add now is submitted with it.
           </p>
@@ -643,7 +622,7 @@ export function ItemPicker({
 
   return (
     <div className="flex flex-col gap-6">
-      {!noWork && !closed && visibleSuggestions.length > 0 && (
+      {!noWork && visibleSuggestions.length > 0 && (
         <section className="flex flex-col gap-2">
           <SectionHeading title="Suggestions" hint="Still in progress from your earlier days." />
           <ul className="flex flex-col border-t">
@@ -661,7 +640,7 @@ export function ItemPicker({
         </section>
       )}
 
-      {!noWork && !closed && (
+      {!noWork && (
         <section className="flex flex-col gap-2">
           <SectionHeading title="Pick work item" />
           <SearchBox
@@ -677,7 +656,6 @@ export function ItemPicker({
       <section className="flex flex-col gap-2">
         <SectionHeading
           title="Today's entries"
-          hint={closed ? "Closed: your EOD is in, so the plan can no longer change." : undefined}
           actions={
             !noWork && entries.length > 0 ? (
               <span className="text-xs text-muted-foreground tabular-nums">
@@ -691,17 +669,17 @@ export function ItemPicker({
             No work on this project today.
           </p>
         ) : (
-          <EntriesList entries={entries} projectKey={projectKey} dayPlanId={dayPlan?.id ?? null} closed={closed} />
+          <EntriesList entries={entries} projectKey={projectKey} dayPlanId={dayPlan?.id ?? null} />
         )}
       </section>
 
-      {/* Once the plan is in, the EOD form follows and its Submit EOD closes the project, so this row moves up. */}
+      {/* Once the plan is in, the EOD form follows and its Submit EOD closes the project for the day, so this row moves up. */}
       {showEod && planFooter}
 
       {dayPlan && showEod && (
         <section className="flex flex-col gap-2 pt-2">
           <SectionHeading title="End of day" hint="How did each entry go? A note is required for Partial and Not done." />
-          <EodForm dayPlanId={dayPlan.id} eodSubmittedAt={dayPlan.eodSubmittedAt} entries={entries} projectKey={projectKey} />
+          <EodForm dayPlanId={dayPlan.id} entries={entries} projectKey={projectKey} />
         </section>
       )}
 

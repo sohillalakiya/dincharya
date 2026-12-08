@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { createWorkItemSchema } from "@/lib/validation/work-items";
+import { createWorkItemSchema, requiredTagsField } from "@/lib/validation/work-items";
 
 const todayNoteField = z.string().trim().max(2000, "Note is too long");
 
@@ -89,4 +89,4 @@ export type SearchPlannableItemsInput = z.infer<typeof searchPlannableItemsSchem
  */
 export const createAndPlanWorkItemSchema = createWorkItemSchema.omit({ assigneeId: true }).extend({ now: z.date() });
 export type CreateAndPlanWorkItemInput = z.infer<typeof createAndPlanWorkItemSchema>;
-export const createAndPlanWorkItemActionSchema = createAndPlanWorkItemSchema.omit({ now: true });
+export const createAndPlanWorkItemActionSchema = createAndPlanWorkItemSchema.omit({ now: true }).extend({ tags: requiredTagsField });

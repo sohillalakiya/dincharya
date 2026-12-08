@@ -15,6 +15,7 @@ Every project member posts a daily plan and an EOD update for each of their proj
 1. **Morning:** the member picks work items for each project and submits the plan, which sets `plan_submitted_at`. A plan submitted after plan-due sets `late_plan = true`, but only on a working day: a weekend or a workspace holiday has no due times, so a plan made then is never late.
 2. **During the day:** the member adds and removes entries and marks today's goals done.
 3. **End of day:** the member sets today's status and a note for each entry, which sets `eod_submitted_at`. An EOD update submitted after EOD-due sets `late_eod = true`, on a working day only, as for plans.
+4. **After the EOD:** the update is the day's record, on the project board for the member (their own row) and for leads and admins (every row). It leaves the member's `/today`: the project shows only a "Day closed" summary with a link to that record (user's call, 2026-12-08).
 
 There is one `day_plans` row per user, project and date, and one `plan_entries` row per planned work item on that day.
 
@@ -37,22 +38,20 @@ The next morning, the plan form suggests the member's work items that were in th
 - **"Work item complete"** toggle: stored on the entry as `item_completed`, and sets the work item to `done`. Today's status and item completion are separate, because today's goal can be done while the item still has work left.
 - Every entry in the plan needs a status. A missing row fails with `VALIDATION` "Every entry needs a status".
 - **Overrun prompt:** an entry whose work item is over estimate needs an overrun reason and a new estimate greater than days worked. The new estimate is not needed when the item is marked complete, and the overrun note then has no new estimate. See [work-items](../work-items/functionality.md#overrun).
-- The overrun prompt is asked only on the first EOD submit of the day. Editing a submitted EOD never asks for it again and writes no second overrun note (agent's call).
-- Editing a submitted EOD changes the entries only. `eod_submitted_at` and `late_eod` keep their first values. Turning "Work item complete" off in an edit puts the work item back to `in_progress` (agent's call).
+- **Submitting is final** (user's call, 2026-12-08). A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted" and changes nothing. Before 2026-12-08 a submitted EOD could be edited until the next working day's plan-due.
 
 ## Edit windows (agent's call)
 
-- The plan can be edited until the EOD update is submitted: add, remove and reorder entries, today's notes and the goal-done toggle. After that each change fails with `VALIDATION` "The plan is closed".
+- The plan can be edited until the EOD update is submitted: add, remove and reorder entries, today's notes and the goal-done toggle. After that each change fails with `VALIDATION` "The plan is closed", and `/today` no longer shows the plan.
 - Once the plan is submitted, there is no second submit. Each change saves at once, and an item added then is part of the submitted plan straight away, so leads see it on the board. `late_plan` keeps the value it got at submit.
 - Because of that, after submitting, the "+ New work item" pop-up only creates the item. The member then chooses to add it to the plan or not (user's call, 2026-12-07). Before submitting, the pop-up adds the new item to the draft plan.
 - A submitted plan needs at least one work item. If today's submitted plan loses its last item (removed from the plan, or the work item is deleted), it goes back to "not submitted" on Today and the board, and the member submits it again. Submitting again is marked late if it is after plan-due (user's report, 2026-12-07). A past day's plan stays submitted.
-- The EOD update can be edited until the next working day's plan-due time. This includes a submitted EOD for yesterday, which stays editable in the "Yesterday" section of `/today` until plan-due.
+- A missing EOD update can be submitted until the next working day's plan-due time, from the "Yesterday" section of `/today`. A submitted one cannot be changed (see [EOD](#eod)).
 - Deleting a planned work item (reporter, leads and admins can) removes its entries from every plan whose EOD is not yet submitted. Entries in EOD-submitted plans stay in the database as history, but Today, the board and the summary skip deleted items. See [work-items](../work-items/functionality.md).
-- A notification already sent is not changed or re-sent by a later edit.
 
 ## Yesterday's EOD and day lock (agent's call)
 
-- Until today's plan-due time, `/today` offers the EOD form for the previous working day, to submit it if it is missing or to edit it.
+- Until today's plan-due time, `/today` offers the EOD form for the previous working day if its EOD update is missing. A submitted one is not shown (user's call, 2026-12-08).
 - At plan-due, that day locks. Nothing is written when it locks. Entries still `planned` are shown and counted as `not_done`, with the note "no EOD", wherever they are read: the board, the work item's daily log, the EOD digest and the 30-day summary.
 - A day locks at the plan-due time of the next working day after it. Submitting or editing its EOD after that fails with `VALIDATION` "This day is locked".
 - The locked day still counts toward the item's days worked if the plan was submitted.
@@ -91,15 +90,14 @@ The next morning, the plan form suggests the member's work items that were in th
 | Item assigned to someone else | Not offered in the picker; planning it fails with `VALIDATION` |
 | Item cancelled after it was planned today | Entry stays; EOD still allowed |
 | Item marked complete at EOD | Item becomes `done`, `item_completed` is set on the entry, and the item is not suggested again |
-| "Work item complete" turned off in an EOD edit | Item goes back to `in_progress` |
+| EOD submitted a second time (another tab, double click) | `VALIDATION` "This EOD is already submitted"; nothing changes |
 | Today's submitted plan loses its last entry (Remove, or the item is deleted) | Plan goes back to not submitted and `late_plan` is cleared; submitting again works out lateness afresh |
 | A past day's submitted plan loses its last entry | Plan stays submitted |
 | Planned work item deleted | Its entries leave every plan whose EOD is not submitted; entries in EOD-submitted plans stay as hidden history |
 | "No work today" on a plan that has entries | `VALIDATION` |
 | Plan entries saved but plan never submitted | No days worked; member listed as having no plan |
-| EOD edited after the digest was sent | Digest not re-sent |
 | Yesterday's EOD missing at plan-due | Day locks; its `planned` entries read as `not_done` ("no EOD") |
-| EOD submitted or edited after the day locked | `VALIDATION` "This day is locked" |
+| EOD submitted after the day locked | `VALIDATION` "This day is locked" |
 
 ## Acceptance criteria
 
@@ -115,4 +113,5 @@ The next morning, the plan form suggests the member's work items that were in th
 - [x] A lead in a project gets a `plan_reminder` like any member when they have not submitted a plan.
 - [x] Removing the last entry of today's submitted plan puts it back to not submitted; with entries left it stays submitted, and a past day's plan stays submitted.
 - [x] Deleting the only work item in today's submitted plan puts the plan back to not submitted.
-- [x] An EOD edit before the next working day's plan-due keeps the first `eod_submitted_at` and `late_eod` and writes no second overrun note; an edit after it fails as locked.
+- [x] A second EOD submit for the same day fails with `VALIDATION` "This EOD is already submitted" and changes nothing; a first submit after the next working day's plan-due fails as locked.
+- [x] After the EOD is submitted, `/today` shows the project as "Day closed" with a link to the member's row on the board, which shows the submitted EOD; yesterday's section is shown only while that EOD is missing.

@@ -22,7 +22,7 @@ describe("yesterday section on /today", () => {
     await db.$client.end();
   });
 
-  test("Friday's plan without an EOD shows Monday morning, with eodPending true", async () => {
+  test("Friday's plan without an EOD shows Monday morning, as pending", async () => {
     const org = await makeOrg(db);
     const ws = await makeWorkspace(db, {
       orgId: org.id,
@@ -49,10 +49,9 @@ describe("yesterday section on /today", () => {
     const project0 = view[0]?.projects[0];
     expect(project0?.yesterday).not.toBeNull();
     expect(project0?.yesterday?.date).toBe("2026-12-04");
-    expect(project0?.yesterday?.eodPending).toBe(true);
   });
 
-  test("the same Friday plan with an EOD submitted shows eodPending false", async () => {
+  test("the same Friday plan with an EOD submitted is not shown: a sent EOD leaves /today", async () => {
     const org = await makeOrg(db);
     const ws = await makeWorkspace(db, {
       orgId: org.id,
@@ -77,8 +76,7 @@ describe("yesterday section on /today", () => {
     const view = await getTodayView(db, actor, new Date("2026-12-07T03:30:00Z"));
 
     const project0 = view[0]?.projects[0];
-    expect(project0?.yesterday).not.toBeNull();
-    expect(project0?.yesterday?.eodPending).toBe(false);
+    expect(project0?.yesterday).toBeNull();
   });
 
   test("one minute past Monday's plan-due, yesterday is null", async () => {

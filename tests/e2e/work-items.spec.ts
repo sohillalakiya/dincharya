@@ -62,6 +62,8 @@ test("Asha creates and re-estimates a work item; Leo sees it's over estimate", a
     await createForm.getByLabel("Title").fill(throwaway);
     await createForm.getByLabel("Description").fill("Created only to be deleted.");
     await createForm.getByLabel("Estimate (days)").fill("1");
+    await createForm.getByPlaceholder("Add a tag").fill("cleanup");
+    await createForm.getByPlaceholder("Add a tag").press("Enter");
     await createForm.getByRole("button", { name: "Create" }).click();
     const row = ashaPage.getByRole("listitem").filter({ has: ashaPage.getByRole("link", { name: throwaway, exact: true }) });
     await expect(row).toBeVisible();

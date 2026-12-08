@@ -41,19 +41,17 @@ function initialRow(entry: EntryView): RowState {
   };
 }
 
-/** One entry's row: status, note (required once Partial/Not done is picked), an "item complete" checkbox, and — only on the first EOD submit of the day, and only for an over-estimate item — the overrun reason/new estimate (R5/R6 in the sprint's common-context: an edit never needs them again). */
+/** One entry's row: status, note (required once Partial/Not done is picked), an "item complete" checkbox, and — only for an over-estimate item — the overrun reason/new estimate. */
 function EodRow({
   entry,
   projectKey,
   row,
-  showOverrunFields,
   fieldErrors,
   onChange,
 }: {
   entry: EntryView;
   projectKey: string;
   row: RowState;
-  showOverrunFields: boolean;
   fieldErrors?: string[];
   onChange: (next: RowState) => void;
 }) {
@@ -102,7 +100,7 @@ function EodRow({
           />
           Work item complete
         </label>
-        {showOverrunFields && entry.overEstimate && (
+        {entry.overEstimate && (
           <div className="flex flex-col gap-3 rounded-md border border-saffron/60 bg-saffron-wash p-3">
             <p className="text-xs font-medium text-saffron-ink">
               This item is over its estimate ({entry.daysWorked}/{entry.estimateDays} days worked). Say why
@@ -149,12 +147,12 @@ function EodRow({
 }
 
 /**
- * EOD submit/edit form (Task 6.1, R7), below "Today's entries" (and inside "Yesterday's EOD"). One
- * row per the day's plan entries, pre-filled from each entry's current `status`/`eodNote`/
- * `itemCompleted` whenever `eodSubmittedAt` is already set (the edit path) — both first-submit and
- * edit render this same form. One submit button calls `submitEodAction` once with every row's
- * current values; the result's `fieldErrors` (keyed by entry id, see R1 in the sprint's
- * common-context) are shown inline per row.
+ * EOD submit form (Task 6.1, R7), below "Today's entries" (and inside "Yesterday's EOD"). One row
+ * per the day's plan entries, starting from each entry's current `status`. One submit button calls
+ * `submitEodAction` once with every row's current values; the result's `fieldErrors` (keyed by
+ * entry id, see R1 in the sprint's common-context) are shown inline per row. Submitting is final
+ * (user's call, 2026-12-08): the refreshed page then shows the project as closed for the day, so
+ * this form never renders for a submitted EOD.
  *
  * Only the rows the member has touched are kept in state; every other row is derived from `entries`
  * on each render. So an entry added or removed after this form mounted (its `router.refresh()` does
@@ -162,12 +160,10 @@ function EodRow({
  */
 export function EodForm({
   dayPlanId,
-  eodSubmittedAt,
   entries,
   projectKey,
 }: {
   dayPlanId: string;
-  eodSubmittedAt: Date | null;
   entries: EntryView[];
   projectKey: string;
 }) {
@@ -196,7 +192,7 @@ export function EodForm({
             };
           }),
         }),
-      { success: eodSubmittedAt ? "EOD saved" : "EOD submitted" },
+      { success: "EOD submitted" },
     );
     if (!result.ok) setFieldErrors(result.fieldErrors ?? {});
   }
@@ -213,7 +209,6 @@ export function EodForm({
               entry={entry}
               projectKey={projectKey}
               row={rowFor(entry)}
-              showOverrunFields={eodSubmittedAt === null}
               fieldErrors={fieldErrors[entry.id]}
               onChange={(next) => setEdits((prev) => ({ ...prev, [entry.id]: next }))}
             />
@@ -226,11 +221,9 @@ export function EodForm({
         </p>
       )}
       <div className="flex flex-wrap items-center justify-end gap-3">
-        {eodSubmittedAt && (
-          <span className="text-xs text-muted-foreground">Sent. You can keep editing it until the next working day&apos;s plan is due.</span>
-        )}
+        <span className="text-xs text-muted-foreground">Once sent, it can no longer be changed.</span>
         <Button type="submit" size="lg" className="px-4 font-semibold" loading={submitting}>
-          {eodSubmittedAt ? "Save EOD" : "Submit EOD"}
+          Submit EOD
         </Button>
       </div>
     </form>

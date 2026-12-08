@@ -12,6 +12,7 @@
   - tag name rules, workspace slug rules, password rules and membership dates
   - the action wrapper, result helpers, environment parsing, the cron secret check, logs and the next tick time
   - the demo seed's local-database guard
+  - the create forms' required tags (an empty or blank-only tag list fails)
 - **Vitest integration tests on a real Postgres** (`tests/integration`, Vitest project `integration`, `pnpm test:integration`). They run against `TEST_DATABASE_URL`, one file at a time; `tests/global-setup.ts` applies the migrations first. Locally the database runs in Docker Compose; in GitHub Actions it is a Postgres service container.
   - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete), tags, plans, EOD updates, blockers, leave and holidays
   - deleting a planned work item: entries leave open plans, and today's emptied submitted plan goes back to not submitted
@@ -20,15 +21,17 @@
   - next-morning suggestions and the day lock
   - 30-day member summary counts (expected days, on-time %, completed items) against seeded data, including a member who joined or was removed inside the range
   - the board for a past date filtered to one member, and a plain member seeing only their own row
+  - which work items a plain member sees (own, reported or unassigned, not someone else's) against leads, WS admins and the Super Admin
+  - a submitted EOD is final: a second submit, or two racing ones, is refused; Today then offers no suggestions for that project, and Yesterday shows only a missing EOD
   - leave and holiday skips
   - cross-project access
   - the tick route's secret check
 - **Playwright end-to-end tests** (`tests/e2e`, `pnpm test:e2e`). Playwright starts its own dev server on port 3100 against `TEST_DATABASE_URL`, resets that database and loads fixtures in `tests/e2e/global-setup.ts`, and runs one spec at a time (one worker), because the specs share the database and Better Auth's login rate limiter.
   - The seeded Super Admin logs in and is forced to change the password.
   - A WS admin creates a user, adds them to a project, and later removes them from the workspace.
-  - A member keeps a suggestion, picks an item from search, creates a work item, and submits the plan; a work item created after submitting is added only with "Add to plan & submit".
+  - A member keeps a suggestion, picks an item from search, creates a work item (with a tag), and submits the plan; a work item created after submitting is added only with "Add to plan & submit". The project's name links to its board.
   - A work item is created with tags, filtered by tag, re-estimated, and the lead sees it over estimate; another item is deleted from the list's row menu.
-  - A member submits an EOD update with an overrun reason and new estimate, then raises a blocker that alerts the lead.
+  - A member submits an EOD update with an overrun reason and new estimate; the project then shows "Day closed" and links to the member's row on the board, which holds the EOD. They then raise a blocker that alerts the lead.
   - A tick runs, and the lead sees the digest in the bell; a member with no plan gets a `plan_reminder`.
   - The board's date and member filters and Summary sort; a plain member sees only their own row on both tabs.
   - Leave from `/leave` and from the board, and schedule settings.

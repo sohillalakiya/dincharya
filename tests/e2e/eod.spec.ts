@@ -172,14 +172,17 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
     await eodSection.getByRole("button", { name: "Submit EOD" }).click();
   });
 
-  await test.step("EOD submitted: the form switches to its edit state with no errors", async () => {
-    // No literal "EOD submitted" banner exists in EodForm (Task 6.1) — the real, implementation-
-    // matching success signal is the submit button relabeling "Save EOD" (`eodSubmittedAt` is now
-    // set) and the overrun fields disappearing (`showOverrunFields` is `eodSubmittedAt === null`),
-    // with no alert left over.
-    await expect(eodSection.getByRole("button", { name: "Save EOD" })).toBeVisible();
-    await expect(eodSection.getByLabel("Overrun reason")).toHaveCount(0);
-    await expect(eodSection.getByRole("alert")).toHaveCount(0);
+  await test.step("EOD submitted: the project closes for the day and leaves only a summary (user's call, 2026-12-08)", async () => {
+    await expect(projectLi.getByText("Day closed")).toBeVisible();
+    await expect(eodSection).toHaveCount(0);
+    await expect(entriesSection).toHaveCount(0);
+    await expect(projectLi.getByText("EOD submitted")).toBeVisible();
+  });
+
+  await test.step("The summary links to Asha's record on the board, which holds the EOD", async () => {
+    await projectLi.getByRole("link", { name: "View your record on the board" }).click();
+    await expect(page).toHaveURL(new RegExp(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/board\\?date=.+&member=`));
+    await expect(page.getByText(PARTIAL_NOTE)).toBeVisible();
   });
 
   await test.step("The over-estimate item's page shows the overrun note", async () => {
