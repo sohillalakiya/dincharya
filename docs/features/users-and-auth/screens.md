@@ -27,6 +27,13 @@ Rules behind these screens: [functionality.md](functionality.md).
 - For each admin, in the row menu: **Reset password** (an inline form with **Generate**), **Deactivate** or **Reactivate**, **Demote to member**, and **Remove from workspace**. Deactivate, Demote and Remove ask for confirmation. See [workspaces-and-projects](../workspaces-and-projects/functionality.md#workspace-admins).
 - The workspaces section of `/admin` is in [workspaces-and-projects](../workspaces-and-projects/screens.md).
 
+## `/admin`: Super Admins section (Super Admin only)
+
+User's call, 2026-12-08. Rules: [functionality.md](functionality.md#super-admins-users-call-2026-12-08).
+- A list of the organisation's Super Admins with name, email and status (Active or Deactivated, plus "Password change pending"). The viewer's own row has a "You" tag and no actions.
+- For each other Super Admin, in the row menu: **Reset password** (an inline form with **Generate**; the new password is shown once) and **Remove Super Admin**. Remove asks for confirmation, saying the person keeps their account and workspace and project roles.
+- **Add a Super Admin:** name, email and temporary password (with **Generate**), then **Make Super Admin**. If the email already has an account, that account is made Super Admin and its password is left unchanged; the toast then names them ("Nora is now a Super Admin"). The section says that a Super Admin can do everything, in every workspace.
+
 ## `/w/[ws]/settings/users`: Users tab (workspace admins)
 
 The bare `/w/[ws]/settings` redirects here before anything renders, and every link to a workspace's settings points here directly.

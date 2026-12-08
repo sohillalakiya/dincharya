@@ -1,7 +1,7 @@
 "use client";
 
 import { FormError } from "@/components/register/form-error";
-import { FilterXIcon, InboxIcon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
+import { ChevronLeftIcon, ChevronRightIcon, FilterXIcon, InboxIcon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -51,7 +51,7 @@ import type { ActiveProjectMember, ProjectTag, WorkItemListRow } from "@/server/
 const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground uppercase [word-spacing:0.2em]";
 
 /** The search params the filters write; any of them present means the list is filtered. */
-const FILTER_PARAMS = ["type", "status", "priority", "assigneeId", "tagIds", "overEstimateOnly"] as const;
+const FILTER_PARAMS = ["type", "status", "priority", "assigneeId", "tagIds", "overEstimateOnly", "createdFrom", "createdTo"] as const;
 
 function ErrorAlert({ error }: { error: string | null }) {
   if (!error) return null;
@@ -89,6 +89,17 @@ function SelectField({
   );
 }
 
+/** A labelled date input for the created-date range (user's call, 2026-12-08). Empty clears that end. */
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const id = useId();
+  return (
+    <div className="grid min-w-0 gap-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input id={id} type="date" className="w-full sm:w-40" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
 /** A checkbox printed as a hairline chip, like the Board's tag filter; tinted indigo while checked. */
 function FilterChip({
   checked,
@@ -113,7 +124,7 @@ function FilterChip({
 }
 
 /**
- * Type, status, priority, assignee and tags filters plus "over estimate only", all driven by the
+ * Type, status, priority, assignee, created-date and tags filters plus "over estimate only", all driven by the
  * URL's search params (no client-side filter state — the page re-reads `filters` on navigation).
  */
 export function WorkItemFilters({
@@ -136,6 +147,8 @@ export function WorkItemFilters({
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(key, value);
     else params.delete(key);
+    // A narrower list starts again at its first page.
+    params.delete("page");
     startTransition(() => router.push(`${pathname}?${params.toString()}`));
   }
 
@@ -198,6 +211,8 @@ export function WorkItemFilters({
             ))}
           </SelectField>
         )}
+        <DateField label="Created from" value={searchParams.get("createdFrom") ?? ""} onChange={(v) => setParam("createdFrom", v)} />
+        <DateField label="Created to" value={searchParams.get("createdTo") ?? ""} onChange={(v) => setParam("createdTo", v)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -657,5 +672,71 @@ function ClearFiltersLink() {
       <FilterXIcon aria-hidden="true" />
       Clear filters
     </Link>
+  );
+}
+
+/**
+ * Previous / Next under the register, 25 items a page (user's call, 2026-12-08). Plain links that keep
+ * every filter in the URL and change only `page`; hidden when everything fits on one page.
+ */
+export function WorkItemsPager({
+  page,
+  pageCount,
+  start,
+  end,
+  total,
+}: {
+  page: number;
+  pageCount: number;
+  start: number;
+  end: number;
+  total: number;
+}) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  if (pageCount <= 1) return null;
+
+  function hrefFor(target: number) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (target <= 1) params.delete("page");
+    else params.set("page", String(target));
+    const query = params.toString();
+    return query ? `${pathname}?${query}` : pathname;
+  }
+
+  const pagerButton = buttonVariants({ variant: "outline", size: "sm" });
+  return (
+    <nav aria-label="Work item pages" className="flex flex-wrap items-center justify-between gap-3 text-sm">
+      <p className="text-muted-foreground tabular-nums">
+        Showing {start + 1}–{end} of {total}
+      </p>
+      <div className="flex items-center gap-2">
+        {page > 1 ? (
+          <Link href={hrefFor(page - 1)} className={pagerButton}>
+            <ChevronLeftIcon aria-hidden="true" />
+            Previous
+          </Link>
+        ) : (
+          <span aria-disabled="true" className={cn(pagerButton, "pointer-events-none opacity-50")}>
+            <ChevronLeftIcon aria-hidden="true" />
+            Previous
+          </span>
+        )}
+        <span className="text-muted-foreground tabular-nums">
+          Page {page} of {pageCount}
+        </span>
+        {page < pageCount ? (
+          <Link href={hrefFor(page + 1)} className={pagerButton}>
+            Next
+            <ChevronRightIcon aria-hidden="true" />
+          </Link>
+        ) : (
+          <span aria-disabled="true" className={cn(pagerButton, "pointer-events-none opacity-50")}>
+            Next
+            <ChevronRightIcon aria-hidden="true" />
+          </span>
+        )}
+      </div>
+    </nav>
   );
 }

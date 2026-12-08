@@ -40,11 +40,12 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 
 ### For every member
 
-- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows a missing EOD for yesterday until plan-due, the morning plan with suggestions, today's entries and the EOD form. Each project's name opens its board.
+- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows a missing EOD for yesterday until plan-due, the morning plan with suggestions, today's entries and the EOD form. Each project's name opens its board. **Previous day** and the week days on the calendar open an earlier day, read-only, with what you planned and reported.
 - **Morning plan:** pick work items assigned to you or unassigned. Items still in progress from the previous working day are suggested, with their tags.
-- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and at least one tag. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**.
+- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and at least one tag. Before the plan is submitted, choose **Create & add to plan** or **Create only**; a created-only item waits, visible only to you, under **Your open items** on Today until you add it. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**.
 - **EOD update:** mark each entry Done, Partial or Not done, add a note, and flag the work item as complete when it is. Submitting is final: the project then shows "Day closed" on Today, with a link to your record on the board, where your lead sees it too.
 - **Overrun prompt:** when an item passes its estimate, the EOD form asks for a reason and a new estimate.
+- **Work items list:** filter by status, type, priority, assignee, tags, over estimate and created date; 25 items a page.
 - **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags (at least one when creating). A member sees items assigned to them, items they reported and unassigned ones. The reporter, the project's leads and admins can delete an item, even one already planned.
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
@@ -76,7 +77,7 @@ Workspace settings (`/w/[ws]/settings`, linked from the app bar) with five tabs:
 
 ### For the Super Admin
 
-- **Admin console** (`/admin`): create workspaces, and create, reset, demote or remove workspace admins.
+- **Admin console** (`/admin`): create workspaces; create, reset, demote or remove workspace admins; and add, reset or remove other Super Admins (never yourself, never the last one).
 - Sees every workspace in the organisation.
 
 > **No self sign-up and no email.** Admins create every account. New and reset accounts get a temporary password that must be changed at the first login.
@@ -121,6 +122,7 @@ Roles belong to a membership, so one person can be a workspace admin in one work
 | Action | Super Admin | Workspace admin | Project lead | Member |
 |---|:-:|:-:|:-:|:-:|
 | Create workspaces and workspace admins | ✓ | | | |
+| Add or remove Super Admins | ✓ | | | |
 | Create users, manage projects, schedule, tags and holidays | ✓ | own workspace | | |
 | View the project board | ✓ | own workspace | own project | own project, own row only, read-only |
 | View the 30-day summary | all rows | all rows | all rows | own row |
@@ -203,7 +205,7 @@ pnpm db:migrate
 Pick one:
 
 ```sh
-pnpm db:seed        # the organisation and the first Super Admin, from ORG_NAME / SUPERADMIN_*
+pnpm db:seed        # the organisation and the first Super Admin, from ORG_NAME / SUPERADMIN_* (add more on /admin)
 pnpm db:seed:demo   # a demo organisation with workspaces, projects, users, work items and 30 days of history
 ```
 

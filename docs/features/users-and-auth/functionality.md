@@ -7,6 +7,17 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 - `pnpm db:seed` creates the organisation (`ORG_NAME`) and the first Super Admin (`SUPERADMIN_EMAIL`, `SUPERADMIN_PASSWORD`). It skips each one that already exists, so running it again changes nothing.
 - The seeded Super Admin has `must_change_password` set.
 - The app never seeds at start-up. See [configuration.md](../../architecture/configuration.md#pnpm-dbseed-rules).
+- The seed creates only the first Super Admin. More are added on `/admin` (see [Super Admins](#super-admins-users-call-2026-12-08)).
+
+## Super Admins (user's call, 2026-12-08)
+
+- There can be more than one Super Admin. Only a Super Admin can add or remove one; anyone else gets `NOT_FOUND`.
+- **Add:** name, email and temporary password. An account that already has that email (in this organisation) is made Super Admin, and keeps its password and its workspace and project roles. A new email gets a new account with the temporary password and `must_change_password`. Someone already a Super Admin gives `VALIDATION` "Already a Super Admin"; an email from another organisation gives `NOT_FOUND`.
+- **Remove:** the person stays a user with their workspace and project roles, but loses Super Admin rights on their next page load.
+  - Nobody can remove their own access (`VALIDATION` "You cannot change your own access").
+  - The organisation always keeps at least one active (not deactivated) Super Admin: removing the last one gives `VALIDATION` "The last Super Admin can't be removed". Two Super Admins removing each other at the same moment cannot both succeed.
+- A Super Admin can reset another Super Admin's password from `/admin`, so a locked-out one can get back in without the operator script.
+- A Super Admin is two flags on the `user` row, always set and cleared together: the app's `is_super_admin` and Better Auth's admin-plugin `role = admin`. See `grantSuperAdmin` and `revokeSuperAdmin` in `src/server/services/users.ts`.
 
 ## Account creation
 

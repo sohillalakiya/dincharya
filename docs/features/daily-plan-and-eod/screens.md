@@ -12,6 +12,14 @@ The page is grouped by workspace. Each workspace group uses that workspace's loc
 - Shows the date, a "Holiday · name", "Not a working day" or "On leave · full day / morning / afternoon" line when it applies, the plan-due and EOD-due times (one pair per workspace when they differ), and the current time.
 - A week strip, Monday to Sunday, with off-days in red and that week's holidays named under it.
 - A **Plan** and an **EOD** line per project: "Due 10:00", "10:05 · on time" or "· late", "Late · not submitted", "Sent 18:10", "Overdue", "Yesterday's pending", "No work today", "On leave", or "Not due" on a non-working day.
+- **Earlier days** (user's call, 2026-12-08): **Previous day** under the date, **Next day** once on an earlier day, and every week-strip day up to today is a link. Today's own day is marked when another day is open. Future days are plain text.
+
+### A past day: `/today?date=yyyy-MM-dd`
+
+User's call, 2026-12-08. Rules: [functionality.md](functionality.md#past-days-users-call-2026-12-08).
+- The heading reads "Your day" with the date, "Past days can't be changed", and **Back to today**.
+- The leaf shows that day and week, with no "Now" row. Its lines read the record: "10:05 · on time" or "· late", "Sent 18:10" or "Sent 19:40 · late", "Missed", "Not sent" (no plan was sent, so no EOD was owed), "No work", "On leave" or "Not due".
+- Per project, read-only: the same Plan and EOD words; each entry as a ruled line with its code and title (linking to the item), type, tags, plan note, EOD note, EOD status (Planned, Done, Partial, Not done) and "Item completed"; "No plan for this day." when there is none; and **View on the board** for that date and member.
 
 ### Project heading
 
@@ -26,9 +34,10 @@ The page is grouped by workspace. Each workspace group uses that workspace's loc
 
 ### Morning plan (per project)
 
-- **Suggestions:** my work items that were in my submitted plan on the previous working day and are still in progress, each with its number, title, tags and type. Each one has **Keep** and **Drop**. Drop only hides it on the page. Tags were added on 2026-12-08: before, a suggestion showed none.
+- **Suggestions:** my work items that were in my submitted plan on the previous working day and are still in progress, each with its number, title, tags and type. Each one has **Keep** and **Drop**. Drop asks first ("Drop WEB-5 from today's suggestions?", user's call, 2026-12-08) and then only hides it on the page. Tags were added on 2026-12-08: before, a suggestion showed none.
 - **Pick work item:** a search box over the project's work items that are assigned to me or unassigned, and are open or in progress, leaving out items already in today's plan. It searches by number (`WEB-12` or `12`), title or tag as you type, a quarter of a second after the last keystroke (Enter searches at once), with a small spinner in the box while it looks; there is no Search button (user's call, 2026-12-07). It shows up to 20 results, and clearing the box clears them. Each result shows number, title, tags, type, priority, days worked and estimate, and an "Over estimate" badge if it applies, with an **Add** button. With no match it says so.
-- **+ New work item:** opens a pop-up with the work item's required fields (type, title, description, estimate and at least one **tag**, required from 2026-12-08) and its **priority** (medium unless changed), saved with the item in one step. Tags were added on 2026-12-06: before, items made here could only be tagged afterwards on their own page. The new item is assigned to me. See [work-items](../work-items/screens.md).
+- **Your open items** (user's call, 2026-12-08), under the search: my work items in this project that are assigned to me, open or in progress, and not in today's plan, newest first, each with the same row and **Add** (or **Add & submit** once the plan is submitted). Items already shown as Suggestions are left out. It shows up to 20; past that, "Showing 20 of 34. Search to find the rest." Hidden when there are none.
+- **+ New work item:** opens a pop-up with the work item's required fields (type, title, description, estimate and at least one **tag**, required from 2026-12-08) and its **priority** (medium unless changed), saved with the item in one step. Tags were added on 2026-12-06: before, items made here could only be tagged afterwards on their own page. The new item is assigned to me. Before the plan is submitted the pop-up has two buttons (user's call, 2026-12-08): **Create & add to plan** (the default, and what Enter does) and **Create only**, which keeps the item out of today's plan; it then waits in **Your open items**. Once the plan is submitted there is one **Create**, followed by the choice to add it. See [work-items](../work-items/screens.md).
   - Before the plan is submitted, the item is added to today's draft plan straight away. Only its creator can see it until the plan is submitted. See [work-items](../work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
   - Once the plan is submitted, the pop-up only creates the item, then asks **Add to plan & submit** or **Not now** (user's call, 2026-12-07). Only "Add to plan & submit" adds it to the submitted plan, where leads see it on the board. With "Not now" it can be added later from the search.
   - After the plan is submitted, the **Keep** and **Add** buttons in suggestions and search read **Add & submit**, because adding an item to a submitted plan sends it at once.

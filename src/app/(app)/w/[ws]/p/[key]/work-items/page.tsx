@@ -3,10 +3,12 @@ import { PageContainer, PageHeader } from "@/components/page-header";
 import {
   CreateWorkItemForm,
   WorkItemFilters,
+  WorkItemsPager,
   WorkItemsTable,
   WorkItemsTally,
   WorkItemsTitle,
 } from "@/components/work-items/work-items-list";
+import { pageWindow, parseDateRange } from "@/lib/paging";
 import { canSeeWholeBoard } from "@/server/board/states";
 import { db } from "@/server/db";
 import { workItemPriorityEnum, workItemStatusEnum, workItemTypeEnum } from "@/server/db/schema";
@@ -43,6 +45,7 @@ function parseFilters(searchParams: Record<string, string | string[] | undefined
   const tagIds = toArray(searchParams.tagIds);
   const assigneeId =
     typeof searchParams.assigneeId === "string" && searchParams.assigneeId.length > 0 ? searchParams.assigneeId : undefined;
+  const created = parseDateRange(searchParams.createdFrom, searchParams.createdTo);
 
   return {
     ...(types && types.length > 0 ? { types } : {}),
@@ -50,6 +53,8 @@ function parseFilters(searchParams: Record<string, string | string[] | undefined
     ...(priorities && priorities.length > 0 ? { priorities } : {}),
     ...(tagIds.length > 0 ? { tagIds } : {}),
     ...(assigneeId ? { assigneeId } : {}),
+    ...(created.from ? { createdFrom: created.from } : {}),
+    ...(created.to ? { createdTo: created.to } : {}),
     overEstimateOnly: searchParams.overEstimateOnly === "1",
   };
 }
@@ -83,7 +88,13 @@ export default async function WorkItemsPage({
   }
 
   // Same keys `parseFilters` reads: any of them in the URL means the list is narrowed, which words the empty state.
-  const filtered = ["type", "status", "priority", "tagIds", "assigneeId", "overEstimateOnly"].some((k) => sp[k] !== undefined);
+  const filtered = ["type", "status", "priority", "tagIds", "assigneeId", "overEstimateOnly", "createdFrom", "createdTo"].some(
+    (k) => sp[k] !== undefined,
+  );
+  // 25 a page (user's call, 2026-12-08). The query returns every match (tag and over-estimate filters
+  // run after it, in JS), so the page slices here and the tally still counts all of them.
+  const paging = pageWindow(rows.length, sp.page);
+  const pageRows = rows.slice(paging.start, paging.end);
 
   return (
     <PageContainer>
@@ -98,8 +109,9 @@ export default async function WorkItemsPage({
       {/* The tally and the register read as one block: the tally's hairline above, the register's 2px ink rule below. */}
       <div>
         {rows.length > 0 && <WorkItemsTally items={rows} />}
-        <WorkItemsTable items={rows} wsSlug={ws} workspaceId={project.workspaceId} projectKey={key} filtered={filtered} />
+        <WorkItemsTable items={pageRows} wsSlug={ws} workspaceId={project.workspaceId} projectKey={key} filtered={filtered} />
       </div>
+      <WorkItemsPager page={paging.page} pageCount={paging.pageCount} start={paging.start} end={paging.end} total={rows.length} />
     </PageContainer>
   );
 }

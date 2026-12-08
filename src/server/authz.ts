@@ -6,6 +6,7 @@ export type Action =
   | "workspace.view"
   | "workspace.manage"
   | "wsAdmin.manage"
+  | "superAdmin.manage"
   | "user.manage"
   | "user.create"
   | "user.removeFromWorkspace"
@@ -29,7 +30,7 @@ export type Action =
 
 /**
  * What the action is done to, built by the caller from data it already loaded in the actor's org.
- * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`).
+ * - `org`: org-wide actions with no single target (`workspace.create`, `wsAdmin.manage`, `superAdmin.manage`).
  * - `workspace`: `workspace.view`, `workspace.manage`, `user.create`, `project.manage`, `tag.manage`.
  * - `user`: the target user's active memberships, for `user.manage`.
  * - `workspaceMember`: the target's active membership in one workspace, for `user.removeFromWorkspace`
@@ -67,6 +68,8 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
   switch (action) {
     case "workspace.create":
     case "wsAdmin.manage":
+    // Adding or removing a Super Admin (user's call, 2026-12-08): only a Super Admin, via the early return.
+    case "superAdmin.manage":
       return false;
     case "workspace.view":
       return resource.type === "workspace" && Object.hasOwn(actor.workspaceRoles, resource.workspaceId);

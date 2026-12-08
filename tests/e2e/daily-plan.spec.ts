@@ -46,7 +46,14 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     await web3Suggestion.getByRole("button", { name: "Keep" }).click();
     await expect(entriesSection.locator("li").filter({ hasText: WEB3_TITLE })).toBeVisible();
 
+    // Drop asks first (user's call, 2026-12-08): Cancel keeps the row, confirming drops it.
     await web5Suggestion.getByRole("button", { name: "Drop" }).click();
+    const dropDialog = ashaPage.getByRole("alertdialog");
+    await expect(dropDialog).toContainText("from today's suggestions?");
+    await dropDialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(web5Suggestion).toBeVisible();
+    await web5Suggestion.getByRole("button", { name: "Drop" }).click();
+    await ashaPage.getByRole("alertdialog").getByRole("button", { name: "Drop" }).click();
     await expect(web5Suggestion).toHaveCount(0);
   });
 
@@ -71,10 +78,37 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     // A tag is required on create (user's call, 2026-12-08).
     await createForm.getByPlaceholder("Add a tag").fill("frontend");
     await createForm.getByPlaceholder("Add a tag").press("Enter");
-    await createForm.getByRole("button", { name: "Create" }).click();
+    await createForm.getByRole("button", { name: "Create & add to plan" }).click();
 
     await expect(createForm).toHaveCount(0);
     await expect(entriesSection.locator("li").filter({ hasText: NEW_ITEM_TITLE })).toBeVisible();
+  });
+
+  await test.step("Create only keeps a new item out of the plan, in Your open items, until Asha adds it (user's call, 2026-12-08)", async () => {
+    const laterItem = "Write the release notes";
+    await projectLi.getByRole("button", { name: "+ New work item" }).click();
+    const createForm = ashaPage.getByRole("dialog", { name: "New work item" });
+    await createForm.getByLabel("Title").fill(laterItem);
+    await createForm.getByLabel("Description").fill("For next week's release.");
+    await createForm.getByLabel("Estimate (days)").fill("1");
+    await createForm.getByPlaceholder("Add a tag").fill("frontend");
+    await createForm.getByPlaceholder("Add a tag").press("Enter");
+    await createForm.getByRole("button", { name: "Create only" }).click();
+    await expect(createForm).toHaveCount(0);
+
+    await expect(entriesSection.locator("li").filter({ hasText: laterItem })).toHaveCount(0);
+    const openItems = projectLi.getByRole("list", { name: "Your open items" });
+    const row = openItems.locator("li").filter({ hasText: laterItem });
+    await expect(row).toBeVisible();
+
+    await row.getByRole("button", { name: "Add" }).click();
+    const entry = entriesSection.locator("li").filter({ hasText: laterItem });
+    await expect(entry).toBeVisible();
+    await expect(openItems.locator("li").filter({ hasText: laterItem })).toHaveCount(0);
+
+    // Back to the entries the next steps expect.
+    await entry.getByRole("button", { name: "Remove" }).click();
+    await expect(entry).toHaveCount(0);
   });
 
   await test.step("Asha adds a note to the new entry", async () => {
@@ -113,7 +147,7 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     // A tag is required on create (user's call, 2026-12-08).
     await createForm.getByPlaceholder("Add a tag").fill("frontend");
     await createForm.getByPlaceholder("Add a tag").press("Enter");
-    await createForm.getByRole("button", { name: "Create" }).click();
+    await createForm.getByRole("button", { name: "Create", exact: true }).click();
 
     // Created, but not in the submitted plan until Asha says so.
     const next = ashaPage.getByRole("dialog", { name: /created$/ });

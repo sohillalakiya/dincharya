@@ -185,6 +185,31 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
     await expect(page.getByText(PARTIAL_NOTE)).toBeVisible();
   });
 
+  await test.step("The calendar leaf opens earlier days, read-only (user's call, 2026-12-08)", async () => {
+    await page.goto("/today");
+    await page.getByRole("link", { name: "Previous day" }).click();
+    await expect(page).toHaveURL(/\/today\?date=\d{4}-\d{2}-\d{2}$/);
+    await expect(page.getByRole("heading", { name: "Your day" })).toBeVisible();
+
+    // Asha's previous working day: its EOD was sent (fixture), and the over-estimate item was on it.
+    const today = localDate(WEB_TEAM_SCHEDULE, new Date());
+    const day1 = previousWorkingDay(WEB_TEAM_SCHEDULE, today, new Set());
+    await page.goto(`/today?date=${day1}`);
+    await expect(page.getByRole("heading", { name: "Your day" })).toBeVisible();
+    await expect(page.getByRole("link", { name: OVERRUN_ITEM_TITLE, exact: true })).toBeVisible();
+    await expect(page.getByText(/^Sent \d/).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Submit plan" })).toHaveCount(0);
+
+    // A future date is not a day to look at: it goes back to Today.
+    await page.goto("/today?date=2999-01-01");
+    await expect(page).toHaveURL(/\/today$/);
+
+    await page.goto(`/today?date=${day1}`);
+    await page.getByRole("link", { name: "Back to today" }).click();
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  });
+
   await test.step("The over-estimate item's page shows the overrun note", async () => {
     await page.goto(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/work-items`);
     await page.getByRole("link", { name: OVERRUN_ITEM_TITLE, exact: true }).click();

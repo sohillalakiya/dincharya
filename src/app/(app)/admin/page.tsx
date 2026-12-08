@@ -8,10 +8,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
-import { listWorkspaceAdmins, listWorkspaces } from "@/server/queries/workspaces";
+import { listSuperAdmins, listWorkspaceAdmins, listWorkspaces } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
 import { requireActor } from "@/server/session";
 import { CreateWorkspaceForm } from "./create-workspace-form";
+import { SuperAdminForm, SuperAdminsRoster } from "./super-admins";
 import { WorkspaceAdminsForm, WorkspaceAdminsRoster } from "./workspace-admins";
 
 // requireActor() reads headers() on every request, so this page can't be prerendered.
@@ -28,7 +29,10 @@ export default async function AdminPage() {
   }
 
   const workspaces = await listWorkspaces(db, actor);
-  const adminsByWorkspace = await Promise.all(workspaces.map((ws) => listWorkspaceAdmins(db, ws.id)));
+  const [adminsByWorkspace, superAdmins] = await Promise.all([
+    Promise.all(workspaces.map((ws) => listWorkspaceAdmins(db, ws.id))),
+    listSuperAdmins(db, actor),
+  ]);
 
   // One page read top to bottom, no boxes: the workspaces register under the page title, the form that
   // adds to it, then the admins grouped by workspace and the form that adds one. Every heading stands
@@ -111,6 +115,22 @@ export default async function AdminPage() {
           description="Make an existing user an admin, or create an account for a new one."
         >
           <WorkspaceAdminsForm workspaces={workspaces} />
+        </RuledSection>
+
+        <RuledSection
+          id="admin-super-admins"
+          title="Super Admins"
+          description="A Super Admin can do everything, in every workspace. Nobody can remove their own access, and the last one can't be removed."
+        >
+          <SuperAdminsRoster superAdmins={superAdmins} viewerId={actor.userId} />
+        </RuledSection>
+
+        <RuledSection
+          id="admin-add-super-admin"
+          title="Add a Super Admin"
+          description="Make an existing user a Super Admin, or create an account for a new one."
+        >
+          <SuperAdminForm />
         </RuledSection>
       </div>
     </PageContainer>

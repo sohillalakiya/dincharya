@@ -24,6 +24,11 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen is unassigned unless an assignee is picked (agent's call). The assignee must be an active member of the project.
 - Planning an unassigned item assigns it to the member who plans it. See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md).
 
+## List filters by date, and pages (user's call, 2026-12-08)
+
+- **Created from / to** filter by the day an item was created, in the workspace's timezone, both ends included. Either end may be left empty; a From after To is read the other way round; a malformed date is ignored.
+- The list shows 25 items a page. The tally still counts every match. The query returns all matches and the page slices them, because the tag and over-estimate filters run after the query (fine at pilot size).
+
 ## Who sees which items (user's call, 2026-12-08)
 
 - A plain project member sees only their own work: items assigned to them, items they reported, and unassigned items they could pick up. An item assigned to someone else is left out of their Work items list, search and board, and opening or acting on it by URL gives `NOT_FOUND`.
@@ -33,7 +38,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 
 ## Private until submitted (user's call, 2026-12-07)
 
-- An item created from the `/today` pop-up is private to its creator until it is first in a submitted plan. Until then nobody else sees it: not other members, the project's leads, WS admins or the Super Admin. It is left out of their Work items list, search, board and digests, and opening or acting on it by URL gives `NOT_FOUND`.
+- An item created from the `/today` pop-up is private to its creator until it is first in a submitted plan. That includes one made with **Create only** (user's call, 2026-12-08), which stays private until the member adds it to a plan from **Your open items** or the search and the plan is submitted. Until then nobody else sees it: not other members, the project's leads, WS admins or the Super Admin. It is left out of their Work items list, search, board and digests, and opening or acting on it by URL gives `NOT_FOUND`.
 - The creator sees it everywhere, with a **Not submitted** tag on the list and on its page.
 - It becomes visible to the project, for good, when:
   - the plan it is in is submitted;

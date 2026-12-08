@@ -597,3 +597,46 @@ export async function setupDigestFixture(db: Db, superAdminEmail: string): Promi
     .insert(dayPlans)
     .values({ orgId: adminActor.orgId, userId: ids.Lata, projectId: project.id, date: today, noWork: true, planSubmittedAt: new Date() });
 }
+
+export const PAGING_TEAM_SLUG = "paging-team";
+export const PAGING_PROJECT_KEY = "PG";
+
+/**
+ * Work items paging e2e fixture (`work-items-paging.spec.ts`, user's call 2026-12-08): its own
+ * workspace (Paging Team / PG, no members) so no other spec sees it, with 30 open items reported
+ * by the Super Admin. PG-1 to PG-27 were created on 10 November 2026 and PG-28 to PG-30 on
+ * 20 November (noon IST), so a created-date range picks out the last three.
+ */
+export async function setupPagingFixture(db: Db, superAdminEmail: string): Promise<void> {
+  const [superAdmin] = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.email, superAdminEmail.toLowerCase()));
+  if (!superAdmin) throw new Error("Seeded Super Admin not found");
+  const adminActor = await loadActor(db, superAdmin.id);
+  if (!adminActor) throw new Error("Could not load the seeded Super Admin's actor");
+
+  const ws = await createWorkspace(db, adminActor, { name: "Paging Team", slug: PAGING_TEAM_SLUG, ...DIGEST_TEAM_SCHEDULE });
+  const project = await createProject(db, adminActor, { workspaceId: ws.id, name: "Paging", key: PAGING_PROJECT_KEY });
+
+  await db.insert(workItems).values(
+    Array.from({ length: 30 }, (_, i) => {
+      const number = i + 1;
+      const createdAt = new Date(number <= 27 ? "2026-11-10T06:30:00Z" : "2026-11-20T06:30:00Z");
+      return {
+        orgId: adminActor.orgId,
+        projectId: project.id,
+        number,
+        type: "task" as const,
+        title: `Paging item ${number}`,
+        description: "Filler for the Work items pages.",
+        priority: "medium" as const,
+        reporterId: superAdmin.id,
+        estimateDays: 1,
+        originalEstimateDays: 1,
+        createdAt,
+        updatedAt: createdAt,
+      };
+    }),
+  );
+}

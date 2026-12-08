@@ -33,6 +33,7 @@ export async function seed(db: Db, input: SeedInput): Promise<SeedResult> {
     orgCreated = true;
   }
 
+  // Only the first Super Admin comes from the seed; more are added on /admin (`grantSuperAdmin`, 2026-12-08).
   const [existingSuperAdmin] = await db.select().from(user).where(eq(user.isSuperAdmin, true)).limit(1);
   let superAdminCreated = false;
 

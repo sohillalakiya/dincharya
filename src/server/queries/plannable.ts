@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
 import { isOverEstimate } from "@/lib/estimate";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
@@ -170,14 +170,7 @@ export async function searchPlannableItems(
   if (tagMatchedIds.length > 0) matchClauses.push(inArray(workItems.id, tagMatchedIds));
 
   const rows = await db
-    .select({
-      id: workItems.id,
-      number: workItems.number,
-      title: workItems.title,
-      type: workItems.type,
-      priority: workItems.priority,
-      estimateDays: workItems.estimateDays,
-    })
+    .select(plannableColumns)
     .from(workItems)
     .where(
       and(
@@ -194,28 +187,62 @@ export async function searchPlannableItems(
   const todayItemIds = await todaysPlannedItemIds(db, actor, projectId, date);
   const matched = rows.filter((r) => !todayItemIds.has(r.id)).slice(0, MAX_RESULTS);
 
-  const tagsByItem = await loadTagsByItem(
-    db,
-    matched.map((r) => r.id),
-  );
+  return toPlannableSummaries(db, matched);
+}
 
-  const daysWorkedMap = await getDaysWorked(
-    db,
-    matched.map((r) => r.id),
-  );
+type PlannableRow = { id: string; number: number; title: string; type: string; priority: string; estimateDays: number };
 
-  return matched.map((r) => {
+const plannableColumns = {
+  id: workItems.id,
+  number: workItems.number,
+  title: workItems.title,
+  type: workItems.type,
+  priority: workItems.priority,
+  estimateDays: workItems.estimateDays,
+};
+
+/** Adds tags, days worked and the over-estimate flag to plannable rows; the one shape search and "Your open items" share. */
+async function toPlannableSummaries(db: Db, rows: PlannableRow[]): Promise<PlannableItemSummary[]> {
+  const ids = rows.map((r) => r.id);
+  const [tagsByItem, daysWorkedMap] = await Promise.all([loadTagsByItem(db, ids), getDaysWorked(db, ids)]);
+  return rows.map((r) => {
     const daysWorked = daysWorkedMap.get(r.id) ?? 0;
-    return {
-      id: r.id,
-      number: r.number,
-      title: r.title,
-      type: r.type,
-      priority: r.priority,
-      estimateDays: r.estimateDays,
-      daysWorked,
-      overEstimate: isOverEstimate(daysWorked, r.estimateDays),
-      tags: tagsByItem.get(r.id) ?? [],
-    };
+    return { ...r, daysWorked, overEstimate: isOverEstimate(daysWorked, r.estimateDays), tags: tagsByItem.get(r.id) ?? [] };
   });
+}
+
+/** How many of the actor's own open items Today lists before pointing to the search. */
+export const MY_OPEN_ITEMS_LIMIT = 20;
+
+export type MyOpenItems = { items: PlannableItemSummary[]; total: number };
+
+/**
+ * "Your open items" under Pick work item on `/today` (user's call, 2026-12-08): the actor's work items
+ * in this project that are assigned to them, open or in progress, not deleted and not already in
+ * today's plan, newest first. Includes the ones they created from Today with **Create only**, which
+ * stay private to them until planned and submitted (`visibleWorkItem` lets the reporter see them).
+ * `excludeIds` keeps out what Today already offers as Suggestions. Unassigned items are left to the
+ * search. Called by `getTodayView` for the actor's own projects only, like `getSuggestions`.
+ */
+export async function listMyOpenItems(
+  db: Db,
+  actor: Actor,
+  { projectId, date, excludeIds = [] }: { projectId: string; date: string; excludeIds?: string[] },
+): Promise<MyOpenItems> {
+  const skip = [...(await todaysPlannedItemIds(db, actor, projectId, date)), ...excludeIds];
+  const rows = await db
+    .select(plannableColumns)
+    .from(workItems)
+    .where(
+      and(
+        eq(workItems.projectId, projectId),
+        isNull(workItems.deletedAt),
+        inArray(workItems.status, ["open", "in_progress"]),
+        eq(workItems.assigneeId, actor.userId),
+        visibleWorkItem(actor),
+        skip.length > 0 ? notInArray(workItems.id, skip) : undefined,
+      ),
+    )
+    .orderBy(desc(workItems.number));
+  return { items: await toPlannableSummaries(db, rows.slice(0, MY_OPEN_ITEMS_LIMIT)), total: rows.length };
 }

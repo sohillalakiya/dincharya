@@ -1,5 +1,6 @@
-import { CheckIcon, Clock3Icon, MoonIcon } from "lucide-react";
-import { format, parseISO } from "date-fns";
+import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, Clock3Icon, MoonIcon } from "lucide-react";
+import { addDays, format, parseISO } from "date-fns";
+import Link from "next/link";
 import { SunriseMark } from "@/components/logo";
 import { LeafNow, LeafStamp } from "@/components/today/leaf-live";
 import { LeafEdge, LeafHead } from "@/components/leaf-head";
@@ -10,7 +11,7 @@ import type { TodayProjectView, TodayView, TodayWorkspaceView } from "@/server/q
 type Workspace = TodayWorkspaceView["workspace"];
 type Tone = "muted" | "red" | "success";
 
-const TONE_CLASS: Record<Tone, string> = {
+export const TONE_CLASS: Record<Tone, string> = {
   muted: "text-muted-foreground",
   red: "text-destructive font-semibold",
   success: "text-success font-semibold",
@@ -19,8 +20,49 @@ const TONE_CLASS: Record<Tone, string> = {
 const WEEK_HEADS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const LEAVE_TEXT = { full: "full day", am: "morning", pm: "afternoon" } as const;
 
+/** `/today` for today itself, `/today?date=…` for an earlier day (user's call, 2026-12-08). */
+export function dayHref(date: string, today: string): string {
+  return date === today ? "/today" : `/today?date=${date}`;
+}
+
+function shiftDay(date: string, days: number): string {
+  return format(addDays(parseISO(date), days), "yyyy-MM-dd");
+}
+
+type Line = { text: string; tone: Tone; done?: boolean };
+
+/**
+ * A past day's plan and EOD, read from the record rather than the clock: what was sent and when,
+ * or "Missed" (user's call, 2026-12-08). Shared with the read-only day on the right.
+ */
+export function pastPlanLine(p: Pick<TodayProjectView, "dayPlan">, ws: Workspace): Line {
+  const dp = p.dayPlan;
+  if (dp?.noWork) return { text: "No work", tone: "muted" };
+  if (dp?.planSubmittedAt) {
+    const time = formatTime(dp.planSubmittedAt, ws.timezone);
+    return dp.latePlan ? { text: `${time} · late`, tone: "red", done: true } : { text: `${time} · on time`, tone: "success", done: true };
+  }
+  if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };
+  if (ws.leave === "full") return { text: "On leave", tone: "muted" };
+  return { text: "Missed", tone: "red" };
+}
+
+export function pastEodLine(p: Pick<TodayProjectView, "dayPlan">, ws: Workspace): Line {
+  const dp = p.dayPlan;
+  if (dp?.noWork) return { text: "No work", tone: "muted" };
+  if (dp?.eodSubmittedAt) {
+    const time = formatTime(dp.eodSubmittedAt, ws.timezone);
+    return dp.lateEod ? { text: `Sent ${time} · late`, tone: "red", done: true } : { text: `Sent ${time}`, tone: "success", done: true };
+  }
+  if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };
+  if (ws.leave === "full") return { text: "On leave", tone: "muted" };
+  // An EOD is owed only for a plan that was sent.
+  return dp?.planSubmittedAt ? { text: "Missed", tone: "red" } : { text: "Not sent", tone: "muted" };
+}
+
 /** One project's plan state for the leaf, in the same words the project section uses. */
-function planLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string; tone: Tone; done?: boolean } {
+function planLine(p: TodayProjectView, ws: Workspace, now: Date): Line {
+  if (ws.date < ws.today) return pastPlanLine(p, ws);
   const dp = p.dayPlan;
   if (dp?.noWork) return { text: "No work today", tone: "muted" };
   if (dp?.planSubmittedAt) {
@@ -35,7 +77,8 @@ function planLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string
 }
 
 /** One project's EOD state for the leaf. Yesterday's pending EOD comes first: it closes at plan-due. */
-function eodLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string; tone: Tone; done?: boolean } {
+function eodLine(p: TodayProjectView, ws: Workspace, now: Date): Line {
+  if (ws.date < ws.today) return pastEodLine(p, ws);
   const dp = p.dayPlan;
   if (p.yesterday) return { text: "Yesterday's pending", tone: "red" };
   if (dp?.noWork) return { text: "No work today", tone: "muted" };
@@ -70,10 +113,14 @@ function StatusRows({ title, rows }: { title: string; rows: { key: string; label
  * weekday in English and Hindi, the day's due times, the week with off-days in red, and each
  * project's plan and EOD state. The first workspace sets the date; when workspaces keep different
  * dates or due times, each one's times print on their own rows.
+ *
+ * Earlier days open from the leaf (user's call, 2026-12-08): Previous / Next day under the date, and
+ * each week day up to today is a link. A past day drops the "Now" row and reads its record.
  */
 export function DayLeaf({ view, now }: { view: TodayView; now: Date }) {
   const first = view[0].workspace;
   const date = parseISO(first.date);
+  const past = first.date < first.today;
   const offDay = !first.isWorkingDay;
   const sameClock = view.every(
     ({ workspace: ws }) =>
@@ -101,6 +148,25 @@ export function DayLeaf({ view, now }: { view: TodayView; now: Date }) {
           {first.leave && <p className="text-sm font-semibold text-destructive">On leave · {LEAVE_TEXT[first.leave]}</p>}
         </LeafHead>
 
+        <nav aria-label="Other days" className="-mt-1 flex items-center justify-between gap-2 text-[0.8125rem]">
+          <Link
+            href={dayHref(shiftDay(first.date, -1), first.today)}
+            className="flex items-center gap-0.5 font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+          >
+            <ChevronLeftIcon aria-hidden="true" className="size-4" />
+            Previous day
+          </Link>
+          {past && (
+            <Link
+              href={dayHref(shiftDay(first.date, 1), first.today)}
+              className="flex items-center gap-0.5 font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+            >
+              Next day
+              <ChevronRightIcon aria-hidden="true" className="size-4" />
+            </Link>
+          )}
+        </nav>
+
         <dl className="flex flex-col border-b pb-3">
           {(sameClock ? [first] : view.map((v) => v.workspace)).map((ws) => (
             <div key={ws.id} className="flex flex-col">
@@ -121,34 +187,47 @@ export function DayLeaf({ view, now }: { view: TodayView; now: Date }) {
               </div>
             </div>
           ))}
-          <div className="flex h-9 items-center gap-2.5">
-            <Clock3Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
-            <dt className="flex-1 text-[0.8125rem] text-muted-foreground">Now</dt>
-            <dd className="font-condensed text-2xl font-extrabold tabular-nums">
-              <LeafNow initial={now.toISOString()} timeZone={first.timezone} />
-            </dd>
-          </div>
+          {!past && (
+            <div className="flex h-9 items-center gap-2.5">
+              <Clock3Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" strokeWidth={1.75} />
+              <dt className="flex-1 text-[0.8125rem] text-muted-foreground">Now</dt>
+              <dd className="font-condensed text-2xl font-extrabold tabular-nums">
+                <LeafNow initial={now.toISOString()} timeZone={first.timezone} />
+              </dd>
+            </div>
+          )}
         </dl>
 
         <div className="flex flex-col gap-2 border-b pb-3">
-          <ol className="grid grid-cols-7 text-center" aria-label="This week">
+          <ol className="grid grid-cols-7 text-center" aria-label={past ? "That week" : "This week"}>
             {first.week.map((day, i) => {
-              const today = day.date === first.date;
+              const selected = day.date === first.date;
+              const isToday = day.date === first.today;
+              const dayClass = cn(
+                "font-condensed grid size-8 place-items-center rounded-full text-lg font-extrabold tabular-nums",
+                !day.isWorkingDay && "text-destructive",
+                selected && "border-[1.5px] border-rule-strong",
+                // Today, when another day is open: a quiet mark to find the way back.
+                isToday && !selected && "bg-muted",
+              );
               return (
                 <li key={day.date} className="flex flex-col items-center gap-1">
                   <span className={cn("text-[0.6875rem] font-semibold tracking-[0.06em] text-muted-foreground uppercase", !day.isWorkingDay && "text-destructive")}>
                     {WEEK_HEADS[i]}
                   </span>
-                  <span
-                    aria-current={today ? "date" : undefined}
-                    className={cn(
-                      "font-condensed grid size-8 place-items-center rounded-full text-lg font-extrabold tabular-nums",
-                      !day.isWorkingDay && "text-destructive",
-                      today && "border-[1.5px] border-rule-strong",
-                    )}
-                  >
-                    {Number(day.date.slice(8))}
-                  </span>
+                  {day.date > first.today || selected ? (
+                    <span aria-current={selected ? "date" : undefined} className={dayClass}>
+                      {Number(day.date.slice(8))}
+                    </span>
+                  ) : (
+                    <Link
+                      href={dayHref(day.date, first.today)}
+                      aria-label={isToday ? "Today" : format(parseISO(day.date), "EEEE d MMMM")}
+                      className={cn(dayClass, "transition-colors hover:bg-muted")}
+                    >
+                      {Number(day.date.slice(8))}
+                    </Link>
+                  )}
                 </li>
               );
             })}

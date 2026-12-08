@@ -83,6 +83,10 @@ const leaveSubjectOutside: Resource = {
 const rows: Array<[name: string, actor: Actor, action: Action, resource: Resource, expected: boolean]> = [
   ["Super Admin",   superAdmin,     "workspace.create", org,           true],
   ["WS admin of A", adminOfA,       "workspace.create", org,           false],
+  ["Super Admin",   superAdmin,     "superAdmin.manage", org,          true],
+  ["WS admin of A", adminOfA,       "superAdmin.manage", org,          false],
+  ["Member of A",   memberOfAActor, "superAdmin.manage", org,          false],
+  ["Lead of P1",    projectLeadOfP1, "superAdmin.manage", org,         false],
   ["WS admin of A", adminOfA,       "workspace.view",    wsA,           true],
   ["WS admin of A", adminOfA,       "workspace.view",    wsB,           false],
   ["WS admin of A", adminOfA,       "workspace.manage", wsA,           true],

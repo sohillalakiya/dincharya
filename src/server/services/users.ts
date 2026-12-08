@@ -39,7 +39,7 @@ async function userResource(db: Db, actor: Actor, userId: string): Promise<Resou
 /**
  * Makes a user a workspace admin: links an existing user by (lower-cased) email, or creates one.
  * Super-Admin-only (`wsAdmin.manage`). The new-user branch never sets Better Auth's own `role` —
- * see `seed.ts`'s comment on why that field must stay reserved for the Super Admin alone.
+ * see `seed.ts`'s comment on why that field must stay reserved for Super Admins.
  */
 export async function createWsAdmin(
   db: Db,
@@ -69,6 +69,71 @@ export async function createWsAdmin(
   await db.transaction((tx) => addWorkspaceMember(tx, { workspaceId, userId, role: "admin" }));
 
   return { userId };
+}
+
+/**
+ * Makes someone a Super Admin (user's call, 2026-12-08): an existing account in the org, found by
+ * (lower-cased) email, is promoted and keeps its password and memberships; otherwise a new account
+ * is created with `tempPassword`, which it must change at first login. Super-Admin-only
+ * (`superAdmin.manage`). A Super Admin carries two flags, set together here as `seed.ts` sets them:
+ * the app's `is_super_admin` (what `can()` reads) and Better Auth's admin-plugin `role = "admin"`.
+ */
+export async function grantSuperAdmin(
+  db: Db,
+  actor: Actor,
+  { name, email, tempPassword }: { name: string; email: string; tempPassword: string },
+): Promise<{ userId: string; name: string; created: boolean }> {
+  assertCan(actor, "superAdmin.manage", { type: "org" });
+
+  const normalizedEmail = email.trim().toLowerCase();
+  const [existing] = await db
+    .select({ id: user.id, orgId: user.orgId, name: user.name, isSuperAdmin: user.isSuperAdmin })
+    .from(user)
+    .where(eq(user.email, normalizedEmail));
+
+  if (existing) {
+    if (existing.orgId !== actor.orgId) throw new AppError("NOT_FOUND", "Not found");
+    if (existing.isSuperAdmin) throw new AppError("VALIDATION", "Already a Super Admin");
+    await db.update(user).set({ isSuperAdmin: true, role: "admin", updatedAt: new Date() }).where(eq(user.id, existing.id));
+    return { userId: existing.id, name: existing.name, created: false };
+  }
+
+  await assertPasswordLength(tempPassword);
+  const created = await auth.api.createUser({
+    body: {
+      email: normalizedEmail,
+      password: tempPassword,
+      name: name.trim(),
+      role: "admin",
+      data: { orgId: actor.orgId, isSuperAdmin: true, mustChangePassword: true },
+    },
+  });
+  return { userId: created.user.id, name: created.user.name, created: true };
+}
+
+/**
+ * Takes Super Admin rights away (user's call, 2026-12-08): clears both flags `grantSuperAdmin` sets.
+ * The account, its password and its workspace and project roles stay. Super-Admin-only. Nobody
+ * changes their own access, and the org always keeps at least one active (not deactivated) Super
+ * Admin. The Super Admin rows are locked first, so two Super Admins removing each other at the same
+ * moment cannot both succeed.
+ */
+export async function revokeSuperAdmin(db: Db, actor: Actor, { userId }: { userId: string }): Promise<void> {
+  assertCan(actor, "superAdmin.manage", { type: "org" });
+  if (actor.userId === userId) throw new AppError("VALIDATION", "You cannot change your own access");
+
+  await db.transaction(async (tx) => {
+    const superAdmins = await tx
+      .select({ id: user.id, banned: user.banned })
+      .from(user)
+      .where(and(eq(user.orgId, actor.orgId), eq(user.isSuperAdmin, true)))
+      .for("update");
+    if (!superAdmins.some((u) => u.id === userId)) throw new AppError("NOT_FOUND", "Not found");
+    if (!superAdmins.some((u) => u.id !== userId && !u.banned)) {
+      throw new AppError("VALIDATION", "The last Super Admin can't be removed");
+    }
+    await tx.update(user).set({ isSuperAdmin: false, role: null, updatedAt: new Date() }).where(eq(user.id, userId));
+  });
 }
 
 /**

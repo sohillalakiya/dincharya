@@ -13,6 +13,7 @@
   - the action wrapper, result helpers, environment parsing, the cron secret check, logs and the next tick time
   - the demo seed's local-database guard
   - the create forms' required tags (an empty or blank-only tag list fails)
+  - the Work items page and date parameters: bad dates dropped, From after To swapped, pages clamped (`paging.test.ts`)
 - **Vitest integration tests on a real Postgres** (`tests/integration`, Vitest project `integration`, `pnpm test:integration`). They run against `TEST_DATABASE_URL`, one file at a time; `tests/global-setup.ts` applies the migrations first. Locally the database runs in Docker Compose; in GitHub Actions it is a Postgres service container.
   - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete), tags, plans, EOD updates, blockers, leave and holidays
   - deleting a planned work item: entries leave open plans, and today's emptied submitted plan goes back to not submitted
@@ -21,6 +22,9 @@
   - next-morning suggestions and the day lock
   - 30-day member summary counts (expected days, on-time %, completed items) against seeded data, including a member who joined or was removed inside the range
   - the board for a past date filtered to one member, and a plain member seeing only their own row
+  - Your open items: the member's own open items, including a created-only one the lead can't see yet; excluding unassigned, other people's, closed, deleted, planned and suggested items; the cap and total (`my-open-items.test.ts`)
+  - the Work items created-date filter in the workspace's timezone, and a past day on Today (only the member's own plans, no suggestions or pending yesterday)
+  - adding and removing Super Admins: promote or create, both flags set and cleared, not yourself, never the last active one, two removing each other at once, and resetting another Super Admin's password
   - which work items a plain member sees (own, reported or unassigned, not someone else's) against leads, WS admins and the Super Admin
   - a submitted EOD is final: a second submit, or two racing ones, is refused; Today then offers no suggestions for that project, and Yesterday shows only a missing EOD
   - leave and holiday skips
@@ -28,6 +32,11 @@
   - the tick route's secret check
 - **Playwright end-to-end tests** (`tests/e2e`, `pnpm test:e2e`). Playwright starts its own dev server on port 3100 against `TEST_DATABASE_URL`, resets that database and loads fixtures in `tests/e2e/global-setup.ts`, and runs one spec at a time (one worker), because the specs share the database and Better Auth's login rate limiter.
   - The seeded Super Admin logs in and is forced to change the password.
+  - **Create only** keeps a new item out of the plan; it shows in Your open items, and **Add** puts it in the plan (`daily-plan.spec.ts`).
+  - Drop on a suggestion asks first: Cancel keeps it, confirming hides it (`daily-plan.spec.ts`).
+  - The calendar leaf opens an earlier day, read-only, with its entries and "Sent" EOD; a future date goes back to Today (`eod.spec.ts`).
+  - The Work items tab shows 25 a page and narrows by created date, in its own Paging Team workspace (`work-items-paging.spec.ts`).
+  - A Super Admin adds another Super Admin, who logs in, changes the temporary password and has the Admin console; once removed, their Admin link is gone (`super-admins.spec.ts`).
   - A WS admin creates a user, adds them to a project, and later removes them from the workspace.
   - A member keeps a suggestion, picks an item from search, creates a work item (with a tag), and submits the plan; a work item created after submitting is added only with "Add to plan & submit". The project's name links to its board.
   - A work item is created with tags, filtered by tag, re-estimated, and the lead sees it over estimate; another item is deleted from the list's row menu.
