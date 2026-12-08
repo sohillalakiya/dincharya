@@ -34,6 +34,13 @@ While `must_change_password` is set, every app page redirects to `/change-passwo
 
 The same form changes a password voluntarily. It needs the current password, and the new one must differ from it.
 
+## Changing your own name (user's call, 2026-12-08)
+
+- Everyone, whatever their role, can change their own display name on `/profile`. The name is trimmed and must be 1–100 characters; otherwise `VALIDATION` ("Name is required" / "Name is too long").
+- The action takes only the new name and always renames the signed-in user, so nobody can rename someone else this way.
+- The email can't be changed: it is the sign-in name, and nothing in the app edits it.
+- The header reads the name fresh on every page, so the new name shows at once everywhere.
+
 ## Workspace roles
 
 - A workspace membership is Admin or Member.

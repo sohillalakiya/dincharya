@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { formatDate, formatDateTime, formatDay, formatTime } from "@/lib/format";
+import { formatClock, formatDate, formatDateTime, formatDay, formatTime } from "@/lib/format";
 
 // 2026-12-04T16:56:37Z is 10:26 PM on 4 Dec in Kolkata (UTC+5:30) and 11:56 AM in New York (UTC-5).
 const INSTANT = new Date("2026-12-04T16:56:37Z");
@@ -27,3 +27,11 @@ describe("timezone-aware formatting", () => {
     expect(formatDateTime(INSTANT.toISOString(), "Asia/Kolkata")).toBe("4 Dec 2026, 10:26 PM");
   });
 });
+
+describe("formatClock", () => {
+  test("shows seconds, in the given timezone", () => {
+    expect(formatClock(INSTANT, "Asia/Kolkata")).toBe("10:26:37 PM");
+    expect(formatClock(INSTANT.toISOString(), "America/New_York")).toBe("11:56:37 AM");
+  });
+});
+

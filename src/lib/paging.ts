@@ -1,5 +1,14 @@
-/** Work items per page on the Work items tab (user's call, 2026-12-08). */
-export const PAGE_SIZE = 25;
+/** Rows a paged list (Work items, Settings › Users) can show at once; `?size=` picks one (user's call, 2026-12-08). */
+export const PAGE_SIZES = [10, 25, 50] as const;
+
+/** Rows per page when `?size=` is missing or not one of `PAGE_SIZES`. */
+export const PAGE_SIZE = 10;
+
+/** The `?size=` value as one of `PAGE_SIZES`, or `PAGE_SIZE` for anything else. */
+export function parsePageSize(value: string | string[] | undefined): number {
+  const n = typeof value === "string" && /^\d+$/.test(value) ? Number(value) : NaN;
+  return (PAGE_SIZES as readonly number[]).includes(n) ? n : PAGE_SIZE;
+}
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 

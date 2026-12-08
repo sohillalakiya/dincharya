@@ -11,6 +11,7 @@ import {
   SettingsIcon,
   ShieldIcon,
   SunIcon,
+  UserIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -192,6 +193,10 @@ export function AppHeader({ switcher, user }: { switcher: SwitcherWorkspace[]; u
                 </DropdownMenuLabel>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
+              <DropdownMenuItem render={<Link href="/profile" />}>
+                <UserIcon />
+                Profile
+              </DropdownMenuItem>
               <DropdownMenuItem render={<Link href="/leave" />}>
                 <PlaneIcon />
                 My leave

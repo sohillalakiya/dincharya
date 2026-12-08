@@ -26,6 +26,11 @@ export function formatTime(value: Date | string, timeZone: string): string {
   return format(inZone(value, timeZone), "h:mm a");
 }
 
+/** An instant's wall-clock time in `timeZone` with seconds, for example "9:05:07 AM" (Today's live clock). */
+export function formatClock(value: Date | string, timeZone: string): string {
+  return format(inZone(value, timeZone), "h:mm:ss a");
+}
+
 /** An instant's calendar date in `timeZone`, for example "5 Dec 2026". */
 export function formatDate(value: Date | string, timeZone: string): string {
   return format(inZone(value, timeZone), "d MMM yyyy");

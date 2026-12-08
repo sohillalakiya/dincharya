@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { userNameSchema } from "@/lib/validation/users";
 import { defineAction } from "../action";
 import { db } from "../db";
 import { ok } from "../result";
@@ -31,7 +32,7 @@ export const createWsAdminAction = defineAction(createWsAdminSchema, async (acto
 });
 
 const grantSuperAdminSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
+  name: userNameSchema,
   email: z.string().trim().toLowerCase().email(),
   tempPassword: z
     .string()
@@ -87,7 +88,7 @@ const roleSchema = z.enum(["admin", "member"]).default("member");
 
 const createUserSchema = z.object({
   workspaceId: z.string(),
-  name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
+  name: userNameSchema,
   email: z.string().trim().toLowerCase().email(),
   tempPassword: z
     .string()

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { isValidTagName, normalizeTagName, TAG_COLORS } from "@/lib/tags";
+import { isValidTagName, normalizeTagName, pickTagColor, TAG_COLORS } from "@/lib/tags";
 
 describe("TAG_COLORS", () => {
   test("has 8 presets", () => {
@@ -38,3 +38,21 @@ describe("isValidTagName", () => {
     expect(isValidTagName("   ")).toBe(false);
   });
 });
+
+describe("pickTagColor", () => {
+  test("a workspace's first tag gets the first preset", () => {
+    expect(pickTagColor([])).toBe(TAG_COLORS[0]);
+  });
+
+  test("picks the least-used preset, the earliest one on a tie", () => {
+    expect(pickTagColor([TAG_COLORS[0]])).toBe(TAG_COLORS[1]);
+    expect(pickTagColor([TAG_COLORS[0], TAG_COLORS[1], TAG_COLORS[0]])).toBe(TAG_COLORS[2]);
+    expect(pickTagColor([...TAG_COLORS])).toBe(TAG_COLORS[0]);
+    expect(pickTagColor([...TAG_COLORS, TAG_COLORS[0], TAG_COLORS[1]])).toBe(TAG_COLORS[2]);
+  });
+
+  test("ignores colors that are not presets", () => {
+    expect(pickTagColor(["#111111", "#222222"])).toBe(TAG_COLORS[0]);
+  });
+});
+

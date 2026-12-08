@@ -1,7 +1,7 @@
 "use client";
 
 import { FormError } from "@/components/register/form-error";
-import { ChevronLeftIcon, ChevronRightIcon, FilterXIcon, InboxIcon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
+import { FilterXIcon, InboxIcon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useId, useState, useTransition } from "react";
@@ -40,7 +40,7 @@ import {
   TYPE_OPTIONS,
   TypeBadge,
 } from "@/components/work-items/work-item-badges";
-import { workItemLink } from "@/lib/links";
+import { ASSIGNEE_MINE, ASSIGNEE_NONE, workItemLink } from "@/lib/links";
 import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { cn } from "@/lib/utils";
@@ -130,12 +130,15 @@ function FilterChip({
 export function WorkItemFilters({
   members,
   tags,
-  showAssignee = true,
+  assigneeScope = "all",
 }: {
   members: ActiveProjectMember[];
   tags: ProjectTag[];
-  /** False for a plain member, who sees only their own and unassigned items (user's call, 2026-12-08). */
-  showAssignee?: boolean;
+  /**
+   * "self" for a plain member, who sees only their own and unassigned items (user's call, 2026-12-08):
+   * their Assignee select offers just those two choices, not every member.
+   */
+  assigneeScope?: "all" | "self";
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -195,47 +198,53 @@ export function WorkItemFilters({
             </NativeSelectOption>
           ))}
         </SelectField>
-        {showAssignee && (
-          <SelectField
-            label="Assignee"
-            className="w-full sm:w-44"
-            wrapperClassName="col-span-2 sm:col-span-1"
-            value={searchParams.get("assigneeId") ?? ""}
-            onChange={(v) => setParam("assigneeId", v)}
-          >
-            <NativeSelectOption value="">All</NativeSelectOption>
-            {members.map((m) => (
+        <SelectField
+          label="Assignee"
+          className="w-full sm:w-48"
+          wrapperClassName="col-span-2 sm:col-span-1"
+          value={searchParams.get("assigneeId") ?? ""}
+          onChange={(v) => setParam("assigneeId", v)}
+        >
+          <NativeSelectOption value="">All</NativeSelectOption>
+          <NativeSelectOption value={ASSIGNEE_MINE}>Me and unassigned</NativeSelectOption>
+          <NativeSelectOption value={ASSIGNEE_NONE}>Unassigned</NativeSelectOption>
+          {assigneeScope === "all" &&
+            members.map((m) => (
               <NativeSelectOption key={m.userId} value={m.userId}>
                 {m.name}
               </NativeSelectOption>
             ))}
-          </SelectField>
-        )}
+        </SelectField>
         <DateField label="Created from" value={searchParams.get("createdFrom") ?? ""} onChange={(v) => setParam("createdFrom", v)} />
         <DateField label="Created to" value={searchParams.get("createdTo") ?? ""} onChange={(v) => setParam("createdTo", v)} />
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {tags.length > 0 && (
-            <fieldset className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0">
-              <legend className="float-left mr-1.5 text-sm font-medium">Tags</legend>
-              {tags.map((t) => (
-                <FilterChip key={t.id} checked={selectedTagIds.has(t.id)} onChange={(checked) => toggleTag(t.id, checked)}>
-                  <span aria-hidden="true" style={{ backgroundColor: t.color }} className="size-2 rounded-full" />
-                  {t.name}
-                </FilterChip>
-              ))}
-            </fieldset>
-          )}
-          {tags.length > 0 && <span aria-hidden="true" className="mx-1.5 hidden h-5 w-px bg-border sm:block" />}
-          <FilterChip
-            checked={searchParams.get("overEstimateOnly") === "1"}
-            onChange={(checked) => setParam("overEstimateOnly", checked ? "1" : "")}
-          >
-            Over estimate only
-          </FilterChip>
-        </div>
+      {tags.length > 0 && (
+        // The legend is visually hidden (a legend won't sit in a grid); a label-styled heading takes its
+        // place in a fixed left column, and the chips wrap in their own column beside it.
+        <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-3">
+          <legend className="sr-only">Tags</legend>
+          <span aria-hidden="true" className="text-sm font-medium sm:flex sm:h-8 sm:items-center">
+            Tags
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {tags.map((t) => (
+              <FilterChip key={t.id} checked={selectedTagIds.has(t.id)} onChange={(checked) => toggleTag(t.id, checked)}>
+                <span aria-hidden="true" style={{ backgroundColor: t.color }} className="size-2 shrink-0 rounded-full" />
+                {t.name}
+              </FilterChip>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <FilterChip
+          checked={searchParams.get("overEstimateOnly") === "1"}
+          onChange={(checked) => setParam("overEstimateOnly", checked ? "1" : "")}
+        >
+          Over estimate only
+        </FilterChip>
         <div className="ml-auto flex items-center gap-2 empty:hidden">
           {pending && <Spinner className="text-muted-foreground" />}
           {filtered && (
@@ -672,71 +681,5 @@ function ClearFiltersLink() {
       <FilterXIcon aria-hidden="true" />
       Clear filters
     </Link>
-  );
-}
-
-/**
- * Previous / Next under the register, 25 items a page (user's call, 2026-12-08). Plain links that keep
- * every filter in the URL and change only `page`; hidden when everything fits on one page.
- */
-export function WorkItemsPager({
-  page,
-  pageCount,
-  start,
-  end,
-  total,
-}: {
-  page: number;
-  pageCount: number;
-  start: number;
-  end: number;
-  total: number;
-}) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  if (pageCount <= 1) return null;
-
-  function hrefFor(target: number) {
-    const params = new URLSearchParams(searchParams.toString());
-    if (target <= 1) params.delete("page");
-    else params.set("page", String(target));
-    const query = params.toString();
-    return query ? `${pathname}?${query}` : pathname;
-  }
-
-  const pagerButton = buttonVariants({ variant: "outline", size: "sm" });
-  return (
-    <nav aria-label="Work item pages" className="flex flex-wrap items-center justify-between gap-3 text-sm">
-      <p className="text-muted-foreground tabular-nums">
-        Showing {start + 1}–{end} of {total}
-      </p>
-      <div className="flex items-center gap-2">
-        {page > 1 ? (
-          <Link href={hrefFor(page - 1)} className={pagerButton}>
-            <ChevronLeftIcon aria-hidden="true" />
-            Previous
-          </Link>
-        ) : (
-          <span aria-disabled="true" className={cn(pagerButton, "pointer-events-none opacity-50")}>
-            <ChevronLeftIcon aria-hidden="true" />
-            Previous
-          </span>
-        )}
-        <span className="text-muted-foreground tabular-nums">
-          Page {page} of {pageCount}
-        </span>
-        {page < pageCount ? (
-          <Link href={hrefFor(page + 1)} className={pagerButton}>
-            Next
-            <ChevronRightIcon aria-hidden="true" />
-          </Link>
-        ) : (
-          <span aria-disabled="true" className={cn(pagerButton, "pointer-events-none opacity-50")}>
-            Next
-            <ChevronRightIcon aria-hidden="true" />
-          </span>
-        )}
-      </div>
-    </nav>
   );
 }

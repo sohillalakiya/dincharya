@@ -159,14 +159,28 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
   const partialRow = eodSection.locator("li").filter({ hasText: PARTIAL_ITEM_TITLE });
   const overrunRow = eodSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE });
 
+  // Each EOD row is collapsed behind its header, one open at a time (user's call, 2026-12-08). Opens the
+  // row unless it is already open (a click on an open header would close it).
+  async function openRow(row: typeof partialRow) {
+    const header = row.getByRole("button").first();
+    if ((await header.getAttribute("aria-expanded")) !== "true") await header.click();
+    await expect(header).toHaveAttribute("aria-expanded", "true");
+  }
+
   await test.step("Partial with no note gives 'A note is required'", async () => {
+    await openRow(partialRow);
     await partialRow.locator("select").selectOption("partial");
     await eodSection.getByRole("button", { name: "Submit EOD" }).click();
+    // A row with an error says so in its header even while closed; a failed submit opens the first such row.
+    await expect(partialRow.getByText("Needs fixing")).toBeVisible();
+    await expect(eodSection.locator("li").filter({ has: page.getByRole("button", { expanded: true }) })).toHaveCount(1);
+    await openRow(partialRow);
     await expect(partialRow.getByRole("alert").filter({ hasText: "A note is required" })).toBeVisible();
   });
 
   await test.step("Add the note; the over-estimate item gets an overrun reason and new estimate 4", async () => {
     await partialRow.getByLabel(/^Note/).fill(PARTIAL_NOTE);
+    await openRow(overrunRow);
     await overrunRow.getByLabel("Overrun reason").fill(OVERRUN_REASON);
     await overrunRow.getByLabel("New estimate (days)").fill("4");
     await eodSection.getByRole("button", { name: "Submit EOD" }).click();
@@ -211,7 +225,8 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
   });
 
   await test.step("The over-estimate item's page shows the overrun note", async () => {
-    await page.goto(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/work-items`);
+    // 50 a page, so the item is on the first one whatever else the fixtures put in WEB.
+    await page.goto(`/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/work-items?size=50`);
     await page.getByRole("link", { name: OVERRUN_ITEM_TITLE, exact: true }).click();
     await expect(page.getByRole("heading", { name: new RegExp(OVERRUN_ITEM_TITLE) })).toBeVisible();
     await expect(page.getByText(OVERRUN_REASON)).toBeVisible();

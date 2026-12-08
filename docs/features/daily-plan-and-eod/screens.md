@@ -4,6 +4,8 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 ## `/today`: the member's home page
 
+The heading shows "Today", the date, and a small live clock (hours, minutes and seconds, in the first workspace's timezone) beside it (user's call, 2026-12-08). Past days show no clock.
+
 The page is grouped by workspace. Each workspace group uses that workspace's local date and due times, and contains one section per project the user belongs to. A workspace whose date differs from the calendar leaf's prints its own date beside its name, and one that is off when the leaf's day is not shows a "Holiday · name" or "Not a working day" tag.
 
 ### Calendar leaf
@@ -32,11 +34,15 @@ User's call, 2026-12-08. Rules: [functionality.md](functionality.md#past-days-us
 - It is outlined in red with an "EOD pending" tag, and shows the EOD form for that day with a **Submit EOD** button. Once submitted, the section disappears.
 - After plan-due, the section disappears and that day is locked. Entries left `planned` then show as Not done ("no EOD").
 
+### Project heading
+
+- The project key and name (a link to its board), its plan/EOD status, and **All work items →** (user's call, 2026-12-08). The link opens the project's Work items list filtered to **Me and unassigned**: my own items plus unassigned ones.
+
 ### Morning plan (per project)
 
 - **Suggestions:** my work items that were in my submitted plan on the previous working day and are still in progress, each with its number, title, tags and type. Each one has **Keep** and **Drop**. Drop asks first ("Drop WEB-5 from today's suggestions?", user's call, 2026-12-08) and then only hides it on the page. Tags were added on 2026-12-08: before, a suggestion showed none.
 - **Pick work item:** a search box over the project's work items that are assigned to me or unassigned, and are open or in progress, leaving out items already in today's plan. It searches by number (`WEB-12` or `12`), title or tag as you type, a quarter of a second after the last keystroke (Enter searches at once), with a small spinner in the box while it looks; there is no Search button (user's call, 2026-12-07). It shows up to 20 results, and clearing the box clears them. Each result shows number, title, tags, type, priority, days worked and estimate, and an "Over estimate" badge if it applies, with an **Add** button. With no match it says so.
-- **Your open items** (user's call, 2026-12-08), under the search: my work items in this project that are assigned to me, open or in progress, and not in today's plan, newest first, each with the same row and **Add** (or **Add & submit** once the plan is submitted). Items already shown as Suggestions are left out. It shows up to 20; past that, "Showing 20 of 34. Search to find the rest." Hidden when there are none.
+- **Your open items** (user's call, 2026-12-08), under the search: my work items in this project that are assigned to me, open or in progress, and not in today's plan, newest first, each with the same row and **Add** (or **Add & submit** once the plan is submitted). Items already shown as Suggestions are left out. It shows up to 20; past that, "Showing 20 of 34. Search to find the rest, or see all work items", which links to the same filtered list as the heading. Hidden when there are none.
 - **+ New work item:** opens a pop-up with the work item's required fields (type, title, description, estimate and at least one **tag**, required from 2026-12-08) and its **priority** (medium unless changed), saved with the item in one step. Tags were added on 2026-12-06: before, items made here could only be tagged afterwards on their own page. The new item is assigned to me. Before the plan is submitted the pop-up has two buttons (user's call, 2026-12-08): **Create & add to plan** (the default, and what Enter does) and **Create only**, which keeps the item out of today's plan; it then waits in **Your open items**. Once the plan is submitted there is one **Create**, followed by the choice to add it. See [work-items](../work-items/screens.md).
   - Before the plan is submitted, the item is added to today's draft plan straight away. Only its creator can see it until the plan is submitted. See [work-items](../work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
   - Once the plan is submitted, the pop-up only creates the item, then asks **Add to plan & submit** or **Not now** (user's call, 2026-12-07). Only "Add to plan & submit" adds it to the submitted plan, where leads see it on the board. With "Not now" it can be added later from the search.
@@ -60,6 +66,7 @@ User's call, 2026-12-08. Rules: [functionality.md](functionality.md#past-days-us
 
 - Shown under today's entries once the plan is submitted, as "End of day". Not shown for a "no work" day.
 - One row per entry, with today's status (Done, Partial or Not done; Done unless changed) and a note. The note is required for Partial and Not done.
+- **Collapsible rows** (user's call, 2026-12-08): each row is a header (number, title, an "Over estimate" tag when it applies, and the chosen status) that opens its fields. Only one row is open at a time, the first when the form appears; opening another closes it. A closed row keeps what was typed. A row with a missing required note says "Note needed" in its header, and after a failed submit a row with an error says "Needs fixing"; the first such row opens and its field gets focus. The same applies to Yesterday's EOD.
 - A **"Work item complete"** toggle on each row. It sets the work item to done, which is separate from today's status.
 - **Overrun prompt:** for an over-estimate item, the row also asks for an overrun reason and a new estimate. The new estimate is not needed when "Work item complete" is on.
 - **Submit EOD** button, with the note "Once sent, it can no longer be changed." An EOD update submitted after EOD-due shows a "late" tag.

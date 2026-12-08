@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { APIError } from "better-auth";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
+import { updateMyNameSchema } from "@/lib/validation/users";
 import { auth } from "../auth";
 import { defineAction } from "../action";
 import { db } from "../db";
@@ -52,3 +53,13 @@ export const changePassword = defineAction(
   },
   { allowMustChangePassword: true },
 );
+
+/**
+ * Renames the signed-in user (user's call, 2026-12-08): anyone may change their own display name, and
+ * only that. The input carries no user id, so it can only ever touch the actor's row, and no email,
+ * which stays fixed. The header reads the name fresh on every request, so `router.refresh()` shows it.
+ */
+export const updateMyName = defineAction(updateMyNameSchema, async (actor, input) => {
+  await db.update(user).set({ name: input.name, updatedAt: new Date() }).where(eq(user.id, actor.userId));
+  return ok({ name: input.name });
+});

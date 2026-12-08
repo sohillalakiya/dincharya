@@ -27,7 +27,8 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 ## List filters by date, and pages (user's call, 2026-12-08)
 
 - **Created from / to** filter by the day an item was created, in the workspace's timezone, both ends included. Either end may be left empty; a From after To is read the other way round; a malformed date is ignored.
-- The list shows 25 items a page. The tally still counts every match. The query returns all matches and the page slices them, because the tag and over-estimate filters run after the query (fine at pilot size).
+- The list shows 10, 25 or 50 items a page (`?size=`, 10 when missing or anything else). The tally still counts every match.
+- **Assignee filter** (user's call, 2026-12-08): a member's id, `mine` (the viewer's own items plus unassigned ones; what Today's **All work items** link opens) or `none` (unassigned only). The query returns all matches and the page slices them, because the tag and over-estimate filters run after the query (fine at pilot size).
 
 ## Who sees which items (user's call, 2026-12-08)
 
@@ -58,7 +59,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Required on create** (user's call, 2026-12-08): creating a work item from the Work items page or the `/today` pop-up needs at least one tag; otherwise `VALIDATION` "Add at least one tag". Editing an item later may still remove all its tags.
 - **No duplicates:** names are compared without letter case. Typing `Frontend` when `frontend` exists reuses the existing tag.
 - **Limits:** a name is 1-30 characters, trimmed, with runs of spaces collapsed to one, using letters, digits, spaces, `-` and `_`. A work item has at most 10 tags (agent's calls).
-- **Colour:** each tag has one of 8 preset colours (slate, red, orange, amber, green, teal, blue, purple). A new tag gets slate, which an admin can change (agent's call).
+- **Colour:** each tag has one of 8 preset colours (slate, red, orange, amber, green, teal, blue, purple). A new tag gets the preset its workspace uses least, the earliest on a tie, so new tags don't all start the same grey (user's call, 2026-12-08). An admin can change it. Tags created before this keep their colour.
 - **Managing:** WS admins and the Super Admin can rename, recolour and delete tags in the settings Tags tab. Renaming to a name that is already used gives `CONFLICT`. Deleting a tag removes it from every work item.
 - **Unused tags** stay until an admin deletes them (agent's call).
 - **Filter:** picking several tags shows items that have any of them (agent's call).
