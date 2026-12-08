@@ -71,3 +71,22 @@ export async function listWorkspaceAdmins(db: Db, workspaceId: string) {
     )
     .orderBy(asc(user.name));
 }
+
+/**
+ * The org's Super Admins, for the `/admin` roster (user's call, 2026-12-08): who can be removed, and
+ * who still counts toward "the last active Super Admin". Requires `superAdmin.manage`.
+ */
+export async function listSuperAdmins(db: Db, actor: Actor) {
+  assertCan(actor, "superAdmin.manage", { type: "org" });
+  return db
+    .select({
+      userId: user.id,
+      name: user.name,
+      email: user.email,
+      banned: user.banned,
+      mustChangePassword: user.mustChangePassword,
+    })
+    .from(user)
+    .where(and(eq(user.orgId, actor.orgId), eq(user.isSuperAdmin, true)))
+    .orderBy(asc(user.name));
+}

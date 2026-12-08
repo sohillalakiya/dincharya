@@ -139,9 +139,14 @@ Added on 2026-12-07 (user's calls):
 Added on 2026-12-08 (user's calls):
 - **A submitted EOD is final and leaves Today.** A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted". The project then shows only a "Day closed" line on Today, with a link to the member's row on the board, which is the record for the member and for leads and admins. Yesterday's section appears only while that EOD is missing. "No work today" is not closed this way, so it can still be undone. Replaces "the EOD can be edited until the next working day's plan-due".
 - **A member sees only their own work items.** On the Work items tab, the item page and everywhere items are read or acted on, a plain member sees items assigned to them, reported by them, or unassigned; someone else's item gives `NOT_FOUND`. Leads, WS admins and the Super Admin see every item, as on the board. The Work items assignee filter is hidden for members. A member also stops seeing a blocker they raised on an item now assigned to someone else.
+- **More than one Super Admin.** A Super Admin can add another on `/admin` (an existing account by email, or a new one with a temporary password) and remove one, but never themselves and never the last active one. A Super Admin can also reset another's password there. The seed still creates only the first. Replaces the "2 or more Super Admins" item under "Considered, not taken".
 - **Tags are required on create.** A work item created on the Work items page or from Today needs at least one tag; edits may still remove them. A tag typed but not entered is kept when the box loses focus, since clicking Create straight after typing used to drop it.
 - **Suggestions show tags,** like the search results.
 - **Today's project name opens the board,** not the Work items list.
+- **Drop asks first.** Dropping a suggestion opens a confirmation; it still only hides the row until reload, with nothing saved.
+- **Work items: created-date filter and pages.** From / To on the created day, in the workspace's timezone; 25 items a page, the tally counting all matches.
+- **Create without planning.** Today's **+ New work item** offers **Create only** next to **Create & add to plan**. A created-only item is assigned to the member and private to them until it is in a submitted plan. Today lists the member's own open items not in the plan under **Your open items**, with one-click Add.
+- **Past days on Today.** The calendar leaf opens earlier days at `/today?date=…`, read-only, showing only the member's own plans, entries and EOD states.
 
 ## Considered, not taken (2026-12-02 review)
 
@@ -149,7 +154,7 @@ The user did not take these. The reasons are kept for a later look.
 - **Email alerts** for the plan reminder, EOD digest and blockers, plus password reset by email. Without them, reminders reach only people who already open the app, and leads see digests only when they log in.
 - **Tick heartbeat:** a warning on `/admin` when scheduled checks stop. Without it, a stopped cron service fails silently. A failed GitHub Actions run shows as failed in GitHub, which covers part of this.
 - **"Daily updates expected" flag per project membership.** Without it, members in several projects must post for each one every day, or leads get "missing" alerts.
-- **Super Admin recovery and backups:** 2 or more Super Admins, a reset through server settings, and a backup and restore decision before real use.
+- **Super Admin recovery and backups:** a reset through server settings, and a backup and restore decision before real use. (2 or more Super Admins was taken on 2026-12-08.)
 - **Phone-friendly layout** as a stated requirement.
 - **Change history:** an activity log on work items and an "edited after digest" marker on EOD updates. (EOD updates can no longer be edited from 2026-12-08.)
 - **Employee timeline:** one page per member listing what they did across dates and projects. The board's member filter covers one project at a time.

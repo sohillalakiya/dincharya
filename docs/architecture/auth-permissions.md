@@ -35,6 +35,7 @@
 | Action | Super Admin | WS admin | Lead | Member |
 |---|---|---|---|---|
 | Create workspace; create WS admin accounts for any workspace (`/admin`); demote or remove a WS admin | yes | no | no | no |
+| Add or remove a Super Admin (`superAdmin.manage`; not yourself, never the last active one) | yes | no | no | no |
 | Create user accounts; add existing user by email; assign users and leads to projects | yes | own WS | no | no |
 | Reset password, deactivate or reactivate a user | yes | only plain users whose every membership is in workspaces they administer | no | no |
 | Remove a user from a workspace | yes | own WS, plain users only | no | no |
@@ -71,5 +72,6 @@
 - `can()` returns yes for the Super Admin on every action. Rules that bind the Super Admin too, such as planning only own or unassigned items, are checked in the service instead.
 - A work item created from Today and not yet in a submitted plan is private to its creator, the Super Admin included (`visibleWorkItem` in `src/server/work-item-visibility.ts`, applied in the queries and in `loadWorkItemForActor`, so acting on it gives `NOT_FOUND`). See [work-items](../features/work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
 - A plain member sees only their own work items: assigned to them, reported by them, or unassigned. Leads, workspace admins and the Super Admin see every item (user's call, 2026-12-08). This is part of `visibleWorkItem` too, so the Work items list, the item page, search, the board and every per-item action (`loadWorkItemForActor`) apply it, and someone else's item gives `NOT_FOUND`. It mirrors `canSeeWholeBoard`. See [work-items](../features/work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
+- There can be several Super Admins (user's call, 2026-12-08). Each carries both `user.is_super_admin` and Better Auth's `role = admin`, set and cleared together by `grantSuperAdmin` and `revokeSuperAdmin`.
 - Board visibility is not a `can()` action. `canSeeWholeBoard` in `src/server/board/states.ts` decides it for both board tabs and for the leave controls on member rows.
 - Pages hide controls the actor cannot use (`src/server/work-item-permissions.ts`, built on `can()`). The server still checks every action.

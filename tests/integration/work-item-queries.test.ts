@@ -55,6 +55,24 @@ describe("listWorkItems", () => {
     expect(rows.map((r) => r.id)).toEqual([visible.id]);
   });
 
+  test("the created-date filter reads days in the workspace's timezone, both ends inclusive (user's call, 2026-12-08)", async () => {
+    const { project, reporter, actor } = await setup(); // the workspace is Asia/Kolkata, UTC+05:30
+    const base = { orgId: project.orgId, projectId: project.id, reporterId: reporter.id };
+    const nov30 = await makeWorkItem(db, { ...base, number: 1, createdAt: new Date("2026-11-30T12:00:00Z") });
+    // 23:30 IST on 1 December, though already 18:00 UTC.
+    const dec1Late = await makeWorkItem(db, { ...base, number: 2, createdAt: new Date("2026-12-01T18:00:00Z") });
+    // 00:30 IST on 2 December, though still 1 December in UTC.
+    const dec2Early = await makeWorkItem(db, { ...base, number: 3, createdAt: new Date("2026-12-01T19:00:00Z") });
+
+    const ids = async (filters: Parameters<typeof listWorkItems>[3]) =>
+      (await listWorkItems(db, actor, project.id, filters)).map((r) => r.id);
+
+    expect(await ids({ createdFrom: "2026-12-01", createdTo: "2026-12-01" })).toEqual([dec1Late.id]);
+    expect(await ids({ createdFrom: "2026-12-02" })).toEqual([dec2Early.id]);
+    expect(await ids({ createdTo: "2026-12-01" })).toEqual([nov30.id, dec1Late.id]);
+    expect(await ids({ createdFrom: "2026-11-30", createdTo: "2026-12-02", types: ["bug"] })).toEqual([]);
+  });
+
   test("default list hides done and cancelled items; the status filter shows them when present", async () => {
     const { project, reporter, actor } = await setup();
     const open = await makeWorkItem(db, {

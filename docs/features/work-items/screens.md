@@ -5,9 +5,10 @@ Rules behind these screens: [functionality.md](functionality.md).
 ## `/w/[ws]/p/[key]/work-items`: work item list
 
 - Columns: number (`WEB-12`), title with its tags (coloured chips), type, priority, status, assignee ("Unassigned" when none), and days worked against the estimate ("1 of 2 days") with an "over estimate" badge under it. Done and cancelled titles are struck through.
-- A tally above the list counts the items shown, each status present, and those over estimate (red once above zero). It follows the filters.
-- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), and "Over estimate only". The filters live in the URL. **Clear filters** shows once any is set. The assignee filter is shown to leads, WS admins and the Super Admin only: a plain member sees only their own and unassigned items (user's call, 2026-12-08).
+- A tally above the list counts every item that matches the filters (not just the page shown), each status present, and those over estimate (red once above zero).
+- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), "Over estimate only", and **Created from** / **Created to** dates (user's call, 2026-12-08). The filters live in the URL, and changing one goes back to page 1. **Clear filters** shows once any is set. The assignee filter is shown to leads, WS admins and the Super Admin only: a plain member sees only their own and unassigned items (user's call, 2026-12-08).
 - A **New work item** button opens the create form.
+- **Pages** (user's call, 2026-12-08): 25 items a page, in number order. Under the list: "Showing 26–50 of 112", **Previous**, "Page 2 of 5" and **Next**, which keep the filters. Hidden when everything fits on one page. A page past the end shows the last page.
 - Deleted items are not shown. Done and cancelled items are hidden by default (the status filter reads "Open and in progress") and shown by picking their status.
 - **Row menu (⋯):** the item page's edits without opening the item (user's call, 2026-12-07):
   - **Edit** (title, description, type, priority, tags) and **Delete**, for the item's reporter, the project's leads, WS admins and the Super Admin. Delete asks first, as on the detail page.

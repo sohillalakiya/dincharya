@@ -3,6 +3,7 @@
 import { ArrowDownIcon, ArrowUpIcon, CircleAlertIcon, SearchIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { RaiseBlockerDialog } from "@/components/blockers/raise-blocker-dialog";
+import { ConfirmAction } from "@/components/confirm-action";
 import { EodForm } from "@/components/today/eod-form";
 import { InkTag } from "@/components/ink-tag";
 import { NewItemDialog } from "@/components/today/new-item-dialog";
@@ -26,7 +27,7 @@ import {
   submitPlanAction,
   undoNoWorkAction,
 } from "@/server/actions/day-plans";
-import type { PlannableItemSummary } from "@/server/queries/plannable";
+import type { MyOpenItems, PlannableItemSummary } from "@/server/queries/plannable";
 import type { DayPlanSummary, EntryView, WorkItemSummary } from "@/server/queries/today";
 
 function ErrorAlert({ error }: { error: string | null }) {
@@ -90,6 +91,8 @@ const ADDED_SUBMITTED = "Added to your plan and submitted";
  * server-side needs to remember a drop: the item simply won't be suggested again once it's no
  * longer eligible, and if it's still eligible it's fine for it to reappear after a refresh (same as
  * leaving a browser tab and coming back the next day).
+ *
+ * Drop asks first (user's call, 2026-12-08): one click only opens the confirmation.
  */
 function SuggestionRow({
   item,
@@ -105,6 +108,7 @@ function SuggestionRow({
   onDropped: () => void;
 }) {
   const { run, submitting, error } = useAction();
+  const [confirmDrop, setConfirmDrop] = useState(false);
 
   return (
     <li className="flex flex-col gap-1 border-b py-2.5">
@@ -127,12 +131,27 @@ function SuggestionRow({
           >
             {planSubmitted ? "Add & submit" : "Keep"}
           </Button>
-          <Button type="button" variant="ghost" size="sm" disabled={submitting} onClick={onDropped}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={submitting}
+            aria-label={`Drop ${projectKey}-${item.number}`}
+            onClick={() => setConfirmDrop(true)}
+          >
             Drop
           </Button>
         </div>
       </div>
       <ErrorAlert error={error} />
+      <ConfirmAction
+        open={confirmDrop}
+        onOpenChange={setConfirmDrop}
+        title={`Drop ${projectKey}-${item.number} from today's suggestions?`}
+        description="It stays in progress and may be suggested again on a later visit. You can still add it from Pick work item."
+        confirmLabel="Drop"
+        onConfirm={onDropped}
+      />
     </li>
   );
 }
@@ -295,6 +314,56 @@ function SearchBox({
         )
       )}
     </form>
+  );
+}
+
+/**
+ * "Your open items" under the search (user's call, 2026-12-08): the member's own open and in-progress
+ * items not in today's plan, newest first, each with the search's Add. This is where an item made
+ * with **Create only** waits until it is planned. Capped by the query; past that, the search finds the rest.
+ */
+function MyOpenItemsList({
+  openItems,
+  projectId,
+  projectKey,
+  planSubmitted,
+}: {
+  openItems: MyOpenItems;
+  projectId: string;
+  projectKey: string;
+  planSubmitted: boolean;
+}) {
+  // Hidden at once on Add; the page refresh then drops it from the list for good.
+  const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+  const items = openItems.items.filter((item) => !addedIds.has(item.id));
+  if (items.length === 0) return null;
+  const headingId = `open-items-${projectId}`;
+  return (
+    <div className="flex flex-col gap-1.5 pt-2">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <h5 id={headingId} className="text-sm font-semibold">
+          Your open items
+        </h5>
+        <p className="text-xs text-muted-foreground">Assigned to you and not in today&apos;s plan.</p>
+      </div>
+      <ul aria-labelledby={headingId} className="flex flex-col border-t">
+        {items.map((item) => (
+          <SearchResultRow
+            key={item.id}
+            item={item}
+            projectId={projectId}
+            projectKey={projectKey}
+            planSubmitted={planSubmitted}
+            onAdded={(id) => setAddedIds((prev) => new Set(prev).add(id))}
+          />
+        ))}
+      </ul>
+      {openItems.total > openItems.items.length && (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Showing {openItems.items.length} of {openItems.total}. Search to find the rest.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -544,6 +613,7 @@ export function ItemPicker({
   dayPlan,
   entries,
   suggestions,
+  myOpenItems,
 }: {
   projectId: string;
   workspaceId: string;
@@ -552,6 +622,7 @@ export function ItemPicker({
   dayPlan: DayPlanSummary | null;
   entries: EntryView[];
   suggestions: WorkItemSummary[];
+  myOpenItems: MyOpenItems;
 }) {
   const noWorkAction = useAction();
   const submitAction = useAction();
@@ -650,6 +721,7 @@ export function ItemPicker({
             planSubmitted={planSubmitted}
             trailing={<NewItemDialog projectId={projectId} workspaceId={workspaceId} projectKey={projectKey} planSubmitted={planSubmitted} />}
           />
+          <MyOpenItemsList openItems={myOpenItems} projectId={projectId} projectKey={projectKey} planSubmitted={planSubmitted} />
         </section>
       )}
 

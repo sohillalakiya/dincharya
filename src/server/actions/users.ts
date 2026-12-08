@@ -9,9 +9,11 @@ import {
   createUser,
   createWsAdmin,
   deactivateUser,
+  grantSuperAdmin,
   reactivateUser,
   removeFromWorkspace,
   resetPassword,
+  revokeSuperAdmin,
   setWorkspaceRole,
 } from "../services/users";
 import { searchUsersToAdd } from "../queries/workspace-members";
@@ -26,6 +28,25 @@ const createWsAdminSchema = z.object({
 export const createWsAdminAction = defineAction(createWsAdminSchema, async (actor, input) => {
   const result = await createWsAdmin(db, actor, input);
   return ok(result);
+});
+
+const grantSuperAdminSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
+  email: z.string().trim().toLowerCase().email(),
+  tempPassword: z
+    .string()
+    .min(10, "Password must be at least 10 characters")
+    .max(128, "Password must be at most 128 characters"),
+});
+
+export const grantSuperAdminAction = defineAction(grantSuperAdminSchema, async (actor, input) => {
+  const result = await grantSuperAdmin(db, actor, input);
+  return ok(result);
+});
+
+export const revokeSuperAdminAction = defineAction(z.object({ userId: z.string() }), async (actor, input) => {
+  await revokeSuperAdmin(db, actor, input);
+  return ok(null);
 });
 
 const setWorkspaceRoleSchema = z.object({

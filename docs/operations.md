@@ -64,6 +64,7 @@ Vercel Hobby keeps runtime logs for a short time only. Check the current retenti
 |---|---|
 | A member | A workspace admin of every workspace they belong to, or a Super Admin: **Settings > Users > Reset password** |
 | A workspace admin | A Super Admin: **Admin > Workspace admins > Reset password** |
+| A Super Admin | Another Super Admin: **Admin > Super Admins > Reset password** (from 2026-12-08) |
 | A Super Admin, when no other Super Admin can log in | The operator script below |
 
 ```sh

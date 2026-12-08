@@ -4,7 +4,7 @@ Screens: [screens.md](screens.md). Tables: `day_plans`, `plan_entries` in [data-
 
 ## Work items first
 
-Every plan entry points to a work item. There are no free-text tasks. A work item must exist before it can be planned. It is created on the Work items screen or through the "+ New work item" pop-up on `/today`. The pop-up assigns the item to the member and, while today's plan is not yet submitted, adds it to the plan in the same step. See [work-items](../work-items/functionality.md).
+Every plan entry points to a work item. There are no free-text tasks. A work item must exist before it can be planned. It is created on the Work items screen or through the "+ New work item" pop-up on `/today`. The pop-up assigns the item to the member. While today's plan is not yet submitted, **Create & add to plan** adds it to the plan in the same step, and **Create only** does not (user's call, 2026-12-08): the item stays private to the member until it is in a submitted plan, and is listed under **Your open items** on Today to add later. See [work-items](../work-items/functionality.md).
 
 ## Who posts
 
@@ -30,7 +30,7 @@ There is one `day_plans` row per user, project and date, and one `plan_entries` 
 
 ## Suggestions
 
-The next morning, the plan form suggests the member's work items that were in their submitted plan on the previous working day, are still `in_progress` and are not already in today's plan. The member keeps or drops each one. Drop only hides the suggestion on the page: nothing is saved, so it shows again on reload while it still qualifies (agent's call). There is no copying of tasks: the work item itself carries the history.
+The next morning, the plan form suggests the member's work items that were in their submitted plan on the previous working day, are still `in_progress` and are not already in today's plan. The member keeps or drops each one. Drop asks for confirmation first (user's call, 2026-12-08). It only hides the suggestion on the page: nothing is saved, so it shows again on reload while it still qualifies (agent's call). There is no copying of tasks: the work item itself carries the history.
 
 ## EOD
 
@@ -44,7 +44,7 @@ The next morning, the plan form suggests the member's work items that were in th
 
 - The plan can be edited until the EOD update is submitted: add, remove and reorder entries, today's notes and the goal-done toggle. After that each change fails with `VALIDATION` "The plan is closed", and `/today` no longer shows the plan.
 - Once the plan is submitted, there is no second submit. Each change saves at once, and an item added then is part of the submitted plan straight away, so leads see it on the board. `late_plan` keeps the value it got at submit.
-- Because of that, after submitting, the "+ New work item" pop-up only creates the item. The member then chooses to add it to the plan or not (user's call, 2026-12-07). Before submitting, the pop-up adds the new item to the draft plan.
+- Because of that, after submitting, the "+ New work item" pop-up only creates the item. The member then chooses to add it to the plan or not (user's call, 2026-12-07). Before submitting, the pop-up adds the new item to the draft plan unless the member picks **Create only**.
 - A submitted plan needs at least one work item. If today's submitted plan loses its last item (removed from the plan, or the work item is deleted), it goes back to "not submitted" on Today and the board, and the member submits it again. Submitting again is marked late if it is after plan-due (user's report, 2026-12-07). A past day's plan stays submitted.
 - A missing EOD update can be submitted until the next working day's plan-due time, from the "Yesterday" section of `/today`. A submitted one cannot be changed (see [EOD](#eod)).
 - Deleting a planned work item (reporter, leads and admins can) removes its entries from every plan whose EOD is not yet submitted. Entries in EOD-submitted plans stay in the database as history, but Today, the board and the summary skip deleted items. See [work-items](../work-items/functionality.md).
@@ -66,6 +66,20 @@ The next morning, the plan form suggests the member's work items that were in th
 ## Several workspaces (agent's call)
 
 `/today` groups projects by workspace. Each group uses that workspace's local date and due times, so one user can be in a different "today" in different workspaces.
+
+## Your open items (user's call, 2026-12-08)
+
+- Under Pick work item, Today lists the member's own items in the project: assigned to them, `open` or `in_progress`, not deleted, not in today's plan, and not already shown as Suggestions. Newest first, at most 20, with the total.
+- It includes items made with **Create only**, which only their creator can see until they are in a submitted plan. Unassigned items are not listed; the search finds them.
+- Not shown on a past day or once the day's EOD is in. Built by `listMyOpenItems` in `src/server/queries/plannable.ts`.
+
+## Past days (user's call, 2026-12-08)
+
+- `/today?date=yyyy-MM-dd` shows an earlier day, read-only: the member's own plan, entries and EOD for each project they belong to now. Nobody else's plans show.
+- "Today" is the first workspace's local date. That date itself, a future date or a malformed one goes back to `/today`.
+- Nothing can be changed there: no suggestions, no pending yesterday, no forms. Entries are day-locked as everywhere, so an entry never closed reads its locked status.
+- A plan never sent on a working day reads "Missed". An EOD reads "Missed" only when the plan was sent; otherwise "Not sent". A late EOD reads "Sent 19:40 · late".
+- Built on `getTodayView(db, actor, now, { date })` in `src/server/queries/today.ts`.
 
 ## Inputs
 

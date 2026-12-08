@@ -1,4 +1,4 @@
-import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
+import { and, asc, countDistinct, desc, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { effectiveEntryStatus, effectiveEodNote, loadHolidaySet } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
@@ -100,6 +100,12 @@ export type WorkItemListFilters = {
   priorities?: WorkItemPriority[];
   tagIds?: string[];
   overEstimateOnly?: boolean;
+  /**
+   * Created on or after / on or before these `yyyy-MM-dd` days, read in the workspace's timezone
+   * (user's call, 2026-12-08). Either end may be left open.
+   */
+  createdFrom?: string;
+  createdTo?: string;
 };
 
 export type WorkItemListRow = {
@@ -149,6 +155,13 @@ export async function listWorkItems(
   if (filters.types && filters.types.length > 0) conditions.push(inArray(workItems.type, filters.types));
   if (filters.priorities && filters.priorities.length > 0) conditions.push(inArray(workItems.priority, filters.priorities));
   if (filters.assigneeId) conditions.push(eq(workItems.assigneeId, filters.assigneeId));
+  if (filters.createdFrom || filters.createdTo) {
+    // A day means the workspace's local day, as everywhere else in the app.
+    const [ws] = await db.select({ timezone: workspaces.timezone }).from(workspaces).where(eq(workspaces.id, project.workspaceId));
+    const createdDay = sql`(${workItems.createdAt} at time zone ${ws.timezone})::date`;
+    if (filters.createdFrom) conditions.push(sql`${createdDay} >= ${filters.createdFrom}::date`);
+    if (filters.createdTo) conditions.push(sql`${createdDay} <= ${filters.createdTo}::date`);
+  }
 
   const rows = await db
     .select({

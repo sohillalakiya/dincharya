@@ -1,7 +1,8 @@
 "use client";
 
 import { FormError } from "@/components/register/form-error";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
+import { toast } from "sonner";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,8 +26,10 @@ import { addEntryAction, createAndPlanWorkItemAction } from "@/server/actions/da
 import { createWorkItemAction } from "@/server/actions/work-items";
 
 /**
- * "+ New work item" (screens.md). Before the plan is submitted it creates a work item and adds it to
- * today's draft plan in one step. Once the plan is submitted it only creates the item, then asks
+ * "+ New work item" (screens.md). Before the plan is submitted it offers two buttons (user's call,
+ * 2026-12-08): **Create & add to plan** creates the item and adds it to today's draft plan in one
+ * step, and **Create only** just creates it (assigned to the member, private to them until it is in a
+ * submitted plan), to be picked later from "Your open items". Once the plan is submitted it only creates the item, then asks
  * whether to add it to the submitted plan ("Add to plan & submit") or leave it ("Not now"): adding to
  * a submitted plan shows on the lead's board straight away, so it must be the member's own choice,
  * never a side effect of creating an item (user's call, 2026-12-07). Fields are type, priority (medium unless changed), title, description, estimate and
@@ -50,6 +53,9 @@ export function NewItemDialog({
   const { run, submitting, error, clearError } = useAction();
   const add = useAction();
   const [open, setOpen] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  // Which button's request is running, so only that one shows the spinner.
+  const [pending, setPending] = useState<"plan" | "create-only" | null>(null);
   // The item just created while the plan was already submitted, waiting for "Add to plan & submit".
   const [created, setCreated] = useState<{ id: string; number: number } | null>(null);
   const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]>("task");
@@ -73,6 +79,16 @@ export function NewItemDialog({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    await create(planSubmitted ? "create-only" : "plan");
+  }
+
+  /** **Create only** is a plain button (so Enter keeps meaning "Create & add to plan"); it runs the same browser checks first. */
+  async function handleCreateOnly() {
+    if (!formRef.current?.reportValidity()) return;
+    await create("create-only");
+  }
+
+  async function create(intent: "plan" | "create-only") {
     if (tagNames.length === 0) {
       setTagsError("Add at least one tag: type its name and press Enter, or pick one.");
       document.getElementById(`${id}-tags`)?.focus();
@@ -80,19 +96,30 @@ export function NewItemDialog({
     }
     const fields = { projectId, type, title, description, estimateDays: Number(estimateDays), priority, tags: tagNames };
 
-    if (planSubmitted) {
-      // `source: "today"` assigns it to the actor, as the planning flow does, but plans nothing.
-      const result = await run(() => createWorkItemAction({ ...fields, source: "today" }), { success: "Work item created" });
+    setPending(intent);
+    try {
+      if (intent === "create-only") {
+        // `source: "today"` assigns it to the actor, as the planning flow does, but plans nothing.
+        const result = await run(() => createWorkItemAction({ ...fields, source: "today" }));
+        if (!result.ok) return;
+        resetForm();
+        if (planSubmitted) {
+          toast.success("Work item created");
+          setCreated({ id: result.data.id, number: result.data.number });
+        } else {
+          toast.success(`${projectKey}-${result.data.number} created. Add it from Your open items when you plan it.`);
+          setOpen(false);
+        }
+        return;
+      }
+
+      const result = await run(() => createAndPlanWorkItemAction(fields), { success: "Work item created and added to today's plan" });
       if (!result.ok) return;
       resetForm();
-      setCreated({ id: result.data.id, number: result.data.number });
-      return;
+      setOpen(false);
+    } finally {
+      setPending(null);
     }
-
-    const result = await run(() => createAndPlanWorkItemAction(fields), { success: "Work item created and added to today's plan" });
-    if (!result.ok) return;
-    resetForm();
-    setOpen(false);
   }
 
   async function addToPlan() {
@@ -147,13 +174,13 @@ export function NewItemDialog({
             </DialogFooter>
           </div>
         ) : (
-        <form onSubmit={handleSubmit} className="grid gap-4">
+        <form ref={formRef} onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>New work item</DialogTitle>
             <DialogDescription>
               {planSubmitted
                 ? "It is assigned to you. Your plan is already submitted, so you choose next whether to add it."
-                : "It is assigned to you and added to today's plan. Only you can see it until you submit the plan."}
+                : "It is assigned to you. Only you can see it until it is in a submitted plan. Create only keeps it out of today's plan for now."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -238,9 +265,26 @@ export function NewItemDialog({
           )}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={submitting} />}>Cancel</DialogClose>
-            <Button type="submit" loading={submitting}>
-              Create
-            </Button>
+            {planSubmitted ? (
+              <Button type="submit" loading={submitting}>
+                Create
+              </Button>
+            ) : (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  loading={pending === "create-only"}
+                  disabled={submitting}
+                  onClick={handleCreateOnly}
+                >
+                  Create only
+                </Button>
+                <Button type="submit" loading={pending === "plan"} disabled={submitting}>
+                  Create &amp; add to plan
+                </Button>
+              </>
+            )}
           </DialogFooter>
         </form>
         )}

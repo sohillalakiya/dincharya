@@ -10,7 +10,7 @@ export default async function globalSetup() {
 
   const { resetDb, testDb } = await import("../helpers/db");
   const { seed } = await import("../../src/server/seed");
-  const { setupWorkspaceAdminFixture, setupWorkItemsFixture, setupDailyPlanFixture, setupBoardFixture, setupDigestFixture } =
+  const { setupWorkspaceAdminFixture, setupWorkItemsFixture, setupDailyPlanFixture, setupBoardFixture, setupDigestFixture, setupPagingFixture } =
     await import("./fixtures");
 
   await resetDb();
@@ -35,4 +35,6 @@ export default async function globalSetup() {
   // due times just past midnight) and users (Lata, Arun, Rohan), so the tick it triggers has a
   // known digest to show without touching the other specs' data.
   await setupDigestFixture(testDb, process.env.SUPERADMIN_EMAIL!);
+  // work-items-paging.spec.ts: its own workspace (Paging Team/PG) with 30 items over two dates.
+  await setupPagingFixture(testDb, process.env.SUPERADMIN_EMAIL!);
 }

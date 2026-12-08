@@ -3,7 +3,7 @@ import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
 import { blockers, dayPlans, holidays, leaves, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
-import { getSuggestions, loadTagsByItem } from "@/server/queries/plannable";
+import { getSuggestions, listMyOpenItems, loadTagsByItem, type MyOpenItems } from "@/server/queries/plannable";
 import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
 import { canDeleteWorkItem } from "@/server/work-item-permissions";
@@ -48,6 +48,8 @@ export type DayPlanSummary = {
   planSubmittedAt: Date | null;
   eodSubmittedAt: Date | null;
   latePlan: boolean;
+  /** Read only by the past-day view (user's call, 2026-12-08), which reports a late EOD as such. */
+  lateEod: boolean;
 };
 
 /**
@@ -111,6 +113,8 @@ export type TodayProjectView = {
   dayPlan: DayPlanSummary | null;
   entries: EntryView[];
   suggestions: WorkItemSummary[];
+  /** The actor's own open items not in today's plan, for "Your open items" (user's call, 2026-12-08); empty on a past or closed day. */
+  myOpenItems: MyOpenItems;
   yesterday: YesterdayView | null;
 };
 
@@ -122,6 +126,8 @@ export type TodayWorkspaceView = {
     /** IANA timezone, for showing the due times and other instants in the workspace's local time. */
     timezone: string;
     date: string;
+    /** The workspace's real local date now; `date` is earlier than it on a past day (user's call, 2026-12-08). */
+    today: string;
     planDue: Date;
     eodDue: Date;
     isWorkingDay: boolean;
@@ -257,6 +263,7 @@ async function loadYesterday(
       planSubmittedAt: dp.planSubmittedAt,
       eodSubmittedAt: dp.eodSubmittedAt,
       latePlan: dp.latePlan,
+      lateEod: dp.lateEod,
     },
     entries: entryRows.map((row) =>
       toEntryView(actor, row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []),
@@ -274,7 +281,12 @@ async function loadYesterday(
  * here — only `actor.projectRoles`, which `loadActor` already limits to active (non-removed)
  * memberships.
  */
-export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<TodayView> {
+/**
+ * `opts.date` (user's call, 2026-12-08) shows a past day instead of today, read-only: the same
+ * entries and day plans for that date, with no suggestions and no pending yesterday. The caller
+ * checks the date is before today; entries of a past day are day-locked as usual.
+ */
+export async function getTodayView(db: Db, actor: Actor, now: Date, opts: { date?: string } = {}): Promise<TodayView> {
   const projectIds = Object.keys(actor.projectRoles);
   if (projectIds.length === 0) return [];
 
@@ -302,7 +314,7 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
   }
 
   // The actor's own leave on each workspace's local date (at most two distinct dates in practice).
-  const localDates = [...new Set(workspaceRows.map((ws) => localDate(ws, now)))];
+  const localDates = [...new Set(workspaceRows.map((ws) => opts.date ?? localDate(ws, now)))];
   const leaveRows = await db
     .select({ date: leaves.date, part: leaves.part })
     .from(leaves)
@@ -322,7 +334,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     if (wsProjects.length === 0) continue;
 
     const clock: WsClock = ws;
-    const date = localDate(clock, now);
+    const today = localDate(clock, now);
+    const date = opts.date ?? today;
+    const pastDay = date < today;
     const holidaySet = holidaysByWorkspace.get(ws.id) ?? new Set<string>();
     // Always false for the still-current day in every real scenario — applied anyway so "entries,
     // wherever read" is one code path rather than a documented exception (see day-lock.ts).
@@ -392,12 +406,14 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     for (const p of wsProjects) {
       const dp = dayPlanByProject.get(p.id);
       // A day closed by its EOD shows only a summary, so it needs no suggestions.
-      const suggestions = isEodClosed(dp ?? null)
-        ? []
-        : await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet });
+      const planning = !pastDay && !isEodClosed(dp ?? null);
+      const suggestions = planning ? await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet }) : [];
+      const myOpenItems = planning
+        ? await listMyOpenItems(db, actor, { projectId: p.id, date, excludeIds: suggestions.map((s) => s.id) })
+        : { items: [], total: 0 };
       // Shown only up to today's own plan-due (the sprint doc's literal condition — see
       // `loadYesterday`'s doc comment for why this isn't re-derived through `isLocked` instead).
-      const yesterday = isPastDue(clock, "plan", now, date)
+      const yesterday = pastDay || isPastDue(clock, "plan", now, date)
         ? null
         : await loadYesterday(db, actor, p.id, clock, holidaySet, date, now);
       projectViews.push({
@@ -410,10 +426,12 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
               eodSubmittedAt: dp.eodSubmittedAt,
               // Nothing is due on a non-working day, so a late mark saved then is not shown.
               latePlan: dp.latePlan && isWorkingDay(clock, date, holidaySet),
+              lateEod: dp.lateEod && isWorkingDay(clock, date, holidaySet),
             }
           : null,
         entries: dp ? (entriesByDayPlan.get(dp.id) ?? []) : [],
         suggestions,
+        myOpenItems,
         yesterday,
       });
     }
@@ -425,6 +443,7 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
         slug: ws.slug,
         timezone: ws.timezone,
         date,
+        today,
         planDue: dueAt(clock, "plan", date),
         eodDue: dueAt(clock, "eod", date),
         isWorkingDay: isWorkingDay(clock, date, holidaySet),

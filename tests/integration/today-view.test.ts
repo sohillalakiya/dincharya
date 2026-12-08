@@ -185,6 +185,34 @@ describe("getTodayView", () => {
     expect(view?.suggestions.map((s) => s.id)).toEqual([leftover.id]);
   });
 
+  test("a past day (user's call, 2026-12-08) reads that day's own plan and entries, with no suggestions or pending yesterday", async () => {
+    const { org, project, memberUser, leftover, actor } = await setupWithSuggestion();
+    // Another member's plan on the same day must never show.
+    const other = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: project.id, userId: other.id, role: "member" });
+    const othersItem = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: other.id, assigneeId: other.id, title: "Not mine" });
+    const othersPlan = await makeDayPlan(db, { orgId: org.id, userId: other.id, projectId: project.id, date: "2026-12-01", planSubmittedAt: new Date("2026-12-01T04:00:00Z") });
+    await makeEntry(db, { orgId: org.id, dayPlanId: othersPlan.id, workItemId: othersItem.id, position: 0 });
+
+    // Wednesday, before plan-due: today's view would offer the leftover and Tuesday's pending EOD.
+    const now = new Date("2026-12-02T03:00:00Z");
+    const view = await getTodayView(db, actor, now, { date: "2026-12-01" });
+
+    expect(view[0].workspace).toMatchObject({ date: "2026-12-01", today: "2026-12-02" });
+    const p = view[0].projects[0];
+    expect(p.dayPlan).toMatchObject({ planSubmittedAt: new Date("2026-12-01T04:00:00Z"), eodSubmittedAt: null, lateEod: false });
+    expect(p.entries.map((e) => e.workItemId)).toEqual([leftover.id]);
+    expect(p.suggestions).toEqual([]);
+    expect(p.yesterday).toBeNull();
+    expect(memberUser.id).toBe(actor.userId);
+
+    // The same call without a date is still today, with its suggestion and pending yesterday.
+    const today = await getTodayView(db, actor, now);
+    expect(today[0].workspace).toMatchObject({ date: "2026-12-02", today: "2026-12-02" });
+    expect(today[0].projects[0].suggestions.map((s) => s.id)).toEqual([leftover.id]);
+    expect(today[0].projects[0].yesterday?.date).toBe("2026-12-01");
+  });
+
   test("a suggestion carries the tags its work item was given", async () => {
     const { leftover, actor } = await setupWithSuggestion();
     await setItemTags(db, actor, { workItemId: leftover.id, names: ["ui", "backend"] });
