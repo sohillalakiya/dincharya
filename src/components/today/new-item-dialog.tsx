@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/register/form-error";
 import { useId, useState } from "react";
 import { TagInput } from "@/components/tag-input";
 import { Button } from "@/components/ui/button";
@@ -57,6 +58,8 @@ export function NewItemDialog({
   const [description, setDescription] = useState("");
   const [estimateDays, setEstimateDays] = useState("1");
   const [tagNames, setTagNames] = useState<string[]>([]);
+  // Tags are required on create (user's call, 2026-12-08); checked here so the form says so before sending.
+  const [tagsError, setTagsError] = useState<string | null>(null);
 
   function resetForm() {
     setType("task");
@@ -65,10 +68,16 @@ export function NewItemDialog({
     setDescription("");
     setEstimateDays("1");
     setTagNames([]);
+    setTagsError(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (tagNames.length === 0) {
+      setTagsError("Add at least one tag: type its name and press Enter, or pick one.");
+      document.getElementById(`${id}-tags`)?.focus();
+      return;
+    }
     const fields = { projectId, type, title, description, estimateDays: Number(estimateDays), priority, tags: tagNames };
 
     if (planSubmitted) {
@@ -214,9 +223,13 @@ export function NewItemDialog({
               id={`${id}-tags`}
               workspaceId={workspaceId}
               value={tagNames.map((name) => ({ id: name, name, color: TAG_COLORS[0] }))}
-              onChange={setTagNames}
+              onChange={(names) => {
+                setTagNames(names);
+                setTagsError(null);
+              }}
               disabled={submitting}
             />
+            <FormError error={tagsError} />
           </div>
           {error && (
             <p role="alert" className="text-sm text-destructive">

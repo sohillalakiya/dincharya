@@ -7,6 +7,7 @@ import {
   WorkItemsTally,
   WorkItemsTitle,
 } from "@/components/work-items/work-items-list";
+import { canSeeWholeBoard } from "@/server/board/states";
 import { db } from "@/server/db";
 import { workItemPriorityEnum, workItemStatusEnum, workItemTypeEnum } from "@/server/db/schema";
 import { getProjectByKey } from "@/server/queries/projects";
@@ -92,7 +93,7 @@ export default async function WorkItemsPage({
         actions={<CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />}
       />
 
-      <WorkItemFilters members={members} tags={tags} />
+      <WorkItemFilters members={members} tags={tags} showAssignee={canSeeWholeBoard(actor, project)} />
 
       {/* The tally and the register read as one block: the tally's hairline above, the register's 2px ink rule below. */}
       <div>

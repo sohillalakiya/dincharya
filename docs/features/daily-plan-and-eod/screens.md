@@ -15,20 +15,20 @@ The page is grouped by workspace. Each workspace group uses that workspace's loc
 
 ### Project heading
 
-- The project key and name (linked to its work items), with today's state at the right: "Plan submitted" with its time and an "On time" or "Late" tag, "Plan overdue" once plan-due has passed without a plan, "EOD submitted", or "EOD overdue" once EOD-due has passed after a submitted plan.
+- The project key and name (linked to its board, which opens on today's date; user's call, 2026-12-08), with today's state at the right: "Plan submitted" with its time and an "On time" or "Late" tag, "Plan overdue" once plan-due has passed without a plan, "EOD submitted" with its time, or "EOD overdue" once EOD-due has passed after a submitted plan.
 - Nothing is shown as overdue on a non-working day or a day of full-day leave.
 
 ### Yesterday's EOD
 
-- Shown at the top of the project until today's plan-due time, for the previous working day, when there was a plan that day.
-- It always shows the EOD form for that day. If the EOD update was not submitted, the section is outlined in red with an "EOD pending" tag and a **Submit EOD** button. If it was submitted, it has an "EOD sent" tag and the form is filled in with the saved update, with a **Save EOD** button to edit it.
+- Shown at the top of the project until today's plan-due time, for the previous working day, when there was a plan that day and its EOD update was not submitted (user's call, 2026-12-08: a submitted one is not shown).
+- It is outlined in red with an "EOD pending" tag, and shows the EOD form for that day with a **Submit EOD** button. Once submitted, the section disappears.
 - After plan-due, the section disappears and that day is locked. Entries left `planned` then show as Not done ("no EOD").
 
 ### Morning plan (per project)
 
-- **Suggestions:** my work items that were in my submitted plan on the previous working day and are still in progress. Each one has **Keep** and **Drop**. Drop only hides it on the page.
+- **Suggestions:** my work items that were in my submitted plan on the previous working day and are still in progress, each with its number, title, tags and type. Each one has **Keep** and **Drop**. Drop only hides it on the page. Tags were added on 2026-12-08: before, a suggestion showed none.
 - **Pick work item:** a search box over the project's work items that are assigned to me or unassigned, and are open or in progress, leaving out items already in today's plan. It searches by number (`WEB-12` or `12`), title or tag as you type, a quarter of a second after the last keystroke (Enter searches at once), with a small spinner in the box while it looks; there is no Search button (user's call, 2026-12-07). It shows up to 20 results, and clearing the box clears them. Each result shows number, title, tags, type, priority, days worked and estimate, and an "Over estimate" badge if it applies, with an **Add** button. With no match it says so.
-- **+ New work item:** opens a pop-up with the work item's required fields (type, title, description, estimate), its **priority** (medium unless changed) and optional **tags**, saved with the item in one step. Tags were added on 2026-12-06: before, items made here could only be tagged afterwards on their own page. The new item is assigned to me. See [work-items](../work-items/screens.md).
+- **+ New work item:** opens a pop-up with the work item's required fields (type, title, description, estimate and at least one **tag**, required from 2026-12-08) and its **priority** (medium unless changed), saved with the item in one step. Tags were added on 2026-12-06: before, items made here could only be tagged afterwards on their own page. The new item is assigned to me. See [work-items](../work-items/screens.md).
   - Before the plan is submitted, the item is added to today's draft plan straight away. Only its creator can see it until the plan is submitted. See [work-items](../work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
   - Once the plan is submitted, the pop-up only creates the item, then asks **Add to plan & submit** or **Not now** (user's call, 2026-12-07). Only "Add to plan & submit" adds it to the submitted plan, where leads see it on the board. With "Not now" it can be added later from the search.
   - After the plan is submitted, the **Keep** and **Add** buttons in suggestions and search read **Add & submit**, because adding an item to a submitted plan sends it at once.
@@ -42,19 +42,27 @@ The page is grouped by workspace. Each workspace group uses that workspace's loc
 - Each entry shows the work item number and title, tags, type, priority, today's note, days worked against the estimate (or "Over estimate"), and status. The heading counts how many are done, such as "1/3 done".
 - A **Goal done** checkbox marks today's goal done during the day. Like the No-work checkbox, it changes the moment it is clicked and goes back if the save fails.
 - An entry whose work item has an open blocker shows a "Blocked" badge.
-- Entries can be added, removed and reordered until the EOD update is submitted. Then the heading says "Closed: your EOD is in, so the plan can no longer change.", today's note and **Goal done** can no longer be changed, and the reorder buttons, **Remove** and the ⋯ menu are hidden.
+- Entries can be added, removed and reordered until the EOD update is submitted. Then the whole plan leaves the page (see [After the EOD is submitted](#after-the-eod-is-submitted)).
 - **Remove** takes the entry off today's plan only.
 - A ⋯ menu with **Delete work item**, for users allowed to delete the item (its reporter, the project's leads, workspace admins and the Super Admin). It asks for confirmation, then deletes the work item itself. See [work-items](../work-items/screens.md).
-- Each entry has a **Raise blocker** action, which raises a blocker on the work item. It stays after the EOD is submitted. See [blockers](../blockers/screens.md).
+- Each entry has a **Raise blocker** action, which raises a blocker on the work item. After the EOD is submitted, blockers are raised from the work item's own page. See [blockers](../blockers/screens.md).
 
 ### EOD form (per project)
 
 - Shown under today's entries once the plan is submitted, as "End of day". Not shown for a "no work" day.
 - One row per entry, with today's status (Done, Partial or Not done; Done unless changed) and a note. The note is required for Partial and Not done.
 - A **"Work item complete"** toggle on each row. It sets the work item to done, which is separate from today's status.
-- **Overrun prompt:** for an over-estimate item, the row also asks for an overrun reason and a new estimate. The new estimate is not needed when "Work item complete" is on. It is asked only on the first submit.
-- **Submit EOD** button. An EOD update submitted after EOD-due shows a "late" tag.
-- After submitting, the form stays filled in with a **Save EOD** button and the note "Sent. You can keep editing it until the next working day's plan is due."
+- **Overrun prompt:** for an over-estimate item, the row also asks for an overrun reason and a new estimate. The new estimate is not needed when "Work item complete" is on.
+- **Submit EOD** button, with the note "Once sent, it can no longer be changed." An EOD update submitted after EOD-due shows a "late" tag.
+
+### After the EOD is submitted
+
+User's call, 2026-12-08. Submitting the EOD closes the project for the day on `/today`:
+- Suggestions, **Pick work item**, today's entries, the plan footer and the EOD form are gone. The project heading stays, showing "Plan submitted" and "EOD submitted" with their times.
+- In their place, one line: "Day closed · 3 entries · 2 done, 1 partial" (zero counts are left out), and a **View your record on the board** link to the project board's Day tab for that date and member (`?date=…&member=…`).
+- The board is where the submitted EOD is kept: the member sees their own row there, and leads, workspace admins and the Super Admin see every member's. See [project-board](../project-board/screens.md).
+- The calendar leaf's EOD line reads "Sent 18:10".
+- A "No work on this project today" day is not closed this way: the checkbox stays, so it can be undone.
 
 ### Empty state
 

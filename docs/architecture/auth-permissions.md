@@ -42,7 +42,8 @@
 | WS schedule; create, rename, archive and un-archive projects; project members and leads; holidays | yes | own WS | no | no |
 | View project board, for any date and member | yes | own WS | own project | own project, own row and items only (read-only) |
 | View 30-day member summary | all rows | all rows, own WS | all rows, own project | own row only |
-| Own plan, EOD and leave | yes | yes | yes | yes |
+| See work items (list, item page, acting on one) | yes | own WS | any in project | own project: assigned to them, reported by them, or unassigned |
+| Own plan, EOD (submitted once, final) and leave | yes | yes | yes | yes |
 | Raise a blocker on a work item | yes | own WS | own project | own project |
 | Resolve blocker | yes | own WS | own project | own blocker |
 | Create work item; add comment or progress note | yes | own WS | own project | own project |
@@ -69,5 +70,6 @@
 - Making a plain member a workspace admin (`workspaceMember.promote`) was added on 2026-12-05. Making an admin a member again stays with the Super Admin, so workspace admins cannot demote each other. See [decisions.md](decisions.md).
 - `can()` returns yes for the Super Admin on every action. Rules that bind the Super Admin too, such as planning only own or unassigned items, are checked in the service instead.
 - A work item created from Today and not yet in a submitted plan is private to its creator, the Super Admin included (`visibleWorkItem` in `src/server/work-item-visibility.ts`, applied in the queries and in `loadWorkItemForActor`, so acting on it gives `NOT_FOUND`). See [work-items](../features/work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
+- A plain member sees only their own work items: assigned to them, reported by them, or unassigned. Leads, workspace admins and the Super Admin see every item (user's call, 2026-12-08). This is part of `visibleWorkItem` too, so the Work items list, the item page, search, the board and every per-item action (`loadWorkItemForActor`) apply it, and someone else's item gives `NOT_FOUND`. It mirrors `canSeeWholeBoard`. See [work-items](../features/work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
 - Board visibility is not a `can()` action. `canSeeWholeBoard` in `src/server/board/states.ts` decides it for both board tabs and for the leave controls on member rows.
 - Pages hide controls the actor cannot use (`src/server/work-item-permissions.ts`, built on `can()`). The server still checks every action.

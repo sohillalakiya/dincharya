@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/register/form-error";
 import { FilterXIcon, InboxIcon, PencilIcon, PlusIcon, TagIcon, Trash2Icon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -115,7 +116,16 @@ function FilterChip({
  * Type, status, priority, assignee and tags filters plus "over estimate only", all driven by the
  * URL's search params (no client-side filter state — the page re-reads `filters` on navigation).
  */
-export function WorkItemFilters({ members, tags }: { members: ActiveProjectMember[]; tags: ProjectTag[] }) {
+export function WorkItemFilters({
+  members,
+  tags,
+  showAssignee = true,
+}: {
+  members: ActiveProjectMember[];
+  tags: ProjectTag[];
+  /** False for a plain member, who sees only their own and unassigned items (user's call, 2026-12-08). */
+  showAssignee?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -172,20 +182,22 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
             </NativeSelectOption>
           ))}
         </SelectField>
-        <SelectField
-          label="Assignee"
-          className="w-full sm:w-44"
-          wrapperClassName="col-span-2 sm:col-span-1"
-          value={searchParams.get("assigneeId") ?? ""}
-          onChange={(v) => setParam("assigneeId", v)}
-        >
-          <NativeSelectOption value="">All</NativeSelectOption>
-          {members.map((m) => (
-            <NativeSelectOption key={m.userId} value={m.userId}>
-              {m.name}
-            </NativeSelectOption>
-          ))}
-        </SelectField>
+        {showAssignee && (
+          <SelectField
+            label="Assignee"
+            className="w-full sm:w-44"
+            wrapperClassName="col-span-2 sm:col-span-1"
+            value={searchParams.get("assigneeId") ?? ""}
+            onChange={(v) => setParam("assigneeId", v)}
+          >
+            <NativeSelectOption value="">All</NativeSelectOption>
+            {members.map((m) => (
+              <NativeSelectOption key={m.userId} value={m.userId}>
+                {m.name}
+              </NativeSelectOption>
+            ))}
+          </SelectField>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -246,10 +258,17 @@ export function CreateWorkItemForm({
   const [estimateDays, setEstimateDays] = useState("1");
   const [assigneeId, setAssigneeId] = useState("");
   const [tagNames, setTagNames] = useState<string[]>([]);
+  // Tags are required on create (user's call, 2026-12-08); checked here so the form says so before sending.
+  const [tagsError, setTagsError] = useState<string | null>(null);
   const ids = { type: useId(), title: useId(), description: useId(), estimate: useId(), priority: useId(), assignee: useId(), tags: useId() };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (tagNames.length === 0) {
+      setTagsError("Add at least one tag: type its name and press Enter, or pick one.");
+      document.getElementById(ids.tags)?.focus();
+      return;
+    }
     const result = await run(
       () =>
         createWorkItemAction({
@@ -282,7 +301,10 @@ export function CreateWorkItemForm({
       onOpenChange={(next) => {
         if (submitting) return;
         setOpen(next);
-        if (!next) clearError();
+        if (!next) {
+          clearError();
+          setTagsError(null);
+        }
       }}
     >
       <DialogTrigger render={<Button type="button" />}>
@@ -375,8 +397,12 @@ export function CreateWorkItemForm({
               id={ids.tags}
               workspaceId={workspaceId}
               value={tagNames.map((name) => ({ id: name, name, color: TAG_COLORS[0] }))}
-              onChange={setTagNames}
+              onChange={(names) => {
+                setTagNames(names);
+                setTagsError(null);
+              }}
             />
+            <FormError error={tagsError} />
           </div>
           <ErrorAlert error={error} />
           <DialogFooter>

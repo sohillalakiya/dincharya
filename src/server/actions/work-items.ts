@@ -11,7 +11,7 @@ import {
   changeStatus,
   changeStatusSchema,
   createWorkItem,
-  createWorkItemWithSourceSchema,
+  createWorkItemActionSchema,
   deleteWorkItem,
   uncancelWorkItem,
   updateWorkItem,
@@ -19,7 +19,7 @@ import {
 } from "../services/work-items";
 import { addNote, addNoteSchema, deleteNote, deleteNoteSchema, reEstimate } from "../services/work-item-notes";
 
-export const createWorkItemAction = defineAction(createWorkItemWithSourceSchema, async (actor, input) => {
+export const createWorkItemAction = defineAction(createWorkItemActionSchema, async (actor, input) => {
   const item = await createWorkItem(db, actor, input);
   return ok(item);
 });

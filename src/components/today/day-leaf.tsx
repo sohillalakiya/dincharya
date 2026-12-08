@@ -37,7 +37,7 @@ function planLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string
 /** One project's EOD state for the leaf. Yesterday's pending EOD comes first: it closes at plan-due. */
 function eodLine(p: TodayProjectView, ws: Workspace, now: Date): { text: string; tone: Tone; done?: boolean } {
   const dp = p.dayPlan;
-  if (p.yesterday?.eodPending) return { text: "Yesterday's pending", tone: "red" };
+  if (p.yesterday) return { text: "Yesterday's pending", tone: "red" };
   if (dp?.noWork) return { text: "No work today", tone: "muted" };
   if (dp?.eodSubmittedAt) return { text: `Sent ${formatTime(dp.eodSubmittedAt, ws.timezone)}`, tone: "success", done: true };
   if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };

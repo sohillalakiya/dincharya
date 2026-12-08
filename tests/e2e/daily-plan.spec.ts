@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ASHA_EMAIL, ASHA_PASSWORD, RAVI_EMAIL, RAVI_PASSWORD } from "./fixtures";
+import { ASHA_EMAIL, ASHA_PASSWORD, RAVI_EMAIL, RAVI_PASSWORD, WEB_PROJECT_KEY, WEB_TEAM_SLUG } from "./fixtures";
 
 const WEB3_TITLE = "Existing bug already over estimate";
 const WEB5_TITLE = "Add CSV export to reports page";
@@ -68,6 +68,9 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     await createForm.getByLabel("Title").fill(NEW_ITEM_TITLE);
     await createForm.getByLabel("Description").fill("The footer links point at the old marketing site.");
     await createForm.getByLabel("Estimate (days)").fill("1");
+    // A tag is required on create (user's call, 2026-12-08).
+    await createForm.getByPlaceholder("Add a tag").fill("frontend");
+    await createForm.getByPlaceholder("Add a tag").press("Enter");
     await createForm.getByRole("button", { name: "Create" }).click();
 
     await expect(createForm).toHaveCount(0);
@@ -89,6 +92,10 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     await expect(projectLi.getByRole("button", { name: "Submit plan" })).toHaveCount(0);
   });
 
+  await test.step("The project's name on Today links to its board (user's call, 2026-12-08)", async () => {
+    await expect(projectLi.getByRole("link", { name: "Website (WEB)" })).toHaveAttribute("href", `/w/${WEB_TEAM_SLUG}/p/${WEB_PROJECT_KEY}/board`);
+  });
+
   await test.step("The section shows 3 entries", async () => {
     await expect(entriesSection.locator("ul > li")).toHaveCount(3);
     await expect(entriesSection.locator("li").filter({ hasText: WEB3_TITLE })).toBeVisible();
@@ -103,6 +110,9 @@ test("Asha completes her morning plan; Ravi sees two workspace groups", async ({
     await createForm.getByLabel("Title").fill(lateItem);
     await createForm.getByLabel("Description").fill("Legal asked for clearer wording.");
     await createForm.getByLabel("Estimate (days)").fill("1");
+    // A tag is required on create (user's call, 2026-12-08).
+    await createForm.getByPlaceholder("Add a tag").fill("frontend");
+    await createForm.getByPlaceholder("Add a tag").press("Enter");
     await createForm.getByRole("button", { name: "Create" }).click();
 
     // Created, but not in the submitted plan until Asha says so.

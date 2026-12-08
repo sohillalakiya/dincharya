@@ -79,7 +79,6 @@ It uses date-fns v4 with `@date-fns/tz` (agent's call).
 | A run is missed or delayed | The next run sends the due checks for today and the previous working day, once |
 | EOD-due after the day's last run | The next morning's first run sends that day's `eod_digest` |
 | Nothing to report | No `plan_missing` or `eod_digest`; the `check_runs` row is still written |
-| EOD update edited after the digest was sent | The digest is not re-sent |
 | Member removed from the project before the check | Not eligible from the removal date on |
 | Workspace timezone changed | Applies from the next run, using the new local date |
 | DST change | Due times follow the local wall clock |

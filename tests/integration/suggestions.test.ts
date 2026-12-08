@@ -69,7 +69,7 @@ describe("getSuggestions", () => {
       holidays: new Set<string>(),
     });
 
-    expect(suggestions).toEqual([{ id: item.id, number: 3, title: "Fix footer links", type: "task" }]);
+    expect(suggestions).toEqual([{ id: item.id, number: 3, title: "Fix footer links", type: "task", tags: [] }]);
   });
 
   test("an item marked done since Friday is not suggested", async () => {

@@ -24,6 +24,13 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen is unassigned unless an assignee is picked (agent's call). The assignee must be an active member of the project.
 - Planning an unassigned item assigns it to the member who plans it. See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md).
 
+## Who sees which items (user's call, 2026-12-08)
+
+- A plain project member sees only their own work: items assigned to them, items they reported, and unassigned items they could pick up. An item assigned to someone else is left out of their Work items list, search and board, and opening or acting on it by URL gives `NOT_FOUND`.
+- The project's leads, workspace admins and the Super Admin see every item, the same people who see every row of the board.
+- A member no longer sees a blocker they raised on an item that has since been assigned to someone else; the project's leads can still resolve it.
+- The rule sits with the one below in `visibleWorkItem` (`src/server/work-item-visibility.ts`).
+
 ## Private until submitted (user's call, 2026-12-07)
 
 - An item created from the `/today` pop-up is private to its creator until it is first in a submitted plan. Until then nobody else sees it: not other members, the project's leads, WS admins or the Super Admin. It is left out of their Work items list, search, board and digests, and opening or acting on it by URL gives `NOT_FOUND`.
@@ -43,6 +50,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - Tags are free-form labels (for example `frontend` or `client-x`) used to group and filter work items.
 - **Scope:** a tag belongs to a workspace and is shared by every project in it. Tags from another workspace are never offered.
 - **Creating:** typing a new name on a work item creates the tag and attaches it. There is no separate create step. Tags given when an item is created are saved in the same step as the item, from the Work items page and from Today.
+- **Required on create** (user's call, 2026-12-08): creating a work item from the Work items page or the `/today` pop-up needs at least one tag; otherwise `VALIDATION` "Add at least one tag". Editing an item later may still remove all its tags.
 - **No duplicates:** names are compared without letter case. Typing `Frontend` when `frontend` exists reuses the existing tag.
 - **Limits:** a name is 1-30 characters, trimmed, with runs of spaces collapsed to one, using letters, digits, spaces, `-` and `_`. A work item has at most 10 tags (agent's calls).
 - **Colour:** each tag has one of 8 preset colours (slate, red, orange, amber, green, teal, blue, purple). A new tag gets slate, which an admin can change (agent's call).
@@ -130,7 +138,7 @@ See [notifications](../notifications/functionality.md).
 | re_estimate.reason | string | yes | 1-1 000 chars, trimmed | none |
 | note.kind | enum | yes | comment, progress | comment (in the form) |
 | note.body | string | yes | 1-5 000 chars, trimmed | none |
-| item.tags | string[] | no | at most 10 once case-insensitive duplicates are merged; each 1-30 chars, letters, digits, spaces, `-`, `_` | empty |
+| item.tags | string[] | yes, at creation (from 2026-12-08) | at least 1; at most 10 once case-insensitive duplicates are merged; each 1-30 chars, letters, digits, spaces, `-`, `_` | none |
 | tag.color | enum | yes | one of 8 preset colours | default colour |
 
 ## Edge cases
@@ -169,6 +177,8 @@ See [notifications](../notifications/functionality.md).
 - [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
 - [x] Adding an 11th tag to one work item fails with `VALIDATION`.
 - [x] Creating a work item with tags saves them with the item; an invalid tag name creates nothing.
+- [x] Creating a work item with no tag, or only blank names, fails with `VALIDATION` "Add at least one tag".
+- [x] A plain member's Work items list shows items assigned to them, reported by them or unassigned, not one assigned to another member; opening that item gives `NOT_FOUND`. The lead, a WS admin and the Super Admin see every item.
 - [x] Filtering the work item list by a tag shows only items that have that tag.
 - [x] A tag created in project A is offered in project B of the same workspace, and is never offered in another workspace.
 - [x] Only a WS admin or the Super Admin can rename or delete a tag (others get `NOT_FOUND`). Deleting a tag removes it from every work item.

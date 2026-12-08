@@ -6,7 +6,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 - Columns: number (`WEB-12`), title with its tags (coloured chips), type, priority, status, assignee ("Unassigned" when none), and days worked against the estimate ("1 of 2 days") with an "over estimate" badge under it. Done and cancelled titles are struck through.
 - A tally above the list counts the items shown, each status present, and those over estimate (red once above zero). It follows the filters.
-- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), and "Over estimate only". The filters live in the URL. **Clear filters** shows once any is set.
+- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), and "Over estimate only". The filters live in the URL. **Clear filters** shows once any is set. The assignee filter is shown to leads, WS admins and the Super Admin only: a plain member sees only their own and unassigned items (user's call, 2026-12-08).
 - A **New work item** button opens the create form.
 - Deleted items are not shown. Done and cancelled items are hidden by default (the status filter reads "Open and in progress") and shown by picking their status.
 - **Row menu (⋯):** the item page's edits without opening the item (user's call, 2026-12-07):
@@ -18,11 +18,11 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 ## Create and edit form
 
-- Required: type (Task, Bug, Feature, Improvement, Research or Support), title, description, and, when creating, the estimate in working days (0.5 steps).
-- Optional: priority (High, Medium or Low, default Medium), assignee (an active project member, default Unassigned), and tags.
+- Required: type (Task, Bug, Feature, Improvement, Research or Support), title, description, and, when creating, the estimate in working days (0.5 steps) and at least one tag (user's call, 2026-12-08). **Create** with no tag shows "Add at least one tag: type its name and press Enter, or pick one." under the field.
+- Optional: priority (High, Medium or Low, default Medium) and assignee (an active project member, default Unassigned). Tags are optional when editing.
 - The create form starts on Task, Medium and a 1-day estimate.
 - The edit form (title, description, type, priority, tags) does not show the estimate. Tag changes in it wait for **Save** and are saved with the other fields, all or nothing (user's call, 2026-12-07). After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
-- **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. Each added tag has a remove (x). At most 10 tags. The suggestion list closes once a tag is added, so it never covers the form's buttons; typing opens it again.
+- **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. A name typed but not entered is added when the box loses focus, so clicking **Create** straight after typing keeps it (user's report, 2026-12-08). Each added tag has a remove (x). At most 10 tags. The suggestion list closes once a tag is added, so it never covers the form's buttons; typing opens it again. With no match the hint under the box says so ("No tags in this workspace yet…"), and a failed search shows an error there.
 - Tags chosen in the create form are saved with the item in the same step. If a tag is invalid, nothing is created.
 - A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority (default Medium), title, description, estimate and tags. No assignee: the item is assigned to its creator. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
 - Only the reporter, project leads, workspace admins and the Super Admin can edit title, description, type and priority.

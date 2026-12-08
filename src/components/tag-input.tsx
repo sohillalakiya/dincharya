@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/register/form-error";
 import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,10 @@ const MAX_TAGS = 10;
  * Matching is by name (case-insensitive), not id, so it works the same whether `value` holds real
  * tags (the detail page) or not-yet-created ones (the create form, where ids don't exist yet).
  * Caps the addable count at 10 client-side (defense in depth; the server still enforces it).
+ *
+ * A name typed but not yet entered is added when the box loses focus (user's report, 2026-12-08):
+ * clicking Create straight after typing used to drop it silently, leaving the item untagged. A
+ * failed search says so under the box rather than looking like "no tags".
  */
 export function TagInput({
   id,
@@ -43,6 +48,8 @@ export function TagInput({
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<TagLike[]>([]);
   const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const latestRequest = useRef(0);
 
   useEffect(() => {
@@ -50,7 +57,14 @@ export function TagInput({
     const requestId = ++latestRequest.current;
     searchTagsAction({ workspaceId, q: query || undefined }).then((result) => {
       if (requestId !== latestRequest.current) return; // superseded by a later keystroke
-      if (result.ok) setSuggestions(result.data);
+      if (result.ok) {
+        setSuggestions(result.data);
+        setSearchError(null);
+      } else {
+        setSuggestions([]);
+        setSearchError(`Couldn't load tags: ${result.message}`);
+      }
+      setLoaded(true);
     });
   }, [workspaceId, query, open]);
 
@@ -107,7 +121,11 @@ export function TagInput({
             disabled={full}
             readOnly={busy}
             onFocus={() => setOpen(true)}
-            onBlur={() => setTimeout(() => setOpen(false), 150)}
+            onBlur={() => {
+              // Keep a typed name rather than dropping it (see the doc comment above).
+              if (query.trim()) addName(query);
+              setTimeout(() => setOpen(false), 150);
+            }}
             onChange={(e) => {
               setQuery(e.target.value);
               setOpen(true);
@@ -140,8 +158,15 @@ export function TagInput({
               ))}
             </ul>
           )}
+          <FormError error={searchError} className="mt-1.5" />
           <p className="mt-1.5 text-xs text-muted-foreground">
-            {full ? "That's the most tags an item can have." : "Press Enter to add, or pick a suggestion."}
+            {full
+              ? "That's the most tags an item can have."
+              : open && loaded && !searchError && visibleSuggestions.length === 0
+                ? query.trim()
+                  ? `No tag matches. Press Enter to add "${query.trim()}".`
+                  : "No tags in this workspace yet. Type a name and press Enter."
+                : "Press Enter to add, or pick a suggestion."}
           </p>
         </div>
       )}

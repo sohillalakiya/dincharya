@@ -24,6 +24,16 @@ export const createWorkItemSchema = z.object({
 
 export type CreateWorkItemInput = z.infer<typeof createWorkItemSchema>;
 
+/**
+ * Tags as the create forms send them: at least one non-blank name (user's call, 2026-12-08). Only
+ * the Server Action schemas use it, so seeds and fixtures that call the services directly can still
+ * make untagged items; editing an item's tags later may still leave it with none.
+ */
+export const requiredTagsField = z
+  .array(z.string())
+  .max(50)
+  .refine((names) => names.some((n) => n.trim().length > 0), "Add at least one tag");
+
 // No `estimateDays` in the shape: re-estimating is a separate flow (reEstimateSchema), so a stray
 // estimateDays in the input is stripped rather than accepted here.
 export const updateWorkItemSchema = z.object({

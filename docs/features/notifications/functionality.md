@@ -44,7 +44,7 @@ One digest per project, never one alert per entry.
 
 ## State at send time (agent's call)
 
-A notification shows the state when it was sent. A later plan, EOD edit or leave does not change it or send it again. See [scheduler.md](../../architecture/scheduler.md#state-at-send-time-agents-call).
+A notification shows the state when it was sent. A later plan, EOD update or leave does not change it or send it again. See [scheduler.md](../../architecture/scheduler.md#state-at-send-time-agents-call).
 
 ## Who is checked
 
@@ -66,7 +66,6 @@ A notification shows the state when it was sent. A later plan, EOD edit or leave
 | Project has no lead | Lead alerts go to the workspace admins |
 | Scheduler runs twice | No duplicates (see [scheduler.md](../../architecture/scheduler.md#idempotency)) |
 | Nothing to report | No digest |
-| EOD edited after the digest | Digest not re-sent |
 
 ## Acceptance criteria
 

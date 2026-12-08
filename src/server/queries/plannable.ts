@@ -12,6 +12,24 @@ import { previousWorkingDay, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
 
+/** Each work item's tags, by name, for a batch of ids: one query per batch. Shared by Today's entries, suggestions and search. */
+export async function loadTagsByItem(db: Db, workItemIds: string[]): Promise<Map<string, ProjectTag[]>> {
+  const byItem = new Map<string, ProjectTag[]>();
+  if (workItemIds.length === 0) return byItem;
+  const rows = await db
+    .select({ workItemId: workItemTags.workItemId, id: tags.id, name: tags.name, color: tags.color })
+    .from(workItemTags)
+    .innerJoin(tags, eq(workItemTags.tagId, tags.id))
+    .where(inArray(workItemTags.workItemId, workItemIds))
+    .orderBy(asc(tags.name));
+  for (const { workItemId, ...tag } of rows) {
+    const list = byItem.get(workItemId) ?? [];
+    list.push(tag);
+    byItem.set(workItemId, list);
+  }
+  return byItem;
+}
+
 /**
  * Finds the actor's `day_plans` row for `(projectId, date)`, if any, and the set of work item ids
  * already in it — shared by `getSuggestions` (exclude from suggestions) and `searchPlannableItems`
@@ -72,7 +90,12 @@ export async function getSuggestions(
     .where(and(eq(planEntries.dayPlanId, prevPlan.id), eq(workItems.status, "in_progress"), isNull(workItems.deletedAt)))
     .orderBy(asc(workItems.number));
 
-  return rows.filter((r) => !todayItemIds.has(r.id));
+  const suggested = rows.filter((r) => !todayItemIds.has(r.id));
+  const tagsByItem = await loadTagsByItem(
+    db,
+    suggested.map((r) => r.id),
+  );
+  return suggested.map((r) => ({ ...r, tags: tagsByItem.get(r.id) ?? [] }));
 }
 
 /** Loads the project's key and workspace (scoped to the actor's org) and asserts `project.view` — same masking pattern as `work-items.ts`'s `assertProjectView`, plus the `key` that search needs to match `WEB-12`-style queries. */
@@ -171,19 +194,10 @@ export async function searchPlannableItems(
   const todayItemIds = await todaysPlannedItemIds(db, actor, projectId, date);
   const matched = rows.filter((r) => !todayItemIds.has(r.id)).slice(0, MAX_RESULTS);
 
-  const tagsByItem = new Map<string, ProjectTag[]>();
-  if (matched.length > 0) {
-    const tagRows = await db
-      .select({ workItemId: workItemTags.workItemId, id: tags.id, name: tags.name, color: tags.color })
-      .from(workItemTags)
-      .innerJoin(tags, eq(workItemTags.tagId, tags.id))
-      .where(inArray(workItemTags.workItemId, matched.map((r) => r.id)));
-    for (const row of tagRows) {
-      const list = tagsByItem.get(row.workItemId) ?? [];
-      list.push({ id: row.id, name: row.name, color: row.color });
-      tagsByItem.set(row.workItemId, list);
-    }
-  }
+  const tagsByItem = await loadTagsByItem(
+    db,
+    matched.map((r) => r.id),
+  );
 
   const daysWorkedMap = await getDaysWorked(
     db,

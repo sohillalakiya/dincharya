@@ -104,7 +104,7 @@ Added with the readiness review on 2026-12-02 (agent's calls):
 - **Workspace slug:** used in `/w/[ws]`; lower-case letters, digits and `-`, 2-40 characters, unique per organisation; filled from the name and editable at creation; fixed afterwards so stored links stay valid. Project keys are fixed after creation for the same reason.
 - **Membership history:** `joined_at` and `removed_at` on workspace and project memberships. Removal is soft. Adding the person again starts a new period. The board also shows a member on any date they have a plan.
 - **EOD storage:** `plan_entries.item_completed`. An overrun note has no new estimate when the item was completed. Days worked count only submitted plans. "No work today" is never late.
-- **Day lock is calculated when read.** Nothing is written when a day locks. Notifications show the state at send time and are not re-sent. A submitted EOD for yesterday stays editable until plan-due.
+- **Day lock is calculated when read.** Nothing is written when a day locks. Notifications show the state at send time and are not re-sent. A missing EOD for yesterday can be sent until plan-due (a submitted one is final from 2026-12-08).
 - **New actions:** reactivate a user, rename and un-archive a project, un-cancel a work item, demote or remove a WS admin (Super Admin), remove a plain user from a workspace (WS admin), and remove leave.
 - **Super Admin navigation:** the switcher lists every workspace for the Super Admin, and `/admin` workspace rows link to their settings.
 - **Configuration:** `pnpm db:seed` (idempotent) replaces seeding on first start. Seed-only variables are not stored in Vercel. App variables are set for Production only.
@@ -136,6 +136,13 @@ Added on 2026-12-07 (user's calls):
 - **Today items are private until submitted.** An item created from Today is seen only by its creator until it is first in a submitted plan (or gets a blocker, or is assigned to someone else), then stays visible. Items made on the Work items screen are visible at once. Stored as `work_items.shared_at`.
 - **Adding after submitting is the member's choice.** Once the plan is submitted, "+ New work item" only creates the item, then asks "Add to plan & submit" or "Not now". Keep and Add in suggestions and search read "Add & submit", because adding to a submitted plan sends it at once.
 
+Added on 2026-12-08 (user's calls):
+- **A submitted EOD is final and leaves Today.** A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted". The project then shows only a "Day closed" line on Today, with a link to the member's row on the board, which is the record for the member and for leads and admins. Yesterday's section appears only while that EOD is missing. "No work today" is not closed this way, so it can still be undone. Replaces "the EOD can be edited until the next working day's plan-due".
+- **A member sees only their own work items.** On the Work items tab, the item page and everywhere items are read or acted on, a plain member sees items assigned to them, reported by them, or unassigned; someone else's item gives `NOT_FOUND`. Leads, WS admins and the Super Admin see every item, as on the board. The Work items assignee filter is hidden for members. A member also stops seeing a blocker they raised on an item now assigned to someone else.
+- **Tags are required on create.** A work item created on the Work items page or from Today needs at least one tag; edits may still remove them. A tag typed but not entered is kept when the box loses focus, since clicking Create straight after typing used to drop it.
+- **Suggestions show tags,** like the search results.
+- **Today's project name opens the board,** not the Work items list.
+
 ## Considered, not taken (2026-12-02 review)
 
 The user did not take these. The reasons are kept for a later look.
@@ -144,7 +151,7 @@ The user did not take these. The reasons are kept for a later look.
 - **"Daily updates expected" flag per project membership.** Without it, members in several projects must post for each one every day, or leads get "missing" alerts.
 - **Super Admin recovery and backups:** 2 or more Super Admins, a reset through server settings, and a backup and restore decision before real use.
 - **Phone-friendly layout** as a stated requirement.
-- **Change history:** an activity log on work items and an "edited after digest" marker on EOD updates.
+- **Change history:** an activity log on work items and an "edited after digest" marker on EOD updates. (EOD updates can no longer be edited from 2026-12-08.)
 - **Employee timeline:** one page per member listing what they did across dates and projects. The board's member filter covers one project at a time.
 - **Workspace day view:** one page per workspace and date covering every project. Leads and admins open each project's board instead.
 

@@ -6,6 +6,7 @@ import { workItems } from "@/server/db/schema";
 import { getWorkItemDetail, listWorkItems } from "@/server/queries/work-items";
 import { raiseBlocker } from "@/server/services/blockers";
 import { addEntry, createAndPlanWorkItem, removeEntry, submitPlan } from "@/server/services/day-plans";
+import { setItemTags } from "@/server/services/tags";
 import { cancelWorkItem, changeAssignee, createWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
@@ -124,5 +125,41 @@ describe("an item created from Today is private until it is in a submitted plan"
     expect(board.overEstimate).toEqual([]);
     expect(board.openBlockers).toEqual([]);
     expect(board.members.flatMap((m) => m.entries)).toEqual([]);
+  });
+});
+
+describe("a plain member sees only their own work items (user's call, 2026-12-08)", () => {
+  /** Shared items: Asha's, one Asha reported for Ravi, Ravi's own, and an unassigned one Ravi reported. */
+  async function items() {
+    const { project, ravi, actors } = await setup();
+    const make = (actor: (typeof actors)["asha"], title: string, assigneeId: string | null) =>
+      createWorkItem(db, actor, { ...FIELDS, title, projectId: project.id, source: "list", assigneeId });
+    const ashaOwn = await make(actors.asha, "Asha's own", actors.asha.userId);
+    await make(actors.asha, "Reported by Asha for Ravi", ravi.id);
+    const raviOwn = await make(actors.ravi, "Ravi's own", ravi.id);
+    await make(actors.ravi, "Unassigned", null);
+    return { project, actors, ashaOwn, raviOwn };
+  }
+
+  test("a member lists items assigned to them, reported by them, or unassigned, but not someone else's", async () => {
+    const { project, actors } = await items();
+    expect((await listed(actors.asha, project.id)).sort()).toEqual(["Asha's own", "Reported by Asha for Ravi", "Unassigned"]);
+    expect((await listed(actors.ravi, project.id)).sort()).toEqual(["Ravi's own", "Reported by Asha for Ravi", "Unassigned"]);
+  });
+
+  test("the lead, a WS admin and the Super Admin list every item", async () => {
+    const { project, actors } = await items();
+    for (const actor of [actors.leo, actors.wendy, actors.sam]) {
+      expect(await listed(actor, project.id)).toHaveLength(4);
+    }
+  });
+
+  test("opening or tagging someone else's item gives NOT_FOUND; the lead may", async () => {
+    const { actors, raviOwn } = await items();
+    await expect(getWorkItemDetail(db, actors.asha, "web-team", "WEB", raviOwn.number, NOW)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(setItemTags(db, actors.asha, { workItemId: raviOwn.id, names: ["ui"] })).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    const detail = await getWorkItemDetail(db, actors.leo, "web-team", "WEB", raviOwn.number, NOW);
+    expect(detail.title).toBe("Ravi's own");
   });
 });

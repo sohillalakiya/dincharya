@@ -2,8 +2,8 @@ import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
-import { blockers, dayPlans, holidays, leaves, planEntries, projects, tags, workItems, workItemTags, workspaces } from "@/server/db/schema";
-import { getSuggestions } from "@/server/queries/plannable";
+import { blockers, dayPlans, holidays, leaves, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { getSuggestions, loadTagsByItem } from "@/server/queries/plannable";
 import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
 import { canDeleteWorkItem } from "@/server/work-item-permissions";
@@ -85,20 +85,26 @@ export type WorkItemSummary = {
   number: number;
   title: string;
   type: string;
+  /** The work item's tags, by name. */
+  tags: ProjectTag[];
 };
 
 /**
  * Yesterday's (i.e. the previous working day's) day plan/entries for one project, shown on
- * `/today` until today's own plan-due (Task 6.3) so a late or skipped EOD can still be fixed.
- * `dayPlan` is never null when this is non-null — a project with no `day_plans` row at all for
- * that date is also a plain `null` "nothing to show" (see `loadYesterday`).
+ * `/today` until today's own plan-due (Task 6.3) so a skipped EOD can still be sent. Only while
+ * that EOD is pending: a submitted EOD is final and lives on the board (user's call, 2026-12-08),
+ * so `loadYesterday` returns `null` for it, as it does for a date with no `day_plans` row.
  */
 export type YesterdayView = {
   date: string;
   dayPlan: DayPlanSummary;
   entries: EntryView[];
-  eodPending: boolean;
 };
+
+/** Whether a day plan's EOD is in, closing the project for the day on `/today`. "No work" also sets `eodSubmittedAt` but stays open, so it can be undone. */
+export function isEodClosed(dayPlan: Pick<DayPlanSummary, "eodSubmittedAt" | "noWork"> | null): boolean {
+  return !!dayPlan?.eodSubmittedAt && !dayPlan.noWork;
+}
 
 export type TodayProjectView = {
   project: { id: string; name: string; key: string };
@@ -168,24 +174,6 @@ function toEntryView(
   };
 }
 
-/** Each work item's tags, by name, for a batch of ids collected for one entries query: one query per batch. */
-async function loadTagsByItem(db: Db, workItemIds: string[]): Promise<Map<string, ProjectTag[]>> {
-  const byItem = new Map<string, ProjectTag[]>();
-  if (workItemIds.length === 0) return byItem;
-  const rows = await db
-    .select({ workItemId: workItemTags.workItemId, id: tags.id, name: tags.name, color: tags.color })
-    .from(workItemTags)
-    .innerJoin(tags, eq(workItemTags.tagId, tags.id))
-    .where(inArray(workItemTags.workItemId, workItemIds))
-    .orderBy(asc(tags.name));
-  for (const { workItemId, ...tag } of rows) {
-    const list = byItem.get(workItemId) ?? [];
-    list.push(tag);
-    byItem.set(workItemId, list);
-  }
-  return byItem;
-}
-
 /**
  * Work item ids with at least one open (`resolvedAt` null) blocker, from a batch of ids already
  * collected for one entries query — one extra query per batch (shared by `getTodayView`'s
@@ -202,8 +190,8 @@ async function loadOpenBlockerSet(db: Db, workItemIds: string[]): Promise<Set<st
 
 /**
  * Yesterday's (previous working day's) day plan + entries for one project, for the "Yesterday's
- * EOD" section (Task 6.3). Returns `null` when there's no `day_plans` row at all for that date —
- * a plain, untested-but-consistent "nothing to show" default (see `YesterdayView`'s doc comment).
+ * EOD" section (Task 6.3). Returns `null` when there's no `day_plans` row at all for that date, or
+ * its EOD is already in (submitted or "no work") — see `YesterdayView`'s doc comment.
  * `locked` is computed the same way `getTodayView`'s own entries compute it, rather than hardcoded
  * `false`: it is always `false` here in practice (the caller only reaches this before today's
  * plan-due, and `isLocked` for yesterday's date keys off that same plan-due — see `isLocked`), but
@@ -225,7 +213,7 @@ async function loadYesterday(
     .select()
     .from(dayPlans)
     .where(and(eq(dayPlans.userId, actor.userId), eq(dayPlans.projectId, projectId), eq(dayPlans.date, yDate)));
-  if (!dp) return null;
+  if (!dp || dp.eodSubmittedAt) return null;
 
   const entryRows = await db
     .select({
@@ -273,7 +261,6 @@ async function loadYesterday(
     entries: entryRows.map((row) =>
       toEntryView(actor, row, daysWorkedMap.get(row.workItemId) ?? 0, locked, blockedSet.has(row.workItemId), tagsByItem.get(row.workItemId) ?? []),
     ),
-    eodPending: !dp.eodSubmittedAt,
   };
 }
 
@@ -404,7 +391,10 @@ export async function getTodayView(db: Db, actor: Actor, now: Date): Promise<Tod
     const projectViews: TodayProjectView[] = [];
     for (const p of wsProjects) {
       const dp = dayPlanByProject.get(p.id);
-      const suggestions = await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet });
+      // A day closed by its EOD shows only a summary, so it needs no suggestions.
+      const suggestions = isEodClosed(dp ?? null)
+        ? []
+        : await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet });
       // Shown only up to today's own plan-due (the sprint doc's literal condition — see
       // `loadYesterday`'s doc comment for why this isn't re-derived through `isLocked` instead).
       const yesterday = isPastDue(clock, "plan", now, date)

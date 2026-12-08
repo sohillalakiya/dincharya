@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { isOverEstimate } from "@/lib/estimate";
 import { submitEodSchema } from "@/lib/validation/eod";
 import { assertCan } from "@/server/authz";
@@ -10,6 +10,8 @@ import type { Actor } from "@/server/session";
 import { isLocked, isPastDue, isWorkingDay, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
+
+const ALREADY_SUBMITTED = "This EOD is already submitted";
 
 /** Throws a `VALIDATION` `AppError` keyed by `entryId` — every business-rule rejection in this file uses this one shape (R1: "one entry, one message", stop at the first violation found). */
 function fieldError(entryId: string, message: string): never {
@@ -38,19 +40,17 @@ async function loadWorkspaceAndHolidays(
 }
 
 /**
- * Submits (first time) or edits (later times) one day plan's end-of-day update. Requires
- * `dayPlan.own`. `VALIDATION` "This day is locked" once the next working day's plan-due has passed
- * (blocks first submit and edits equally). Every row of `rows` must match one of the plan's actual
- * `plan_entries` (missing -> "Every entry needs a status", unexpected -> "Invalid entry", both
- * keyed by `entryId`); `partial`/`not_done` needs a `note`. On the first submit of an over-estimate
- * item, an `overrunReason` is required, and a `newEstimateDays` greater than days worked unless
- * `itemComplete` — an edit never asks for either again, even if the item is still over estimate
- * (sprint doc's Review focus, "agent's call").
+ * Submits one day plan's end-of-day update. Requires `dayPlan.own`. Submitting is final (user's
+ * call, 2026-12-08): the EOD is then the day's record on the board and leaves `/today`, so a second
+ * submit fails with `VALIDATION` "This EOD is already submitted". `VALIDATION` "This day is locked"
+ * once the next working day's plan-due has passed. Every row of `rows` must match one of the plan's
+ * actual `plan_entries` (missing -> "Every entry needs a status", unexpected -> "Invalid entry", both
+ * keyed by `entryId`); `partial`/`not_done` needs a `note`. An over-estimate item needs an
+ * `overrunReason`, and a `newEstimateDays` greater than days worked unless `itemComplete`.
  *
- * Follows R5 in the sprint's common-context exactly, in the order given there: shape parse, load +
- * own-check, lock check, entry-coverage check, note check, overrun check, then one transaction that
- * writes every entry, flips the work item done/reopened as needed, and — first submit only — the
- * overrun note/re-estimate and `eod_submitted_at`/`late_eod`.
+ * Order: shape parse, load + own-check, lock check, already-submitted check, entry-coverage check,
+ * note check, overrun check, then one transaction that writes every entry, sets completed items
+ * done, writes the overrun note/re-estimate and `eod_submitted_at`/`late_eod`.
  */
 export async function submitEod(db: Db, actor: Actor, input: unknown) {
   const parsed = submitEodSchema.safeParse(input);
@@ -68,9 +68,12 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
   if (isLocked(ws, dayPlan.date, holidaySet, now)) {
     throw new AppError("VALIDATION", "This day is locked");
   }
+  if (dayPlan.eodSubmittedAt !== null) {
+    throw new AppError("VALIDATION", ALREADY_SUBMITTED);
+  }
 
   const entryRows = await db
-    .select({ id: planEntries.id, workItemId: planEntries.workItemId, itemCompleted: planEntries.itemCompleted })
+    .select({ id: planEntries.id, workItemId: planEntries.workItemId })
     .from(planEntries)
     .where(eq(planEntries.dayPlanId, dayPlanId))
     .orderBy(asc(planEntries.position));
@@ -92,8 +95,6 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
     }
   }
 
-  const isFirstSubmit = dayPlan.eodSubmittedAt === null;
-
   const workItemIds = entryRows.map((e) => e.workItemId);
   const itemRows = await db
     .select({ id: workItems.id, estimateDays: workItems.estimateDays })
@@ -102,27 +103,22 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
   const itemByWorkItemId = new Map(itemRows.map((i) => [i.id, i]));
   const daysWorkedMap = await getDaysWorked(db, workItemIds);
 
-  // Only the first submit of an over-estimate item needs the overrun fields — an edit never asks
-  // for them again (today's own plan was already submitted this morning, so getDaysWorked already
-  // counts it).
   const overrunByEntryId = new Map<string, { estimateDays: number; daysWorked: number }>();
-  if (isFirstSubmit) {
-    for (const entry of entryRows) {
-      const item = itemByWorkItemId.get(entry.workItemId);
-      if (!item) continue;
-      const daysWorked = daysWorkedMap.get(entry.workItemId) ?? 0;
-      if (isOverEstimate(daysWorked, item.estimateDays)) {
-        overrunByEntryId.set(entry.id, { estimateDays: item.estimateDays, daysWorked });
-      }
+  for (const entry of entryRows) {
+    const item = itemByWorkItemId.get(entry.workItemId);
+    if (!item) continue;
+    const daysWorked = daysWorkedMap.get(entry.workItemId) ?? 0;
+    if (isOverEstimate(daysWorked, item.estimateDays)) {
+      overrunByEntryId.set(entry.id, { estimateDays: item.estimateDays, daysWorked });
     }
+  }
 
-    for (const row of rows) {
-      const overrun = overrunByEntryId.get(row.entryId);
-      if (!overrun) continue;
-      if (!row.overrunReason) fieldError(row.entryId, "An overrun reason is required");
-      if (!row.itemComplete && (row.newEstimateDays === undefined || row.newEstimateDays <= overrun.daysWorked)) {
-        fieldError(row.entryId, `Must be more than days worked (${overrun.daysWorked})`);
-      }
+  for (const row of rows) {
+    const overrun = overrunByEntryId.get(row.entryId);
+    if (!overrun) continue;
+    if (!row.overrunReason) fieldError(row.entryId, "An overrun reason is required");
+    if (!row.itemComplete && (row.newEstimateDays === undefined || row.newEstimateDays <= overrun.daysWorked)) {
+      fieldError(row.entryId, `Must be more than days worked (${overrun.daysWorked})`);
     }
   }
 
@@ -141,17 +137,10 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
           .update(workItems)
           .set({ status: "done", completedAt: now, updatedAt: now })
           .where(eq(workItems.id, entry.workItemId));
-      } else if (entry.itemCompleted) {
-        // Only reachable on an edit (a first submit's previous `itemCompleted` is always false):
-        // turning "Work item complete" off reopens the item (sprint doc's Review focus, "agent's call").
-        await tx
-          .update(workItems)
-          .set({ status: "in_progress", completedAt: null, updatedAt: now })
-          .where(eq(workItems.id, entry.workItemId));
       }
 
       const overrun = overrunByEntryId.get(row.entryId);
-      if (isFirstSubmit && overrun) {
+      if (overrun) {
         await tx.insert(workItemNotes).values({
           orgId: actor.orgId,
           workItemId: entry.workItemId,
@@ -174,17 +163,14 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
       }
     }
 
-    if (isFirstSubmit) {
-      const [row] = await tx
-        .update(dayPlans)
-        .set({ eodSubmittedAt: now, lateEod: isWorkingDay(ws, dayPlan.date, holidaySet) && isPastDue(ws, "eod", now, dayPlan.date), updatedAt: now })
-        .where(eq(dayPlans.id, dayPlanId))
-        .returning();
-      return row;
-    }
-
-    // An edit does not touch `eodSubmittedAt`/`lateEod` at all.
-    const [row] = await tx.select().from(dayPlans).where(eq(dayPlans.id, dayPlanId));
+    // `eod_submitted_at IS NULL` guards a second submit racing this one: the loser updates no row
+    // and its whole transaction rolls back.
+    const [row] = await tx
+      .update(dayPlans)
+      .set({ eodSubmittedAt: now, lateEod: isWorkingDay(ws, dayPlan.date, holidaySet) && isPastDue(ws, "eod", now, dayPlan.date), updatedAt: now })
+      .where(and(eq(dayPlans.id, dayPlanId), isNull(dayPlans.eodSubmittedAt)))
+      .returning();
+    if (!row) throw new AppError("VALIDATION", ALREADY_SUBMITTED);
     return row;
   });
 }
