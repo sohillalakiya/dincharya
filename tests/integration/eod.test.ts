@@ -131,7 +131,7 @@ describe("submitEod", () => {
     });
   });
 
-  test("itemComplete sets the item done, completed_at, and item_completed; searchPlannableItems no longer returns it", async () => {
+  test("Done sets the item done, completed_at, and item_completed; searchPlannableItems no longer returns it", async () => {
     const { org, project, member, actor } = await setup();
     const item = await makeWorkItem(db, {
       orgId: org.id,
@@ -151,7 +151,7 @@ describe("submitEod", () => {
 
     await submitEod(db, actor, {
       dayPlanId: plan.id,
-      rows: [{ entryId: entry.id, status: "done", itemComplete: true }],
+      rows: [{ entryId: entry.id, status: "done" }],
       now: new Date("2026-12-02T10:00:00Z"),
     });
 
@@ -163,6 +163,33 @@ describe("submitEod", () => {
 
     const results = await searchPlannableItems(db, actor, { projectId: project.id, q: "Fix login", date: "2099-01-01" });
     expect(results).toHaveLength(0);
+  });
+
+  test.each(["partial", "not_done"] as const)("%s leaves the item open and item_completed false", async (status) => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-02",
+      planSubmittedAt: new Date("2026-12-02T04:00:00Z"),
+    });
+    const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+    const before = await itemRow(item.id);
+
+    await submitEod(db, actor, {
+      dayPlanId: plan.id,
+      rows: [{ entryId: entry.id, status, note: "More to do tomorrow" }],
+      now: new Date("2026-12-02T10:00:00Z"),
+    });
+
+    const item2 = await itemRow(item.id);
+    expect(item2.status).toBe(before.status);
+    expect(item2.completedAt).toBeNull();
+    const entry2 = await entryRow(entry.id);
+    expect(entry2.status).toBe(status);
+    expect(entry2.itemCompleted).toBe(false);
   });
 
   describe("over-estimate overrun (estimate 1, 2 days worked)", () => {
@@ -188,7 +215,7 @@ describe("submitEod", () => {
       await expect(
         submitEod(db, actor, {
           dayPlanId: plan.id,
-          rows: [{ entryId: entry.id, status: "done", overrunReason: "Scope grew", newEstimateDays: 2 }],
+          rows: [{ entryId: entry.id, status: "partial", note: "Half way", overrunReason: "Scope grew", newEstimateDays: 2 }],
           now: new Date("2026-12-02T10:00:00Z"),
         }),
       ).rejects.toMatchObject({
@@ -203,13 +230,13 @@ describe("submitEod", () => {
 
       const result = await submitEod(db, actor, {
         dayPlanId: plan.id,
-        rows: [{ entryId: entry.id, status: "done", overrunReason: "Scope grew", newEstimateDays: 3 }],
+        rows: [{ entryId: entry.id, status: "partial", note: "Half way", overrunReason: "Scope grew", newEstimateDays: 3 }],
         now: new Date("2026-12-02T10:00:00Z"),
       });
 
       expect(result.eodSubmittedAt).toBeTruthy();
       const entry2 = await entryRow(entry.id);
-      expect(entry2.status).toBe("done");
+      expect(entry2.status).toBe("partial");
 
       const item2 = await itemRow(item.id);
       expect(item2.estimateDays).toBe(3);
@@ -219,12 +246,12 @@ describe("submitEod", () => {
       expect(note).toMatchObject({ kind: "overrun", oldEstimateDays: 1, newEstimateDays: 3, body: "Scope grew" });
     });
 
-    test("itemComplete and a reason with no new estimate succeeds, with newEstimateDays null on the note", async () => {
+    test("Done and a reason with no new estimate succeeds, with newEstimateDays null on the note", async () => {
       const { item, actor, plan, entry } = await setupOverEstimate();
 
       await submitEod(db, actor, {
         dayPlanId: plan.id,
-        rows: [{ entryId: entry.id, status: "done", itemComplete: true, overrunReason: "Wrapped it up" }],
+        rows: [{ entryId: entry.id, status: "done", overrunReason: "Wrapped it up" }],
         now: new Date("2026-12-02T10:00:00Z"),
       });
 
@@ -235,6 +262,22 @@ describe("submitEod", () => {
       const entry2 = await entryRow(entry.id);
       expect(entry2.itemCompleted).toBe(true);
 
+      const [note] = await db.select().from(workItemNotes).where(eq(workItemNotes.workItemId, item.id));
+      expect(note).toMatchObject({ kind: "overrun", oldEstimateDays: 1, newEstimateDays: null });
+    });
+
+    test("Done ignores a new estimate sent along with it: item closed, estimate unchanged, note has no new estimate", async () => {
+      const { item, actor, plan, entry } = await setupOverEstimate();
+
+      await submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "done", overrunReason: "Wrapped it up", newEstimateDays: 4 }],
+        now: new Date("2026-12-02T10:00:00Z"),
+      });
+
+      const item2 = await itemRow(item.id);
+      expect(item2.status).toBe("done");
+      expect(item2.estimateDays).toBe(1);
       const [note] = await db.select().from(workItemNotes).where(eq(workItemNotes.workItemId, item.id));
       expect(note).toMatchObject({ kind: "overrun", oldEstimateDays: 1, newEstimateDays: null });
     });

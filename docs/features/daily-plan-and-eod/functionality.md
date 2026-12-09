@@ -34,10 +34,10 @@ The next morning, the plan form suggests the member's work items that were in th
 
 ## EOD
 
-- **Today's status** per entry: `done`, `partial` or `not_done`. A note is required for `partial` and `not_done`.
-- **"Work item complete"** toggle: stored on the entry as `item_completed`, and sets the work item to `done`. Today's status and item completion are separate, because today's goal can be done while the item still has work left.
+- **Status** per entry: `done`, `partial` or `not_done`. A note is required for `partial` and `not_done`.
+- **Done means the work item is finished** (user's call, 2026-12-09): it sets the work item to `done` and `item_completed` on the entry. `partial` and `not_done` leave the item open, so a multi-day item is reported as Partial until its last day. There is no separate "Work item complete" toggle any more (before 2026-12-09 there was, and Done only described today's goal).
 - Every entry in the plan needs a status. A missing row fails with `VALIDATION` "Every entry needs a status".
-- **Overrun prompt:** an entry whose work item is over estimate needs an overrun reason and a new estimate greater than days worked. The new estimate is not needed when the item is marked complete, and the overrun note then has no new estimate. See [work-items](../work-items/functionality.md#overrun).
+- **Overrun prompt:** an entry whose work item is over estimate needs an overrun reason and a new estimate greater than days worked. The new estimate is not needed when the status is Done; the overrun note then has no new estimate, and any new estimate sent is ignored. See [work-items](../work-items/functionality.md#overrun).
 - **Submitting is final** (user's call, 2026-12-08). A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted" and changes nothing. Before 2026-12-08 a submitted EOD could be edited until the next working day's plan-due.
 
 ## Edit windows (agent's call)
@@ -89,9 +89,8 @@ The next morning, the plan form suggests the member's work items that were in th
 | entry.today_note | string | no | up to 500 chars | empty |
 | eod.status | enum | yes | done, partial, not_done | none |
 | eod.note | string | if partial or not_done | 1-1 000 chars | none |
-| eod.item_complete | bool | no | stored as `plan_entries.item_completed` | false |
 | eod.overrun_reason | string | if the item is over estimate, on the first submit | 1-1 000 chars | none |
-| eod.new_estimate_days | number | if over estimate and not item_complete, on the first submit | greater than days worked, up to 60, step 0.5 | none |
+| eod.new_estimate_days | number | if over estimate and status is not done, on the first submit | greater than days worked, up to 60, step 0.5 | none |
 
 ## Edge cases
 
@@ -103,7 +102,7 @@ The next morning, the plan form suggests the member's work items that were in th
 | Plan or EOD submitted on a weekend or holiday, after the due time | Not late. Fixed on 2026-12-06: before, these were marked late and the board showed "Missing EOD" on days off |
 | Item assigned to someone else | Not offered in the picker; planning it fails with `VALIDATION` |
 | Item cancelled after it was planned today | Entry stays; EOD still allowed |
-| Item marked complete at EOD | Item becomes `done`, `item_completed` is set on the entry, and the item is not suggested again |
+| Entry marked Done at EOD | Item becomes `done`, `item_completed` is set on the entry, and the item is not suggested again |
 | EOD submitted a second time (another tab, double click) | `VALIDATION` "This EOD is already submitted"; nothing changes |
 | Today's submitted plan loses its last entry (Remove, or the item is deleted) | Plan goes back to not submitted and `late_plan` is cleared; submitting again works out lateness afresh |
 | A past day's submitted plan loses its last entry | Plan stays submitted |
@@ -120,7 +119,7 @@ The next morning, the plan form suggests the member's work items that were in th
 - [x] Planning an unassigned `open` item assigns it to the planner and sets it to `in_progress`.
 - [x] On the next working day, my `in_progress` items from yesterday that are not done appear as suggestions.
 - [x] Submitting an EOD update with a Partial or Not-done entry and an empty note fails with `VALIDATION`.
-- [x] Turning on "Work item complete" at EOD sets the work item to `done`, sets `item_completed` on the entry, and the item is no longer offered for planning.
+- [x] Marking an entry Done at EOD sets the work item to `done`, sets `item_completed` on the entry, and the item is no longer offered for planning. Partial and Not done leave it open.
 - [x] After the next working day's plan-due, an entry left `planned` shows as Not done ("no EOD") on the board and counts as not done in the 30-day summary, and the EOD form for that day is no longer offered. The `plan_entries` row is unchanged.
 - [x] Marking "No work on this project today" after plan-due does not set `late_plan`.
 - [x] A plan or EOD submitted after its due time on a non-working day or a holiday is not late.

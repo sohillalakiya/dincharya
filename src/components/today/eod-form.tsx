@@ -21,24 +21,29 @@ const STATUS_OPTIONS = [
 
 type EodStatus = (typeof STATUS_OPTIONS)[number]["value"];
 
+const STATUS_NEEDED = "Pick a status";
+
 type RowState = {
-  status: EodStatus;
+  /** `""` until the member picks one. */
+  status: EodStatus | "";
   note: string;
-  itemComplete: boolean;
   overrunReason: string;
   newEstimateDays: string;
 };
 
-/** `entry.status` can also be "planned" (never touched today), which has no EOD option of its own — falls back to "done", same as a fresh row would default to. */
-function initialStatus(status: string): EodStatus {
-  return status === "partial" || status === "not_done" ? status : "done";
+/**
+ * Done also closes the work item (user's call, 2026-12-09), so a row only starts at Done when the
+ * member ticked "Goal done" during the day (`entry.status` "done"). A "planned" entry starts with no
+ * status, and the member has to pick one before submitting.
+ */
+function initialStatus(status: string): EodStatus | "" {
+  return status === "done" || status === "partial" || status === "not_done" ? status : "";
 }
 
 function initialRow(entry: EntryView): RowState {
   return {
     status: initialStatus(entry.status),
     note: entry.eodNote ?? "",
-    itemComplete: entry.itemCompleted,
     overrunReason: "",
     newEstimateDays: "",
   };
@@ -46,9 +51,10 @@ function initialRow(entry: EntryView): RowState {
 
 /**
  * One entry's row, collapsible (user's call, 2026-12-08): the header always shows the item, its chosen
- * status and what still needs attention; the panel holds status, note (required once Partial/Not done
- * is picked), an "item complete" checkbox, and — only for an over-estimate item — the overrun
- * reason/new estimate. The panel stays mounted while closed, and every value lives in `EodForm`.
+ * status and what still needs attention; the panel holds status (Done closes the work item; there is
+ * no separate "item complete" toggle, user's call, 2026-12-09), note (required once Partial/Not done
+ * is picked), and — only for an over-estimate item — the overrun reason, plus a new estimate unless
+ * the status is Done. The panel stays mounted while closed, and every value lives in `EodForm`.
  */
 function EodRow({
   entry,
@@ -67,7 +73,9 @@ function EodRow({
   const noteRequired = row.status === "partial" || row.status === "not_done";
   const noteMissing = noteRequired && row.note.trim().length === 0;
   const hasErrors = (fieldErrors?.length ?? 0) > 0;
-  const statusLabel = STATUS_OPTIONS.find((o) => o.value === row.status)?.label ?? "Done";
+  const statusMissing = row.status === "";
+  const completes = row.status === "done";
+  const statusLabel = STATUS_OPTIONS.find((o) => o.value === row.status)?.label;
 
   return (
     <AccordionItem value={entry.id} render={<li />} data-entry-id={entry.id}>
@@ -85,7 +93,11 @@ function EodRow({
           )}
           {!hasErrors && noteMissing && <span className="text-xs font-medium text-destructive">Note needed</span>}
           {entry.overEstimate && <InkTag tone="red">Over estimate</InkTag>}
-          <InkTag tone={row.status === "done" ? "success" : row.status === "partial" ? "saffron" : "plain"}>{statusLabel}</InkTag>
+          {statusLabel ? (
+            <InkTag tone={row.status === "done" ? "success" : row.status === "partial" ? "saffron" : "plain"}>{statusLabel}</InkTag>
+          ) : (
+            !hasErrors && <span className="text-xs font-medium text-destructive">Status needed</span>
+          )}
         </span>
       </AccordionTrigger>
       <AccordionPanel keepMounted>
@@ -99,14 +111,24 @@ function EodRow({
               size="sm"
               className="w-40"
               value={row.status}
+              aria-invalid={hasErrors && statusMissing ? true : undefined}
+              aria-describedby={completes ? `${id}-status-hint` : undefined}
               onChange={(e) => onChange({ ...row, status: e.target.value as EodStatus })}
             >
+              <NativeSelectOption value="" disabled>
+                Choose status
+              </NativeSelectOption>
               {STATUS_OPTIONS.map((o) => (
                 <NativeSelectOption key={o.value} value={o.value}>
                   {o.label}
                 </NativeSelectOption>
               ))}
             </NativeSelect>
+            {completes && (
+              <p id={`${id}-status-hint`} className="text-xs text-muted-foreground">
+                Done closes the work item.
+              </p>
+            )}
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${id}-note`} className="text-xs text-muted-foreground">
@@ -121,20 +143,11 @@ function EodRow({
               onChange={(e) => onChange({ ...row, note: e.target.value })}
             />
           </div>
-          <label className="flex w-fit items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="size-4 accent-primary"
-              checked={row.itemComplete}
-              onChange={(e) => onChange({ ...row, itemComplete: e.target.checked })}
-            />
-            Work item complete
-          </label>
           {entry.overEstimate && (
             <div className="flex flex-col gap-3 rounded-md border border-saffron/60 bg-saffron-wash p-3">
               <p className="text-xs font-medium text-saffron-ink">
                 This item is over its estimate ({entry.daysWorked}/{entry.estimateDays} days worked). Say why
-                {row.itemComplete ? "." : ", and give a new estimate."}
+                {completes ? "." : ", and give a new estimate."}
               </p>
               <div className="grid gap-1.5">
                 <Label htmlFor={`${id}-overrun`} className="text-xs">
@@ -147,7 +160,7 @@ function EodRow({
                   onChange={(e) => onChange({ ...row, overrunReason: e.target.value })}
                 />
               </div>
-              {!row.itemComplete && (
+              {!completes && (
                 <div className="grid gap-1.5">
                   <Label htmlFor={`${id}-estimate`} className="text-xs">
                     New estimate (days)
@@ -179,7 +192,9 @@ function EodRow({
 
 /**
  * EOD submit form (Task 6.1, R7), below "Today's entries" (and inside "Yesterday's EOD"). One row
- * per the day's plan entries, starting from each entry's current `status`. One submit button calls
+ * per the day's plan entries, starting at Done for an entry ticked "Goal done" and with no status
+ * otherwise. A row with no status blocks the submit on the client ("Pick a status") without calling
+ * the server. One submit button calls
  * `submitEodAction` once with every row's current values; the result's `fieldErrors` (keyed by
  * entry id, see R1 in the sprint's common-context) are shown inline per row. Submitting is final
  * (user's call, 2026-12-08): the refreshed page then shows the project as closed for the day, so
@@ -210,9 +225,28 @@ export function EodForm({
 
   const rowFor = (entry: EntryView) => edits[entry.id] ?? initialRow(entry);
 
+  /** Shows `errors` inline, opens the first row that has one and focuses its first invalid field (or else its first field). */
+  function showFieldErrors(errors: Record<string, string[]>) {
+    setFieldErrors(errors);
+    const firstBad = entries.find((entry) => errors[entry.id]?.length);
+    if (!firstBad) return;
+    setOpenRows([firstBad.id]);
+    // After the panel opens.
+    window.requestAnimationFrame(() => {
+      const panel = formRef.current?.querySelector(`[data-entry-id="${firstBad.id}"]`);
+      const target = panel?.querySelector<HTMLElement>("[aria-invalid=true]") ?? panel?.querySelector<HTMLElement>("select, textarea, input");
+      target?.focus();
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setFieldErrors({});
+    const missing = entries.filter((entry) => rowFor(entry).status === "");
+    if (missing.length > 0) {
+      showFieldErrors(Object.fromEntries(missing.map((entry) => [entry.id, [STATUS_NEEDED]])));
+      return;
+    }
     const result = await run(
       () =>
         submitEodAction({
@@ -221,9 +255,8 @@ export function EodForm({
             const r = rowFor(entry);
             return {
               entryId: entry.id,
-              status: r.status,
+              status: r.status as EodStatus,
               note: r.note.trim().length > 0 ? r.note : null,
-              itemComplete: r.itemComplete,
               overrunReason: r.overrunReason.trim().length > 0 ? r.overrunReason : undefined,
               newEstimateDays: r.newEstimateDays.trim().length > 0 ? Number(r.newEstimateDays) : undefined,
             };
@@ -231,20 +264,7 @@ export function EodForm({
         }),
       { success: "EOD submitted" },
     );
-    if (!result.ok) {
-      const errors = result.fieldErrors ?? {};
-      setFieldErrors(errors);
-      const firstBad = entries.find((entry) => errors[entry.id]?.length);
-      if (firstBad) {
-        setOpenRows([firstBad.id]);
-        // After the panel opens: focus the first invalid field, or else the row's first field.
-        window.requestAnimationFrame(() => {
-          const panel = formRef.current?.querySelector(`[data-entry-id="${firstBad.id}"]`);
-          const target = panel?.querySelector<HTMLElement>("[aria-invalid=true]") ?? panel?.querySelector<HTMLElement>("select, textarea, input");
-          target?.focus();
-        });
-      }
-    }
+    if (!result.ok) showFieldErrors(result.fieldErrors ?? {});
   }
 
   return (

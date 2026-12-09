@@ -9,9 +9,9 @@ import { estimateDays } from "@/lib/estimate";
  */
 export const eodRowSchema = z.object({
   entryId: z.string(),
-  status: z.enum(["done", "partial", "not_done"]),
+  // `done` also closes the work item (see `submitEod`); there is no separate "item complete" flag.
+  status: z.enum(["done", "partial", "not_done"], { message: "Pick a status" }),
   note: z.string().trim().max(1000, "Note is too long").nullish(),
-  itemComplete: z.boolean().optional(),
   overrunReason: z.string().trim().max(1000, "Reason is too long").optional(),
   newEstimateDays: estimateDays.optional(),
 });
