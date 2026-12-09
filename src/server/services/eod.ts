@@ -51,7 +51,9 @@ async function loadWorkspaceAndHolidays(
  * `not_done` leave the item open. An over-estimate item needs an `overrunReason`, and, unless the
  * status is `done`, a `newEstimateDays` greater than days worked.
  *
- * Order: shape parse, load + own-check, lock check, already-submitted check, entry-coverage check,
+ * `VALIDATION` "Submit the plan before the EOD" for a plan that was never submitted.
+ *
+ * Order: shape parse, load + own-check, lock check, already-submitted check, plan-submitted check, entry-coverage check,
  * note check, overrun check, then one transaction that writes every entry, sets completed items
  * done, writes the overrun note/re-estimate and `eod_submitted_at`/`late_eod`.
  */
@@ -73,6 +75,10 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
   }
   if (dayPlan.eodSubmittedAt !== null) {
     throw new AppError("VALIDATION", ALREADY_SUBMITTED);
+  }
+  // An EOD reports on a submitted plan; a draft that was never sent has nothing to report on (B2).
+  if (dayPlan.planSubmittedAt === null) {
+    throw new AppError("VALIDATION", "Submit the plan before the EOD");
   }
 
   const entryRows = await db

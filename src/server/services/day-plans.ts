@@ -16,7 +16,7 @@ import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projects, workItemTags, workItems, workspaces } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
+import { isLocked, isPastDue, isWorkingDay, localDate, type WsClock } from "@/server/time";
 import { shareWorkItems, visibleWorkItem } from "@/server/work-item-visibility";
 import { reopenEmptiedPlans } from "./plan-reopen";
 import { createWorkItem } from "./work-items";
@@ -100,6 +100,8 @@ async function loadEntryForActor(db: Db, actor: Actor, entryId: string) {
       dayPlanId: planEntries.dayPlanId,
       workItemId: planEntries.workItemId,
       dayPlanUserId: dayPlans.userId,
+      dayPlanProjectId: dayPlans.projectId,
+      dayPlanDate: dayPlans.date,
       eodSubmittedAt: dayPlans.eodSubmittedAt,
     })
     .from(planEntries)
@@ -107,6 +109,17 @@ async function loadEntryForActor(db: Db, actor: Actor, entryId: string) {
     .where(and(eq(planEntries.id, entryId), eq(planEntries.orgId, actor.orgId)));
   if (!row) throw new AppError("NOT_FOUND", "Not found");
   return row;
+}
+
+/**
+ * `VALIDATION` "This day is locked" once the next working day's plan-due has passed for `date` in
+ * `projectId`'s workspace — the same check and message as `submitEod`. Past days are read-only, so
+ * every edit to an existing plan's entries goes through this, not only the ones Today offers (B9).
+ */
+async function assertDayOpen(db: Db, actor: Actor, projectId: string, date: string, now: Date) {
+  const project = await loadProjectForActor(db, actor, projectId);
+  const holidaySet = await loadHolidaySet(db, project.workspaceId);
+  if (isLocked(project.ws, date, holidaySet, now)) throw new AppError("VALIDATION", "This day is locked");
 }
 
 /**
@@ -244,6 +257,7 @@ export async function removeEntry(db: Db, actor: Actor, input: unknown) {
   const entry = await loadEntryForActor(db, actor, entryId);
   assertCan(actor, "dayPlan.own", { type: "dayPlan", userId: entry.dayPlanUserId });
   if (entry.eodSubmittedAt) throw new AppError("VALIDATION", "The plan is closed");
+  await assertDayOpen(db, actor, entry.dayPlanProjectId, entry.dayPlanDate, now);
 
   await db.transaction(async (tx) => {
     await tx.delete(planEntries).where(eq(planEntries.id, entryId));
@@ -260,11 +274,12 @@ export async function removeEntry(db: Db, actor: Actor, input: unknown) {
 export async function reorderEntries(db: Db, actor: Actor, input: unknown) {
   const parsed = reorderEntriesSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { dayPlanId, entryIds } = parsed.data;
+  const { dayPlanId, entryIds, now } = parsed.data;
 
   const dayPlan = await loadDayPlanForActor(db, actor, dayPlanId);
   assertCan(actor, "dayPlan.own", { type: "dayPlan", userId: dayPlan.userId });
   if (dayPlan.eodSubmittedAt) throw new AppError("VALIDATION", "The plan is closed");
+  await assertDayOpen(db, actor, dayPlan.projectId, dayPlan.date, now);
 
   await db.transaction(async (tx) => {
     for (const [position, entryId] of entryIds.entries()) {
@@ -284,11 +299,12 @@ export async function reorderEntries(db: Db, actor: Actor, input: unknown) {
 export async function setTodayNote(db: Db, actor: Actor, input: unknown) {
   const parsed = setTodayNoteSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { entryId, todayNote } = parsed.data;
+  const { entryId, todayNote, now } = parsed.data;
 
   const entry = await loadEntryForActor(db, actor, entryId);
   assertCan(actor, "dayPlan.own", { type: "dayPlan", userId: entry.dayPlanUserId });
   if (entry.eodSubmittedAt) throw new AppError("VALIDATION", "The plan is closed");
+  await assertDayOpen(db, actor, entry.dayPlanProjectId, entry.dayPlanDate, now);
 
   const [row] = await db
     .update(planEntries)
@@ -312,11 +328,12 @@ export async function setTodayNote(db: Db, actor: Actor, input: unknown) {
 export async function setEntryDone(db: Db, actor: Actor, input: unknown) {
   const parsed = setEntryDoneSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { entryId, done } = parsed.data;
+  const { entryId, done, now } = parsed.data;
 
   const entry = await loadEntryForActor(db, actor, entryId);
   assertCan(actor, "dayPlan.own", { type: "dayPlan", userId: entry.dayPlanUserId });
   if (entry.eodSubmittedAt) throw new AppError("VALIDATION", "The plan is closed");
+  await assertDayOpen(db, actor, entry.dayPlanProjectId, entry.dayPlanDate, now);
 
   const [row] = await db
     .update(planEntries)

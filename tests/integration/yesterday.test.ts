@@ -51,6 +51,26 @@ describe("yesterday section on /today", () => {
     expect(project0?.yesterday?.date).toBe("2026-12-04");
   });
 
+  test("a Friday draft that was never submitted is not shown (B2)", async () => {
+    const org = await makeOrg(db);
+    const ws = await makeWorkspace(db, {
+      orgId: org.id,
+      workingDays: [1, 2, 3, 4, 5],
+      planDueTime: "10:30",
+      timezone: "Asia/Kolkata",
+    });
+    const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB" });
+    const memberUser = await makeUser(db, { orgId: org.id });
+    await makeMember(db, { orgId: org.id, projectId: project.id, userId: memberUser.id, role: "member" });
+
+    await makeDayPlan(db, { orgId: org.id, userId: memberUser.id, projectId: project.id, date: "2026-12-04" });
+
+    const actor = await actorFor(db, memberUser.id);
+    const view = await getTodayView(db, actor, new Date("2026-12-07T03:30:00Z"));
+
+    expect(view[0]?.projects[0]?.yesterday).toBeNull();
+  });
+
   test("the same Friday plan with an EOD submitted is not shown: a sent EOD leaves /today", async () => {
     const org = await makeOrg(db);
     const ws = await makeWorkspace(db, {
