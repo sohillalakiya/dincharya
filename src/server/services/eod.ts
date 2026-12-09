@@ -45,8 +45,11 @@ async function loadWorkspaceAndHolidays(
  * submit fails with `VALIDATION` "This EOD is already submitted". `VALIDATION` "This day is locked"
  * once the next working day's plan-due has passed. Every row of `rows` must match one of the plan's
  * actual `plan_entries` (missing -> "Every entry needs a status", unexpected -> "Invalid entry", both
- * keyed by `entryId`); `partial`/`not_done` needs a `note`. An over-estimate item needs an
- * `overrunReason`, and a `newEstimateDays` greater than days worked unless `itemComplete`.
+ * keyed by `entryId`); `partial`/`not_done` needs a `note`. Status `done` means the work item itself
+ * is finished (user's call, 2026-12-09: the EOD form has no separate "Work item complete" toggle any
+ * more): it sets the item `done`/`completed_at` and the entry's `item_completed`; `partial` and
+ * `not_done` leave the item open. An over-estimate item needs an `overrunReason`, and, unless the
+ * status is `done`, a `newEstimateDays` greater than days worked.
  *
  * Order: shape parse, load + own-check, lock check, already-submitted check, entry-coverage check,
  * note check, overrun check, then one transaction that writes every entry, sets completed items
@@ -117,7 +120,7 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
     const overrun = overrunByEntryId.get(row.entryId);
     if (!overrun) continue;
     if (!row.overrunReason) fieldError(row.entryId, "An overrun reason is required");
-    if (!row.itemComplete && (row.newEstimateDays === undefined || row.newEstimateDays <= overrun.daysWorked)) {
+    if (row.status !== "done" && (row.newEstimateDays === undefined || row.newEstimateDays <= overrun.daysWorked)) {
       fieldError(row.entryId, `Must be more than days worked (${overrun.daysWorked})`);
     }
   }
@@ -126,13 +129,14 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
     for (const row of rows) {
       const entry = entryByEntryId.get(row.entryId);
       if (!entry) continue; // Already rejected above; narrows the type for TS only.
+      const completes = row.status === "done";
 
       await tx
         .update(planEntries)
-        .set({ status: row.status, eodNote: row.note ?? null, itemCompleted: !!row.itemComplete, updatedAt: now })
+        .set({ status: row.status, eodNote: row.note ?? null, itemCompleted: completes, updatedAt: now })
         .where(eq(planEntries.id, row.entryId));
 
-      if (row.itemComplete) {
+      if (completes) {
         await tx
           .update(workItems)
           .set({ status: "done", completedAt: now, updatedAt: now })
@@ -148,13 +152,12 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
           kind: "overrun",
           body: row.overrunReason ?? "",
           oldEstimateDays: overrun.estimateDays,
-          // Always just `newEstimateDays ?? null`: when `!itemComplete` the business check above
-          // already guarantees `newEstimateDays` is present, so the `itemComplete`/non-`itemComplete`
-          // branches in R5's wording reduce to the same expression.
-          newEstimateDays: row.newEstimateDays ?? null,
+          // A finished item has nothing left to estimate, so a new estimate sent along with `done`
+          // is ignored; otherwise the check above guarantees one is present.
+          newEstimateDays: completes ? null : (row.newEstimateDays ?? null),
         });
 
-        if (row.newEstimateDays !== undefined) {
+        if (!completes && row.newEstimateDays !== undefined) {
           await tx
             .update(workItems)
             .set({ estimateDays: row.newEstimateDays, updatedAt: now })

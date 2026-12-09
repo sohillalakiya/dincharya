@@ -65,10 +65,10 @@ User's call, 2026-12-08. Rules: [functionality.md](functionality.md#past-days-us
 ### EOD form (per project)
 
 - Shown under today's entries once the plan is submitted, as "End of day". Not shown for a "no work" day.
-- One row per entry, with today's status (Done, Partial or Not done; Done unless changed) and a note. The note is required for Partial and Not done.
+- One row per entry, with a status (Done, Partial or Not done) and a note. The note is required for Partial and Not done. A row starts at Done only if the entry was ticked "Goal done" during the day; otherwise it starts at "Choose status", its header says "Status needed", and submitting asks "Pick a status" (user's call, 2026-12-09).
+- **Done closes the work item** (user's call, 2026-12-09), and the row says so under the dropdown ("Done closes the work item."). There is no separate "Work item complete" toggle.
 - **Collapsible rows** (user's call, 2026-12-08): each row is a header (number, title, an "Over estimate" tag when it applies, and the chosen status) that opens its fields. Only one row is open at a time, the first when the form appears; opening another closes it. A closed row keeps what was typed. A row with a missing required note says "Note needed" in its header, and after a failed submit a row with an error says "Needs fixing"; the first such row opens and its field gets focus. The same applies to Yesterday's EOD.
-- A **"Work item complete"** toggle on each row. It sets the work item to done, which is separate from today's status.
-- **Overrun prompt:** for an over-estimate item, the row also asks for an overrun reason and a new estimate. The new estimate is not needed when "Work item complete" is on.
+- **Overrun prompt:** for an over-estimate item, the row also asks for an overrun reason and a new estimate. The new estimate is not needed when the status is Done.
 - **Submit EOD** button, with the note "Once sent, it can no longer be changed." An EOD update submitted after EOD-due shows a "late" tag.
 
 ### After the EOD is submitted

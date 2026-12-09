@@ -21,7 +21,9 @@ import { ASHA_EMAIL, ASHA_PASSWORD, LEO_EMAIL, WEB_PROJECT_KEY, WEB_TEAM_SLUG } 
 const WEB3_TITLE = "Existing bug already over estimate";
 const PARTIAL_ITEM_TITLE = "Add unit tests for payment flow";
 const OVERRUN_ITEM_TITLE = "Payment retry logic flakes under load";
+const FOOTER_ITEM_TITLE = "Fix footer links";
 const PARTIAL_NOTE = "Covered the happy path; edge cases still pending.";
+const OVERRUN_NOTE = "Retry path rewritten; load test still to run.";
 const OVERRUN_REASON = "Needed a deeper rewrite of the retry/backoff logic than estimated.";
 const BLOCKER_DESCRIPTION = "Waiting on the payments team to confirm the retry contract.";
 
@@ -157,6 +159,7 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
   });
 
   const partialRow = eodSection.locator("li").filter({ hasText: PARTIAL_ITEM_TITLE });
+  const footerRow = eodSection.locator("li").filter({ hasText: FOOTER_ITEM_TITLE });
   const overrunRow = eodSection.locator("li").filter({ hasText: OVERRUN_ITEM_TITLE });
 
   // Each EOD row is collapsed behind its header, one open at a time (user's call, 2026-12-08). Opens the
@@ -167,9 +170,24 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
     await expect(header).toHaveAttribute("aria-expanded", "true");
   }
 
+  // No row was ticked "Goal done" during the day, so none starts with a status (Done also closes the
+  // work item, user's call, 2026-12-09), and the form refuses to submit until each has one.
+  await test.step("With no status picked, submitting asks for one", async () => {
+    await expect(partialRow.getByText("Status needed")).toBeVisible();
+    await eodSection.getByRole("button", { name: "Submit EOD" }).click();
+    await expect(partialRow.getByText("Needs fixing")).toBeVisible();
+    await openRow(partialRow);
+    await expect(partialRow.getByRole("alert").filter({ hasText: "Pick a status" })).toBeVisible();
+  });
+
   await test.step("Partial with no note gives 'A note is required'", async () => {
     await openRow(partialRow);
     await partialRow.locator("select").selectOption("partial");
+    await openRow(footerRow);
+    await footerRow.locator("select").selectOption("done");
+    await expect(footerRow.getByText("Done closes the work item.")).toBeVisible();
+    await openRow(overrunRow);
+    await overrunRow.locator("select").selectOption("partial");
     await eodSection.getByRole("button", { name: "Submit EOD" }).click();
     // A row with an error says so in its header even while closed; a failed submit opens the first such row.
     await expect(partialRow.getByText("Needs fixing")).toBeVisible();
@@ -181,6 +199,7 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
   await test.step("Add the note; the over-estimate item gets an overrun reason and new estimate 4", async () => {
     await partialRow.getByLabel(/^Note/).fill(PARTIAL_NOTE);
     await openRow(overrunRow);
+    await overrunRow.getByLabel(/^Note/).fill(OVERRUN_NOTE);
     await overrunRow.getByLabel("Overrun reason").fill(OVERRUN_REASON);
     await overrunRow.getByLabel("New estimate (days)").fill("4");
     await eodSection.getByRole("button", { name: "Submit EOD" }).click();
@@ -191,6 +210,14 @@ test("Asha submits her EOD with an overrun, then raises a blocker that alerts Le
     await expect(eodSection).toHaveCount(0);
     await expect(entriesSection).toHaveCount(0);
     await expect(projectLi.getByText("EOD submitted")).toBeVisible();
+  });
+
+  await test.step("Done closed its work item; the Partial ones stay open", async () => {
+    const rows = await testDb.select({ title: workItems.title, status: workItems.status }).from(workItems);
+    const statusOf = (title: string) => rows.find((r) => r.title === title)?.status;
+    expect(statusOf(FOOTER_ITEM_TITLE)).toBe("done");
+    expect(statusOf(PARTIAL_ITEM_TITLE)).not.toBe("done");
+    expect(statusOf(OVERRUN_ITEM_TITLE)).not.toBe("done");
   });
 
   await test.step("The summary links to Asha's record on the board, which holds the EOD", async () => {

@@ -55,8 +55,8 @@ export type DayPlanSummary = {
 /**
  * One planned work item for the day, from `plan_entries` joined to its work item for `title` (and,
  * since Task 6.1, `estimateDays`/`daysWorked`/`overEstimate` — the EOD form needs these to show its
- * overrun fields only for an over-estimate item). `eodNote`/`itemCompleted` let the EOD form
- * pre-fill an edit from the entry's current saved values.
+ * overrun fields only for an over-estimate item). `eodNote` lets the EOD form pre-fill from the
+ * entry's saved value; `itemCompleted` (set when the EOD status was Done) is shown on past days.
  */
 export type EntryView = {
   id: string;
