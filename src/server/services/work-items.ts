@@ -225,6 +225,11 @@ export async function changeStatus(db: Db, actor: Actor, input: unknown) {
   const item = await loadWorkItemForActor(db, actor, id);
   assertCan(actor, "workItem.changeStatus", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
 
+  // A cancelled item has to be un-cancelled first (`uncancelWorkItem`); only the UI hid these before (B10).
+  if (item.status === "cancelled" && (to === "done" || to === "in_progress")) {
+    throw new AppError("VALIDATION", "Un-cancel the item first");
+  }
+
   if (to === "done") {
     const [row] = await db
       .update(workItems)

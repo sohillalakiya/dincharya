@@ -8,10 +8,10 @@ import {
   createAndPlanWorkItemActionSchema,
   markNoWorkActionSchema,
   removeEntryActionSchema,
-  reorderEntriesSchema,
+  reorderEntriesActionSchema,
   searchPlannableItemsSchema,
-  setEntryDoneSchema,
-  setTodayNoteSchema,
+  setEntryDoneActionSchema,
+  setTodayNoteActionSchema,
   submitPlanActionSchema,
   undoNoWorkActionSchema,
 } from "@/lib/validation/day-plans";
@@ -43,18 +43,18 @@ export const removeEntryAction = defineAction(removeEntryActionSchema, async (ac
   return ok(entry);
 });
 
-export const reorderEntriesAction = defineAction(reorderEntriesSchema, async (actor, input) => {
-  await reorderEntries(db, actor, input);
+export const reorderEntriesAction = defineAction(reorderEntriesActionSchema, async (actor, input) => {
+  await reorderEntries(db, actor, { ...input, now: new Date() });
   return ok({ success: true });
 });
 
-export const setTodayNoteAction = defineAction(setTodayNoteSchema, async (actor, input) => {
-  const entry = await setTodayNote(db, actor, input);
+export const setTodayNoteAction = defineAction(setTodayNoteActionSchema, async (actor, input) => {
+  const entry = await setTodayNote(db, actor, { ...input, now: new Date() });
   return ok(entry);
 });
 
-export const setEntryDoneAction = defineAction(setEntryDoneSchema, async (actor, input) => {
-  const entry = await setEntryDone(db, actor, input);
+export const setEntryDoneAction = defineAction(setEntryDoneActionSchema, async (actor, input) => {
+  const entry = await setEntryDone(db, actor, { ...input, now: new Date() });
   return ok(entry);
 });
 

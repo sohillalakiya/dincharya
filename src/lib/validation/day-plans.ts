@@ -28,20 +28,26 @@ export const removeEntryActionSchema = removeEntrySchema.omit({ now: true });
 export const reorderEntriesSchema = z.object({
   dayPlanId: z.string(),
   entryIds: z.array(z.string()).min(1),
+  now: z.date(),
 });
 export type ReorderEntriesInput = z.infer<typeof reorderEntriesSchema>;
+export const reorderEntriesActionSchema = reorderEntriesSchema.omit({ now: true });
 
 export const setTodayNoteSchema = z.object({
   entryId: z.string(),
   todayNote: todayNoteField.nullable(),
+  now: z.date(),
 });
 export type SetTodayNoteInput = z.infer<typeof setTodayNoteSchema>;
+export const setTodayNoteActionSchema = setTodayNoteSchema.omit({ now: true });
 
 export const setEntryDoneSchema = z.object({
   entryId: z.string(),
   done: z.boolean(),
+  now: z.date(),
 });
 export type SetEntryDoneInput = z.infer<typeof setEntryDoneSchema>;
+export const setEntryDoneActionSchema = setEntryDoneSchema.omit({ now: true });
 
 export const submitPlanSchema = z.object({
   projectId: z.string(),

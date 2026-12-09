@@ -216,7 +216,8 @@ describe("removeEntry", () => {
     });
     const [entry] = await db.insert(planEntries).values({ orgId: org.id, dayPlanId: yesterday.id, workItemId: item.id, position: 0 }).returning();
 
-    await removeEntry(db, actor, { entryId: entry.id, now: NOW });
+    // 08:30 IST on 2026-12-02: before today's 10:30 plan-due, so yesterday is not locked yet.
+    await removeEntry(db, actor, { entryId: entry.id, now: new Date("2026-12-02T03:00:00Z") });
 
     const [row] = await db.select().from(dayPlans).where(eq(dayPlans.id, yesterday.id));
     expect(row.planSubmittedAt).toEqual(new Date("2026-12-01T04:00:00Z"));
@@ -246,7 +247,7 @@ describe("reorderEntries", () => {
     const entryB = await addEntry(db, actor, { projectId: project.id, workItemId: itemB.id, now: NOW });
     const entryC = await addEntry(db, actor, { projectId: project.id, workItemId: itemC.id, now: NOW });
 
-    await reorderEntries(db, actor, { dayPlanId: entryA.dayPlanId, entryIds: [entryC.id, entryA.id, entryB.id] });
+    await reorderEntries(db, actor, { dayPlanId: entryA.dayPlanId, entryIds: [entryC.id, entryA.id, entryB.id], now: NOW });
 
     const rows = await db.select().from(planEntries).where(eq(planEntries.dayPlanId, entryA.dayPlanId));
     const byId = new Map(rows.map((r) => [r.id, r.position]));
@@ -263,7 +264,7 @@ describe("reorderEntries", () => {
 
     const otherActor = await actorFor(db, other.id);
     await expect(
-      reorderEntries(db, otherActor, { dayPlanId: entry.dayPlanId, entryIds: [entry.id] }),
+      reorderEntries(db, otherActor, { dayPlanId: entry.dayPlanId, entryIds: [entry.id], now: NOW }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
@@ -274,7 +275,7 @@ describe("setTodayNote", () => {
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });
     const entry = await addEntry(db, actor, { projectId: project.id, workItemId: item.id, now: NOW });
 
-    await setTodayNote(db, actor, { entryId: entry.id, todayNote: "Focus on the API" });
+    await setTodayNote(db, actor, { entryId: entry.id, todayNote: "Focus on the API", now: NOW });
 
     const [row] = await db.select().from(planEntries).where(eq(planEntries.id, entry.id));
     expect(row.todayNote).toBe("Focus on the API");
@@ -287,12 +288,55 @@ describe("setEntryDone", () => {
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });
     const entry = await addEntry(db, actor, { projectId: project.id, workItemId: item.id, now: NOW });
 
-    await setEntryDone(db, actor, { entryId: entry.id, done: true });
+    await setEntryDone(db, actor, { entryId: entry.id, done: true, now: NOW });
     const [done] = await db.select().from(planEntries).where(eq(planEntries.id, entry.id));
     expect(done.status).toBe("done");
 
-    await setEntryDone(db, actor, { entryId: entry.id, done: false });
+    await setEntryDone(db, actor, { entryId: entry.id, done: false, now: NOW });
     const [planned] = await db.select().from(planEntries).where(eq(planEntries.id, entry.id));
     expect(planned.status).toBe("planned");
+  });
+});
+
+describe("day lock (B9)", () => {
+  // Tuesday 2026-12-01's plan; Wednesday's 10:30 IST plan-due (05:00Z) locks it.
+  const AFTER_LOCK = new Date("2026-12-02T05:01:00Z");
+
+  async function lockedEntry() {
+    const { org, project, planner, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: planner.id });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: planner.id,
+      projectId: project.id,
+      date: "2026-12-01",
+      planSubmittedAt: new Date("2026-12-01T04:00:00Z"),
+    });
+    const [entry] = await db.insert(planEntries).values({ orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 }).returning();
+    return { actor, plan, entry };
+  }
+
+  const locked = { code: "VALIDATION", message: "This day is locked" };
+
+  test("removeEntry refuses an entry of a locked day", async () => {
+    const { actor, entry } = await lockedEntry();
+    await expect(removeEntry(db, actor, { entryId: entry.id, now: AFTER_LOCK })).rejects.toMatchObject(locked);
+  });
+
+  test("reorderEntries refuses a locked day", async () => {
+    const { actor, plan, entry } = await lockedEntry();
+    await expect(reorderEntries(db, actor, { dayPlanId: plan.id, entryIds: [entry.id], now: AFTER_LOCK })).rejects.toMatchObject(locked);
+  });
+
+  test("setTodayNote refuses an entry of a locked day", async () => {
+    const { actor, entry } = await lockedEntry();
+    await expect(setTodayNote(db, actor, { entryId: entry.id, todayNote: "late", now: AFTER_LOCK })).rejects.toMatchObject(locked);
+  });
+
+  test("setEntryDone refuses an entry of a locked day and leaves its status alone", async () => {
+    const { actor, entry } = await lockedEntry();
+    await expect(setEntryDone(db, actor, { entryId: entry.id, done: true, now: AFTER_LOCK })).rejects.toMatchObject(locked);
+    const [row] = await db.select().from(planEntries).where(eq(planEntries.id, entry.id));
+    expect(row.status).toBe("planned");
   });
 });

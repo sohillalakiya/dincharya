@@ -79,6 +79,23 @@ async function itemRow(id: string) {
 }
 
 describe("submitEod", () => {
+  test("a plan that was never submitted gives VALIDATION and changes nothing (B2)", async () => {
+    const { org, project, member, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });
+    const plan = await makeDayPlan(db, { orgId: org.id, userId: member.id, projectId: project.id, date: "2026-12-02" });
+    const entry = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: item.id, position: 0 });
+
+    await expect(
+      submitEod(db, actor, {
+        dayPlanId: plan.id,
+        rows: [{ entryId: entry.id, status: "done" }],
+        now: new Date("2026-12-02T12:00:00Z"),
+      }),
+    ).rejects.toMatchObject({ code: "VALIDATION", message: "Submit the plan before the EOD" });
+    expect((await entryRow(entry.id)).status).toBe("planned");
+    expect((await itemRow(item.id)).status).not.toBe("done");
+  });
+
   test("partial with an empty note gives VALIDATION with fieldErrors on that row", async () => {
     const { org, project, member, actor } = await setup();
     const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, estimateDays: 5 });

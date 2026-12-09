@@ -196,8 +196,9 @@ async function loadOpenBlockerSet(db: Db, workItemIds: string[]): Promise<Set<st
 
 /**
  * Yesterday's (previous working day's) day plan + entries for one project, for the "Yesterday's
- * EOD" section (Task 6.3). Returns `null` when there's no `day_plans` row at all for that date, or
- * its EOD is already in (submitted or "no work") — see `YesterdayView`'s doc comment.
+ * EOD" section (Task 6.3). Returns `null` when there's no `day_plans` row at all for that date, its
+ * plan was never submitted (a draft has no EOD to send, B2), or its EOD is already in (submitted or
+ * "no work") — see `YesterdayView`'s doc comment.
  * `locked` is computed the same way `getTodayView`'s own entries compute it, rather than hardcoded
  * `false`: it is always `false` here in practice (the caller only reaches this before today's
  * plan-due, and `isLocked` for yesterday's date keys off that same plan-due — see `isLocked`), but
@@ -219,7 +220,8 @@ async function loadYesterday(
     .select()
     .from(dayPlans)
     .where(and(eq(dayPlans.userId, actor.userId), eq(dayPlans.projectId, projectId), eq(dayPlans.date, yDate)));
-  if (!dp || dp.eodSubmittedAt) return null;
+  // A never-submitted draft has no EOD to send (B2), and a sent EOD has left /today.
+  if (!dp || !dp.planSubmittedAt || dp.eodSubmittedAt) return null;
 
   const entryRows = await db
     .select({

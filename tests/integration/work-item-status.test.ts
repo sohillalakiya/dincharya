@@ -66,6 +66,13 @@ describe("changeStatus", () => {
 
     await expect(changeStatus(db, actor, { id: item.id, to: "reopen" })).rejects.toMatchObject({ code: "VALIDATION" });
   });
+  test.each(["done", "in_progress"] as const)("%s on a cancelled item gives VALIDATION and leaves it cancelled (B10)", async (to) => {
+    const { org, project, reporter, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id, status: "cancelled" });
+
+    await expect(changeStatus(db, actor, { id: item.id, to })).rejects.toMatchObject({ code: "VALIDATION", message: "Un-cancel the item first" });
+    expect((await row(item.id)).status).toBe("cancelled");
+  });
 });
 
 describe("cancelWorkItem / uncancelWorkItem", () => {
