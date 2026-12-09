@@ -27,6 +27,7 @@
 | `holidays` | workspace_id, date, name | unique (workspace_id, date) |
 | `notifications` | recipient_id, type, payload jsonb, link, read_at | |
 | `check_runs` | project_id, date, kind `plan_missing \| eod_digest` | unique (project_id, date, kind), for idempotency |
+| `api_tokens` | user_id, name (1-60), token_hash, token_prefix, last_used_at, expires_at, revoked_at | personal access tokens for the MCP server (`/api/mcp`); token_hash (SHA-256 of the `dct_` token) unique, the token itself is never stored; at most 10 active per user; an admin password reset revokes them all; last_used_at is written at most every 5 minutes; added in migration `0002` |
 
 ## Calculated values
 
@@ -67,3 +68,4 @@ These values are calculated in queries, and the 30-day member summary is also ca
 | `blockers` | [blockers](../features/blockers/functionality.md) |
 | `notifications`, `check_runs` | [notifications](../features/notifications/functionality.md), [scheduler](scheduler.md) |
 | `leaves`, `holidays` | [leave-and-holidays](../features/leave-and-holidays/functionality.md) |
+| `api_tokens` | [mcp](../features/mcp/functionality.md) (written with the MCP server) |

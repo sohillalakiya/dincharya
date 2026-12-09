@@ -5,6 +5,7 @@ import type { createDb } from "@/server/db";
 import { user, workspaceMembers } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
+import { revokeAllApiTokens } from "./api-tokens";
 import { assertWorkspaceInOrg } from "./scope";
 import { addWorkspaceMember, ensureWorkspaceMember, removeWorkspaceMember } from "./memberships";
 
@@ -236,7 +237,7 @@ export async function resetPasswordByEmail(
   return { userId: row.id };
 }
 
-/** Hashes and stores `newPassword`, flags it as temporary and revokes the user's sessions. No permission check. */
+/** Hashes and stores `newPassword`, flags it as temporary and revokes the user's sessions and API tokens. No permission check. */
 async function setTemporaryPassword(db: Db, userId: string, newPassword: string): Promise<void> {
   await assertPasswordLength(newPassword);
   const ctx = await auth.$context;
@@ -254,6 +255,8 @@ async function setTemporaryPassword(db: Db, userId: string, newPassword: string)
   }
   await ctx.internalAdapter.deleteUserSessions(userId);
   await db.update(user).set({ mustChangePassword: true }).where(eq(user.id, userId));
+  // A reset means the account may be in someone else's hands: its AI-client tokens go too.
+  await revokeAllApiTokens(db, userId, new Date());
 }
 
 /** Bans the user (blocks sign-in) with no expiry and revokes their sessions. Same `user.manage` rule as `resetPassword`. */
