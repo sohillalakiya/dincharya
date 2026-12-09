@@ -40,15 +40,16 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 
 ### For every member
 
-- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows a missing EOD for yesterday until plan-due, the morning plan with suggestions, today's entries and the EOD form. Each project's name opens its board. **Previous day** and the week days on the calendar open an earlier day, read-only, with what you planned and reported.
-- **Morning plan:** pick work items assigned to you or unassigned. Items still in progress from the previous working day are suggested, with their tags.
-- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and at least one tag. Before the plan is submitted, choose **Create & add to plan** or **Create only**; a created-only item waits, visible only to you, under **Your open items** on Today until you add it. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**.
-- **EOD update:** mark each entry Done, Partial or Not done, add a note, and flag the work item as complete when it is. Submitting is final: the project then shows "Day closed" on Today, with a link to your record on the board, where your lead sees it too.
-- **Overrun prompt:** when an item passes its estimate, the EOD form asks for a reason and a new estimate.
-- **Work items list:** filter by status, type, priority, assignee, tags, over estimate and created date; 25 items a page.
-- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags (at least one when creating). A member sees items assigned to them, items they reported and unassigned ones. The reporter, the project's leads and admins can delete an item, even one already planned.
+- **Today** (`/today`): one home screen, grouped by workspace and then project. It shows a missing EOD for yesterday until plan-due, the morning plan with suggestions, today's entries and the EOD form, with a live clock beside the date. Each project's name opens its board, and **All work items** opens its Work items list filtered to you and unassigned items. **Previous day** and the week days on the calendar open an earlier day (`/today?date=…`), read-only, with what you planned and reported.
+- **Morning plan:** pick work items assigned to you or unassigned; the search suggests items as you type. Items still in progress from the previous working day are suggested, with their tags. Tick **Goal done** on an entry when you finish it during the day.
+- **New work item from Today:** the **+ New work item** pop-up takes a type, priority, title, description, estimate and at least one tag. Before the plan is submitted, choose **Create & add to plan** or **Create only**; a created-only item waits under **Your open items** on Today until you add it. Once the plan is submitted, the new item joins it only if you choose **Add to plan & submit**. An item made on Today is visible only to you, marked "Not submitted", until it is in a submitted plan (or you raise a blocker on it or assign it to someone else).
+- **EOD update:** one collapsible row per entry. Mark each Done, Partial or Not done and add a note (Partial and Not done need one). Done closes the work item; Partial and Not done leave it open. A row starts at Done only if you ticked Goal done; otherwise you must pick a status. Submitting is final: the project then shows "Day closed" on Today, with a link to your record on the board, where your lead sees it too.
+- **Overrun prompt:** when an item passes its estimate, the EOD form asks for a reason and, unless the entry is Done, a new estimate.
+- **Work items list:** filter by status, type, priority, assignee (including "Me and unassigned" and "Unassigned"), tags, over estimate and created date; 10, 25 or 50 rows a page (10 by default). Each row's ⋯ menu has Edit, Edit tags and Delete, as the viewer's rights allow.
+- **Work items:** six types (Task, Bug, Feature, Improvement, Research, Support), with priority, estimate, days worked, an over-estimate badge, a daily log, comments, progress notes and tags (at least one when creating; tags can also be changed in the Edit form). A member sees items assigned to them, items they reported and unassigned ones. The reporter, the project's leads and admins can edit or delete an item, even one already planned.
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
+- **Profile** (`/profile`, from the user menu): change your own name. The email cannot be changed.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
 - **Light and dark themes**, switched from the user menu.
 
@@ -57,7 +58,7 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 Leads post plans and EOD updates like any member. They also get:
 
 - **Project board, Day tab:** who planned, who posted an EOD, who is late or on leave, every entry with its status and notes, open blockers and over-estimate items, for any date and any member.
-- **Every work item** in their projects, whoever it is assigned to.
+- **Every work item** in their projects, whoever it is assigned to, except items a member has created on Today and not yet submitted.
 - **Project board, Summary tab:** a sortable 30-day table per member, with on-time plans, late and missing plans and EODs, entry outcomes, completed items, overruns and blockers raised. It has the same member and tag filters as the Day tab.
 - **Instant blocker alerts**, and the right to resolve blockers in their project.
 - **Digests** when plans or EOD updates are missing, work is not done, or items run over.
@@ -69,7 +70,7 @@ Workspace settings (`/w/[ws]/settings`, linked from the app bar) with five tabs:
 
 | Tab | What it does |
 |---|---|
-| Users | Create accounts with a temporary password and a role, add existing users (suggested as you type), make admins, reset passwords, deactivate, reactivate, remove |
+| Users | Create accounts with a temporary password and a role, add existing users (suggested as you type), make admins, reset passwords, deactivate, reactivate, remove; 10, 25 or 50 rows a page |
 | Projects | Create, rename, archive and un-archive projects; add members and set leads |
 | Schedule | Timezone, working days, plan-due and EOD-due times |
 | Tags | Rename, recolour or delete the workspace's tags |
@@ -78,7 +79,7 @@ Workspace settings (`/w/[ws]/settings`, linked from the app bar) with five tabs:
 ### For the Super Admin
 
 - **Admin console** (`/admin`): create workspaces; create, reset, demote or remove workspace admins; and add, reset or remove other Super Admins (never yourself, never the last one).
-- Sees every workspace in the organisation.
+- Sees every workspace in the organisation. There can be several Super Admins; each has the same rights.
 
 > **No self sign-up and no email.** Admins create every account. New and reset accounts get a temporary password that must be changed at the first login.
 
@@ -90,7 +91,7 @@ Each workspace has its own timezone, working days, holidays and two due times: *
 
 1. **Morning, before plan-due.** The member opens Today, picks work items for each project and submits the plan. A plan submitted after plan-due is marked late. "No work on this project today" covers days with nothing to do.
 2. **During the day.** The member adds or removes entries and creates new work items from Today when needed. If a submitted plan loses its last entry, it goes back to not submitted and must be submitted again. A blocker can be raised on any item, and the project's leads are alerted at once.
-3. **End of day, before EOD-due.** The member sets each entry to Done, Partial or Not done. Partial and Not done need a note. An over-estimate item needs an overrun reason and a new estimate. Submitting is final: the update is recorded on the board and the project leaves Today, which shows only a "Day closed" line and a link to the board.
+3. **End of day, before EOD-due.** The member sets each entry to Done, Partial or Not done. Done closes the work item. Partial and Not done need a note. An over-estimate item needs an overrun reason and, unless it is Done, a new estimate. Submitting is final: the update is recorded on the board and the project leaves Today, which shows only a "Day closed" line and a link to the board.
 4. **Next morning.** A missing EOD for yesterday can still be posted until plan-due. Then the day **locks**: entries left without an update count as Not done ("no EOD").
 
 Nothing is late or missing on a non-working day or a holiday, and full-day leave excuses the day.
@@ -102,11 +103,11 @@ Every plan entry points to a real work item, so each planned day adds to that it
 - On the Board's **Day** tab, a lead picks a date and optionally one member. The tab shows counts (plans, missing plans, EODs, missing EODs, leave, open blockers, over-estimate items), one row per member with their entries, and panels for over-estimate items and open blockers.
 - On the Board's **Summary** tab, a lead sees the last 30 days per member, filtered by member or tag if needed. Clicking a name opens that member's most recent day on the Day tab.
 - A member sees a read-only board with only their own row, the over-estimate items assigned to them and the blockers on their items. Their Summary tab shows only their own row.
-- On the **Work items** tab, leads, workspace admins and the Super Admin see every item. A member sees only items assigned to them, items they reported and unassigned items; someone else's item gives "Not found", even by link.
+- On the **Work items** tab, leads, workspace admins and the Super Admin see every item except another member's unsubmitted Today items. A member sees only items assigned to them, items they reported and unassigned items; someone else's item gives "Not found", even by link.
 
 ### Tags
 
-Tags are free-form labels on work items, such as `frontend` or `client-x`. They belong to the workspace and are shared by its projects. Anyone in a project can add a tag by typing its name; a typed name is kept even if you click away without pressing Enter. Every new work item needs at least one tag, whether it is created on the Work items page or from Today. They filter the **Work items** list and both Board tabs: the Day tab narrows each person's entries, and the Summary tab narrows its per-item columns, so a lead can focus on one stream of work.
+Tags are free-form labels on work items, such as `frontend` or `client-x`. They belong to the workspace and are shared by its projects. Anyone in a project can add a tag by typing its name or picking a suggestion; a typed name is kept even if you click away without pressing Enter. A new tag takes the workspace's least-used preset colour. Every new work item needs at least one tag, whether it is created on the Work items page or from Today. They filter the **Work items** list and both Board tabs: the Day tab narrows each person's entries, and the Summary tab narrows its per-item columns, so a lead can focus on one stream of work.
 
 ### Alerts
 
@@ -290,10 +291,10 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 ├── src/
 │   ├── app/                Next.js App Router
 │   │   ├── (auth)/         login and change-password
-│   │   ├── (app)/          today, leave, admin, and w/[ws]/… (project, board, work items, settings)
+│   │   ├── (app)/          today, leave, profile, admin, and w/[ws]/… (project, board, work items, settings)
 │   │   └── api/            Better Auth, the notification bell and the cron tick
 │   ├── components/         feature UI (today, board, work-items, blockers, bell), register/ layout pieces, ui/ primitives
-│   ├── lib/                shared helpers: validation, tags, day lock, formatting, useAction
+│   ├── lib/                shared helpers: validation, tags, day lock, formatting, paging, useAction
 │   └── server/             server-only code
 │       ├── actions/        Server Actions called by forms
 │       ├── services/       business rules behind the actions
@@ -302,6 +303,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │       ├── scheduler/      runDueChecks and the digests
 │       ├── db/             Drizzle client and schema
 │       ├── authz.ts        the can() permission module
+│       ├── work-item-visibility.ts  who sees which work items
 │       └── time.ts         timezone and working-day helpers
 ├── drizzle/                generated SQL migrations
 ├── scripts/                seed, demo seed, tick, tick loop, password reset

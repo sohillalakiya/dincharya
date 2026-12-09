@@ -22,7 +22,7 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 ## Account creation
 
 - There is no self sign-up.
-- The Super Admin creates workspace admin accounts. Workspace admins create user accounts in their own workspace.
+- A Super Admin creates workspace admin accounts. Workspace admins create user accounts in their own workspace.
 - Creating or adding a user picks their role in the workspace: Member (the default) or Admin. A workspace admin may choose Admin in their own workspace. See [Workspace roles](#workspace-roles).
 - A new account gets a temporary password and `must_change_password`.
 - Adding an email that already has an account links that account to the workspace. It never creates a second account, and never changes its password. If the person was removed from the workspace before, the membership is restored.
@@ -60,7 +60,7 @@ The same form changes a password voluntarily. It needs the current password, and
 ## Reset password
 
 - An admin sets a new temporary password, which sets `must_change_password` again.
-- The Super Admin can reset anyone.
+- A Super Admin can reset anyone, including another Super Admin (from `/admin`).
 - A workspace admin can reset only plain users (not admins) whose every workspace membership is in workspaces that admin administers. A user in no workspace can be reset only by the Super Admin.
 - This limit stops an admin of workspace A from resetting the password of someone who is also in workspace B and then logging in as them there (agent's call, for security).
 - A reset revokes the user's open sessions (agent's call).
@@ -122,6 +122,13 @@ The same form changes a password voluntarily. It needs the current password, and
 | New password and confirmation differ | `VALIDATION`, "Passwords do not match" |
 | New password same as the current one | `VALIDATION`, "New password must be different from the current password" |
 | Too many login attempts | "Too many attempts. Try again later." |
+| Super Admin adds someone who is already a Super Admin | `VALIDATION`, "Already a Super Admin" |
+| Super Admin adds an email from another organisation | `NOT_FOUND` |
+| Super Admin tries to remove their own Super Admin access | `VALIDATION`, "You cannot change your own access" |
+| Super Admin removes the last active Super Admin | `VALIDATION`, "The last Super Admin can't be removed" |
+| Remove Super Admin on someone who is not one | `NOT_FOUND` |
+| Anyone else tries to add, remove or list Super Admins | `NOT_FOUND` |
+| Empty or over-long name on `/profile` | `VALIDATION`, "Name is required" or "Name is too long"; the name is unchanged |
 
 ## Acceptance criteria
 
@@ -136,3 +143,7 @@ The same form changes a password voluntarily. It needs the current password, and
 - [x] A deactivated user cannot log in, and their open sessions stop working.
 - [x] A reactivated user can log in again with their existing password, and still has their workspace and project memberships.
 - [x] A user removed from a workspace no longer sees it in the switcher, is left out of its checks, and opening its pages returns `NOT_FOUND`. Their past plans still show on the board for earlier dates.
+- [x] A Super Admin can make an existing account a Super Admin (its password and roles unchanged) or create a new one that must change its temporary password. A workspace admin can't (`NOT_FOUND`).
+- [x] Removing a Super Admin clears both flags and keeps their workspace roles. Nobody can remove themselves, the last active Super Admin can't be removed, and two Super Admins removing each other at once leave one of them.
+- [x] One Super Admin can reset another's password.
+- [x] Anyone can change their own name on `/profile`. The name is trimmed, the email is unchanged, and an empty or over-long name fails with `VALIDATION`.

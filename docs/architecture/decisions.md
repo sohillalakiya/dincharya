@@ -48,7 +48,7 @@ Design approved by the user on 2026-12-02.
 - shadcn/ui components.
 - Bell polling every 30 seconds.
 - Members can read teammates' plans (replaced 2026-12-07: on the board a member sees only their own plans and items; leads and admins see everyone's).
-- Edit windows for plan and EOD.
+- Edit windows for plan and EOD (for the EOD, replaced 2026-12-08: a submitted EOD is final).
 - "No work today" option.
 - Alerts go to workspace admins when a project has no lead.
 - Default timezone Asia/Kolkata.
@@ -72,7 +72,7 @@ Added with the "work items first" change (agent's calls):
 - Planning an unassigned item assigns it to the planner. The first planning moves the item to `in_progress`.
 - Members can plan only items assigned to them or unassigned.
 - Over estimate means days worked > the estimate rounded up, because days worked are whole days.
-- A new estimate must be greater than days worked. Marking the item complete at the same EOD needs only the reason.
+- A new estimate must be greater than days worked. Marking the item complete at the same EOD needs only the reason (from 2026-12-09, choosing Done is what marks it complete).
 - Overrun and re-estimate notes cannot be deleted.
 - An item with any plan entry cannot be deleted, only cancelled (replaced 2026-12-07: any item can be deleted, planned or not. See below).
 - Blockers attach to the work item, not to one day's entry.
@@ -82,7 +82,7 @@ Added with tags (agent's calls):
 - Any project member can add or remove tags on a work item.
 - Tag name: 1-30 characters; letters, digits, spaces, `-` and `_`. A case-insensitive match reuses the existing tag.
 - At most 10 tags per work item.
-- 8 preset colours; a new tag gets a default colour.
+- 8 preset colours; a new tag gets a default colour (changed 2026-12-08: the workspace's least-used preset).
 - Unused tags stay until an admin deletes them.
 - No notifications for tag changes.
 - A tag filter shows items that have any of the selected tags.
@@ -103,7 +103,7 @@ Added with the readiness review on 2026-12-02 (agent's calls):
 - **Leads are participants:** they post plans and EOD updates and are checked like members.
 - **Workspace slug:** used in `/w/[ws]`; lower-case letters, digits and `-`, 2-40 characters, unique per organisation; filled from the name and editable at creation; fixed afterwards so stored links stay valid. Project keys are fixed after creation for the same reason.
 - **Membership history:** `joined_at` and `removed_at` on workspace and project memberships. Removal is soft. Adding the person again starts a new period. The board also shows a member on any date they have a plan.
-- **EOD storage:** `plan_entries.item_completed`. An overrun note has no new estimate when the item was completed. Days worked count only submitted plans. "No work today" is never late.
+- **EOD storage:** `plan_entries.item_completed` (from 2026-12-09 it is written as status Done). An overrun note has no new estimate when the item was completed. Days worked count only submitted plans. "No work today" is never late.
 - **Day lock is calculated when read.** Nothing is written when a day locks. Notifications show the state at send time and are not re-sent. A missing EOD for yesterday can be sent until plan-due (a submitted one is final from 2026-12-08).
 - **New actions:** reactivate a user, rename and un-archive a project, un-cancel a work item, demote or remove a WS admin (Super Admin), remove a plain user from a workspace (WS admin), and remove leave.
 - **Super Admin navigation:** the switcher lists every workspace for the Super Admin, and `/admin` workspace rows link to their settings.
@@ -136,17 +136,31 @@ Added on 2026-12-07 (user's calls):
 - **Today items are private until submitted.** An item created from Today is seen only by its creator until it is first in a submitted plan (or gets a blocker, or is assigned to someone else), then stays visible. Items made on the Work items screen are visible at once. Stored as `work_items.shared_at`.
 - **Adding after submitting is the member's choice.** Once the plan is submitted, "+ New work item" only creates the item, then asks "Add to plan & submit" or "Not now". Keep and Add in suggestions and search read "Add & submit", because adding to a submitted plan sends it at once.
 
+Also on 2026-12-07 (asked for by the user; the details are agent's calls):
+- **Today's search suggests as you type,** 250 ms after the last keystroke (Enter searches at once); the Search button is gone.
+- **Edit and Edit tags in the Work items row menu,** besides Delete, so a lead can fix a member's item from the list. Edit (title, description, type, priority) is for the reporter, leads, WS admins and the Super Admin; Edit tags for any project member.
+- **Tags in the Edit form.** Tag changes wait for Save and are saved with the other fields in one transaction. The separate Edit tags stays for members who can tag but not edit.
+
 Added on 2026-12-08 (user's calls):
 - **A submitted EOD is final and leaves Today.** A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted". The project then shows only a "Day closed" line on Today, with a link to the member's row on the board, which is the record for the member and for leads and admins. Yesterday's section appears only while that EOD is missing. "No work today" is not closed this way, so it can still be undone. Replaces "the EOD can be edited until the next working day's plan-due".
-- **A member sees only their own work items.** On the Work items tab, the item page and everywhere items are read or acted on, a plain member sees items assigned to them, reported by them, or unassigned; someone else's item gives `NOT_FOUND`. Leads, WS admins and the Super Admin see every item, as on the board. The Work items assignee filter is hidden for members. A member also stops seeing a blocker they raised on an item now assigned to someone else.
+- **A member sees only their own work items.** On the Work items tab, the item page and everywhere items are read or acted on, a plain member sees items assigned to them, reported by them, or unassigned; someone else's item gives `NOT_FOUND`. Leads, WS admins and the Super Admin see every item, as on the board. The Work items assignee filter is hidden for members (changed later that day: see assignee filter tokens below). A member also stops seeing a blocker they raised on an item now assigned to someone else.
 - **More than one Super Admin.** A Super Admin can add another on `/admin` (an existing account by email, or a new one with a temporary password) and remove one, but never themselves and never the last active one. A Super Admin can also reset another's password there. The seed still creates only the first. Replaces the "2 or more Super Admins" item under "Considered, not taken".
 - **Tags are required on create.** A work item created on the Work items page or from Today needs at least one tag; edits may still remove them. A tag typed but not entered is kept when the box loses focus, since clicking Create straight after typing used to drop it.
 - **Suggestions show tags,** like the search results.
 - **Today's project name opens the board,** not the Work items list.
 - **Drop asks first.** Dropping a suggestion opens a confirmation; it still only hides the row until reload, with nothing saved.
-- **Work items: created-date filter and pages.** From / To on the created day, in the workspace's timezone; 25 items a page, the tally counting all matches.
+- **Work items: created-date filter and pages.** From / To on the created day, in the workspace's timezone; 25 items a page, the tally counting all matches (changed later that day: see paged lists below).
 - **Create without planning.** Today's **+ New work item** offers **Create only** next to **Create & add to plan**. A created-only item is assigned to the member and private to them until it is in a submitted plan. Today lists the member's own open items not in the plan under **Your open items**, with one-click Add.
 - **Past days on Today.** The calendar leaf opens earlier days at `/today?date=…`, read-only, showing only the member's own plans, entries and EOD states.
+- **Paged lists.** The Work items list and Settings > Users show 10 rows a page by default, with a 10 / 25 / 50 "Rows per page" picker (`?size=`), through one shared Pager. Replaces 25 items a page.
+- **Assignee filter tokens.** The Work items assignee filter also offers "Me and unassigned" (`mine`) and "Unassigned" (`none`); a plain member gets those and All, but no one else's name. Today links each project to its Work items list filtered to `mine`.
+- **Anyone can change their own name** on `/profile`. The email stays read-only.
+- **EOD rows are an accordion:** one row open at a time, the first by default; a failed submit opens the first row with an error.
+- **A small live clock** beside Today's date, in the workspace's timezone.
+- **New tags rotate colours.** A tag created by name takes the workspace's least-used preset colour, instead of always the first.
+
+Added on 2026-12-09 (user's call):
+- **The EOD status alone decides completion.** Done at EOD closes the work item (`done`, `completed_at`, and `item_completed` on the entry); Partial and Not done leave it open and still need a note. The "Work item complete" toggle is gone. A row starts at Done only if the entry was ticked "Goal done" during the day; otherwise the form asks "Pick a status". An over-estimate item marked Done needs only the reason; a new estimate sent with it is ignored.
 
 ## Considered, not taken (2026-12-02 review)
 
@@ -179,6 +193,14 @@ Replaced on 2026-12-07:
 - Members can read teammates' plans on the board. Replaced by the member-only board.
 - A work item with any plan entry cannot be deleted, only cancelled. Replaced by deleting planned work items.
 - "+ New work item" always adds the new item to today's plan. Once the plan is submitted, it now only creates the item and asks.
+
+Replaced on 2026-12-08:
+- The EOD can be edited until the next working day's plan-due. Replaced by the final EOD.
+- One Super Admin per organisation. Replaced by adding and removing Super Admins on `/admin`.
+- 25 work items a page. Replaced by paged lists, 10 a page by default.
+
+Replaced on 2026-12-09:
+- The "Work item complete" toggle on each EOD row. Replaced by Done closing the work item.
 
 ## Rejected options
 

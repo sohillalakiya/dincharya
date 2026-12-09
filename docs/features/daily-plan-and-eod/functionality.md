@@ -14,7 +14,7 @@ Every project member posts a daily plan and an EOD update for each of their proj
 
 1. **Morning:** the member picks work items for each project and submits the plan, which sets `plan_submitted_at`. A plan submitted after plan-due sets `late_plan = true`, but only on a working day: a weekend or a workspace holiday has no due times, so a plan made then is never late.
 2. **During the day:** the member adds and removes entries and marks today's goals done.
-3. **End of day:** the member sets today's status and a note for each entry, which sets `eod_submitted_at`. An EOD update submitted after EOD-due sets `late_eod = true`, on a working day only, as for plans.
+3. **End of day:** the member sets a status for each entry, with a note where one is needed, which sets `eod_submitted_at`. An EOD update submitted after EOD-due sets `late_eod = true`, on a working day only, as for plans.
 4. **After the EOD:** the update is the day's record, on the project board for the member (their own row) and for leads and admins (every row). It leaves the member's `/today`: the project shows only a "Day closed" summary with a link to that record (user's call, 2026-12-08).
 
 There is one `day_plans` row per user, project and date, and one `plan_entries` row per planned work item on that day.
@@ -35,8 +35,8 @@ The next morning, the plan form suggests the member's work items that were in th
 ## EOD
 
 - **Status** per entry: `done`, `partial` or `not_done`. A note is required for `partial` and `not_done`.
-- **Done means the work item is finished** (user's call, 2026-12-09): it sets the work item to `done` and `item_completed` on the entry. `partial` and `not_done` leave the item open, so a multi-day item is reported as Partial until its last day. There is no separate "Work item complete" toggle any more (before 2026-12-09 there was, and Done only described today's goal).
-- Every entry in the plan needs a status. A missing row fails with `VALIDATION` "Every entry needs a status".
+- **Done means the work item is finished** (user's call, 2026-12-09): it sets the work item to `done` with `completed_at`, and `item_completed` on the entry. `partial` and `not_done` leave the item open, so a multi-day item is reported as Partial until its last day. There is no separate "Work item complete" toggle any more (before 2026-12-09 there was, and Done only described today's goal).
+- Every entry in the plan needs a status. The form checks this before sending and marks each row without one "Pick a status". On the server a missing row fails with `VALIDATION` "Every entry needs a status".
 - **Overrun prompt:** an entry whose work item is over estimate needs an overrun reason and a new estimate greater than days worked. The new estimate is not needed when the status is Done; the overrun note then has no new estimate, and any new estimate sent is ignored. See [work-items](../work-items/functionality.md#overrun).
 - **Submitting is final** (user's call, 2026-12-08). A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted" and changes nothing. Before 2026-12-08 a submitted EOD could be edited until the next working day's plan-due.
 
@@ -89,8 +89,8 @@ The next morning, the plan form suggests the member's work items that were in th
 | entry.today_note | string | no | up to 500 chars | empty |
 | eod.status | enum | yes | done, partial, not_done | none |
 | eod.note | string | if partial or not_done | 1-1 000 chars | none |
-| eod.overrun_reason | string | if the item is over estimate, on the first submit | 1-1 000 chars | none |
-| eod.new_estimate_days | number | if over estimate and status is not done, on the first submit | greater than days worked, up to 60, step 0.5 | none |
+| eod.overrun_reason | string | if the item is over estimate | 1-1 000 chars | none |
+| eod.new_estimate_days | number | if over estimate and status is not done | greater than days worked, up to 60, step 0.5 | none |
 
 ## Edge cases
 

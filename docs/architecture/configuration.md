@@ -47,7 +47,7 @@ Package manager: pnpm (agent's call).
 
 - It creates the organisation named `ORG_NAME` if no organisation exists.
 - It creates a Super Admin from `SUPERADMIN_EMAIL` and `SUPERADMIN_PASSWORD` if no Super Admin exists, with `must_change_password` set.
-- It is idempotent: a second run changes nothing. It never resets a password or creates a second Super Admin.
+- It is idempotent: a second run changes nothing. It never resets a password or creates a second Super Admin. More Super Admins are added on `/admin` by an existing one.
 - The app itself never seeds at start-up.
 
 ## Local setup

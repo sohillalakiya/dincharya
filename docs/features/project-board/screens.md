@@ -45,7 +45,7 @@ The members shown for that date (see [functionality.md](functionality.md#data-sh
 **Member sheets:** one per member, with:
 - **Plan state:** Plan submitted, Plan late, No plan, No work today, On leave (full day, or half day before plan-due), Plan not yet due (before plan-due, or on a future date), or Not a working day. Half-day leave also shows a "Half-day leave (AM/PM)" tag.
 - **EOD state:** EOD submitted, EOD late, Missing EOD, or EOD not yet due. Empty when there is no plan, the plan is "no work today", or the day is not a working day and no EOD update came in.
-- **Entries:** for each planned work item: number and title, type, priority, tags, today's note, EOD note, today's status, "Marked complete" or "Not completed", and an "Over estimate" badge showing days worked against the estimate. On a locked day, an entry with no EOD shows as Not done ("no EOD"). With none, "No entries."
+- **Entries:** for each planned work item: number and title, type, priority, tags, today's note, EOD note, today's status, "Marked complete" (EOD status Done) or "Not completed", and an "Over estimate" badge showing days worked against the estimate. On a locked day, an entry with no EOD shows as Not done ("no EOD"). With none, "No entries."
 - **Open blockers** on work items assigned to that member.
 
 ### Over-estimate panel

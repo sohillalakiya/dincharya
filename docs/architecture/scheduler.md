@@ -29,7 +29,7 @@ For each workspace, in that workspace's timezone, for **today and the previous w
 1. Skip today if it is not a working day or is a holiday. The previous working day is always checked.
 2. Find eligible members for each project: a member of the project on that date (see [data-model.md](data-model.md#calculated-values)), not deactivated, and not on full-day leave. Half-day leave counts as working. Leads are eligible too, because leads are participants.
 3. **After plan-due:** for each project, collect the eligible members with no submitted plan. If there are any, send one `plan_missing` notification to each lead, and, for today only, one `plan_reminder` to each of those members.
-4. **After EOD-due:** for each project, build the digest. If it has anything to report, send one `eod_digest` to each lead. An empty digest is not sent (agent's call).
+4. **After EOD-due:** for each project, build the digest. If it has anything to report, send one `eod_digest` to each lead. An empty digest is not sent (agent's call). Over-estimate items still private to their creator (`shared_at` not set) are left out of the digest.
 5. A project with no lead sends its alerts to the workspace admins (agent's call).
 6. Archived projects are skipped.
 

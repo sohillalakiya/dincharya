@@ -22,7 +22,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 ## `/profile`: your own details (user's call, 2026-12-08)
 
-- Reached from **Profile** in the user menu in the header, above **My leave**.
+- Reached from **Profile** in the user menu in the header, above **My leave**. Titled "Profile", with a Back button.
 - **Name:** editable, with **Save**. Saving shows a "Name updated" toast, and the header's name and initials change at once.
 - **Email:** shown greyed out, with the hint that it can't be changed.
 - Rules: [functionality.md](functionality.md#changing-your-own-name-users-call-2026-12-08).
@@ -39,14 +39,14 @@ Rules behind these screens: [functionality.md](functionality.md).
 User's call, 2026-12-08. Rules: [functionality.md](functionality.md#super-admins-users-call-2026-12-08).
 - A list of the organisation's Super Admins with name, email and status (Active or Deactivated, plus "Password change pending"). The viewer's own row has a "You" tag and no actions.
 - For each other Super Admin, in the row menu: **Reset password** (an inline form with **Generate**; the new password is shown once) and **Remove Super Admin**. Remove asks for confirmation, saying the person keeps their account and workspace and project roles.
-- **Add a Super Admin:** name, email and temporary password (with **Generate**), then **Make Super Admin**. If the email already has an account, that account is made Super Admin and its password is left unchanged; the toast then names them ("Nora is now a Super Admin"). The section says that a Super Admin can do everything, in every workspace.
+- **Add a Super Admin:** name, email and temporary password (with **Generate**), then **Make Super Admin**. A new account shows the toast "Super Admin added". If the email already has an account, that account is made Super Admin and its password is left unchanged; the toast then names them ("Nora is now a Super Admin"). The section says that a Super Admin can do everything, in every workspace.
 
 ## `/w/[ws]/settings/users`: Users tab (workspace admins)
 
 The bare `/w/[ws]/settings` redirects here before anything renders, and every link to a workspace's settings points here directly.
 
 - A list of workspace members with name, email, workspace role, projects and status (Active or Deactivated, plus "Password change pending" while a temporary password is unchanged), under a count such as "5 people in this workspace, 4 active." Removed members are not listed.
-- **Pages** (user's call, 2026-12-08): the same pager as the Work items list, 10 people a page by default, with **Rows per page** (10, 25 or 50). The count above still counts everyone.
+- **Pages** (user's call, 2026-12-08): the same pager as the Work items list, 10 people a page by default, with **Rows per page** (10, 25 or 50, kept in the URL as `?size=`). The count above still counts everyone.
 - **Create user:** name, email, temporary password and **Role** (Member or Admin, Member by default). A "Generate" button fills in a random temporary password (agent's call). The password is shown once, with a Copy button, so the admin can pass it on, since the MVP sends no email. If the email already has an account, it is linked instead and the form says "Existing account linked; password unchanged."
 - **Add existing user:** an email field with suggestions, and **Role** (Member by default). Typing two or more characters of a name or email lists matching accounts under the field (name, email, and a red Deactivated tag where it applies); picking one with the mouse or the arrow keys and Enter fills in the email. It links the account to this workspace, or restores a removed member. See [functionality.md](functionality.md#suggestions-when-adding-an-existing-user).
 - For each user, in the row menu: **Make admin** (a plain member), **Make member** (an admin; Super Admin only), **Reset password**, **Deactivate** or **Reactivate**, and **Remove from workspace**. Only the actions the admin is allowed show. See [functionality.md](functionality.md#workspace-roles) and [functionality.md](functionality.md#reset-password).

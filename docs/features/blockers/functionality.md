@@ -5,8 +5,9 @@ Screens: [screens.md](screens.md). Table: `blockers` in [data-model.md](../../ar
 ## Raising a blocker
 
 - A blocker belongs to a work item, not to one day's plan entry. It can be raised from a `/today` entry or from the work item page.
-- Any project member can raise a blocker on a work item in their project. Workspace admins and the Super Admin can too. Anyone else, or a deleted work item, gets `NOT_FOUND`.
-- A blocker can be raised on an item in any status, and from a Today entry even after the EOD is submitted.
+- Any project member can raise a blocker on a work item in their project that they can see. Workspace admins and the Super Admin can too. Anyone else, a deleted work item, or an item the actor cannot see (see [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08)) gets `NOT_FOUND`.
+- A blocker can be raised on an item in any status. On `/today` it is raised from a plan entry until the EOD is submitted; after that the entries leave Today, so it is raised from the work item page.
+- Raising a blocker on an item that is still private to its creator (made on Today and not yet in a submitted plan) shares it with the project, because the leads are told about it. See [work-items](../work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
 - `raised_on` is the date in the workspace's timezone when the blocker is raised. The 30-day member summary counts blockers by this date.
 - In the same transaction, every lead of the project gets a `blocker_raised` notification that links to the work item. Blockers alert at once, not at the end of the day.
 - A project with no lead alerts the workspace admins instead (agent's call).

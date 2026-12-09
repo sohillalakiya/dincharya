@@ -9,13 +9,15 @@
   - the over-estimate rule (including 0.5-day estimates) and estimate validation
   - the day lock: entries still `planned` on a locked day read as `not_done`
   - board plan and EOD states, including non-working days, and the 30-day summary maths
-  - tag name rules, workspace slug rules, password rules and membership dates
+  - tag name rules, a new tag's colour (the workspace's least-used preset), workspace slug rules, password rules and membership dates
   - the action wrapper, result helpers, environment parsing, the cron secret check, logs and the next tick time
   - the demo seed's local-database guard
   - the create forms' required tags (an empty or blank-only tag list fails)
-  - the Work items page and date parameters: bad dates dropped, From after To swapped, pages clamped (`paging.test.ts`)
+  - the paged lists' parameters: page sizes 10, 25 and 50 (`?size=`, default 10), bad dates dropped, From after To swapped, pages clamped (`paging.test.ts`)
+  - date and time formatting in the workspace's timezone, including Today's clock with seconds
 - **Vitest integration tests on a real Postgres** (`tests/integration`, Vitest project `integration`, `pnpm test:integration`). They run against `TEST_DATABASE_URL`, one file at a time; `tests/global-setup.ts` applies the migrations first. Locally the database runs in Docker Compose; in GitHub Actions it is a Postgres service container.
-  - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete), tags, plans, EOD updates, blockers, leave and holidays
+  - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete, editing fields and tags in one save), tags (a new tag's colour rotation), plans, EOD updates, blockers, leave and holidays
+  - changing your own name (`update-my-name.test.ts`): only the signed-in user, trimmed, email unchanged
   - deleting a planned work item: entries leave open plans, and today's emptied submitted plan goes back to not submitted
   - `pnpm db:seed` run twice, and the demo seed
   - `runDueChecks` with a fixed `now`, eligibility, idempotency, and catch-up of the previous working day
@@ -23,9 +25,11 @@
   - 30-day member summary counts (expected days, on-time %, completed items) against seeded data, including a member who joined or was removed inside the range
   - the board for a past date filtered to one member, and a plain member seeing only their own row
   - Your open items: the member's own open items, including a created-only one the lead can't see yet; excluding unassigned, other people's, closed, deleted, planned and suggested items; the cap and total (`my-open-items.test.ts`)
-  - the Work items created-date filter in the workspace's timezone, and a past day on Today (only the member's own plans, no suggestions or pending yesterday)
+  - the Work items created-date filter in the workspace's timezone, the assignee filter's `mine` and `none`, and a past day on Today (only the member's own plans, no suggestions or pending yesterday)
   - adding and removing Super Admins: promote or create, both flags set and cleared, not yourself, never the last active one, two removing each other at once, and resetting another Super Admin's password
+  - an item created from Today stays private to its creator until it is in a submitted plan, gets a blocker or is assigned to someone else; an item from the Work items page is shared at once (`work-item-visibility.test.ts`)
   - which work items a plain member sees (own, reported or unassigned, not someone else's) against leads, WS admins and the Super Admin
+  - EOD Done closes the work item (and ignores a stray new estimate); Partial and Not done leave it open
   - a submitted EOD is final: a second submit, or two racing ones, is refused; Today then offers no suggestions for that project, and Yesterday shows only a missing EOD
   - leave and holiday skips
   - cross-project access
@@ -35,12 +39,12 @@
   - **Create only** keeps a new item out of the plan; it shows in Your open items, and **Add** puts it in the plan (`daily-plan.spec.ts`).
   - Drop on a suggestion asks first: Cancel keeps it, confirming hides it (`daily-plan.spec.ts`).
   - The calendar leaf opens an earlier day, read-only, with its entries and "Sent" EOD; a future date goes back to Today (`eod.spec.ts`).
-  - The Work items tab shows 25 a page and narrows by created date, in its own Paging Team workspace (`work-items-paging.spec.ts`).
+  - The Work items tab shows 10 a page by default, 25 or 50 on request, and narrows by created date, in its own Paging Team workspace (`work-items-paging.spec.ts`).
   - A Super Admin adds another Super Admin, who logs in, changes the temporary password and has the Admin console; once removed, their Admin link is gone (`super-admins.spec.ts`).
   - A WS admin creates a user, adds them to a project, and later removes them from the workspace.
   - A member keeps a suggestion, picks an item from search, creates a work item (with a tag), and submits the plan; a work item created after submitting is added only with "Add to plan & submit". The project's name links to its board.
-  - A work item is created with tags, filtered by tag, re-estimated, and the lead sees it over estimate; another item is deleted from the list's row menu.
-  - A member submits an EOD update with an overrun reason and new estimate; the project then shows "Day closed" and links to the member's row on the board, which holds the EOD. They then raise a blocker that alerts the lead.
+  - A work item is created with tags, filtered by tag, re-estimated, and the lead sees it over estimate and edits it and its tags from the list's row menu; another item is deleted from the row menu.
+  - A member submits an EOD update: with no status picked it asks for one, Partial needs a note, Done closes its work item, and an over-estimate item takes an overrun reason and new estimate; the project then shows "Day closed" and links to the member's row on the board, which holds the EOD. They then raise a blocker that alerts the lead.
   - A tick runs, and the lead sees the digest in the bell; a member with no plan gets a `plan_reminder`.
   - The board's date and member filters and Summary sort; a plain member sees only their own row on both tabs.
   - Leave from `/leave` and from the board, and schedule settings.

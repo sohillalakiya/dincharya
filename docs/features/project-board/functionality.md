@@ -24,7 +24,7 @@ A member who asks for someone else's row with `&member=` gets an empty list, not
 
 The user decided that the board answers "who did what on which date" (2026-12-02). There is no separate view.
 - The Day tab opens any date with `?date=YYYY-MM-DD`, and one member with `&member=<userId>` — including a future date, which shows "not yet due" states rather than an error.
-- For each member and date it shows every entry: work item, today's note, today's status, EOD note, whether the item was marked complete, and the member's open blockers.
+- For each member and date it shows every entry: work item, today's note, today's status, EOD note, whether the item was completed (EOD status Done), and the member's open blockers.
 - Leads see this for their projects. Workspace admins see it for every project in their workspace. The Super Admin sees every project. A member sees only their own row.
 - Links with these parameters can be shared and bookmarked. The bell's digest links use them.
 - To see one person across several projects, open each project's board. A cross-project timeline is not in the MVP. See [decisions.md](../../architecture/decisions.md#considered-not-taken-2026-12-02-review).
@@ -37,6 +37,7 @@ The user decided that the board answers "who did what on which date" (2026-12-02
 - **EOD state** comes from `eod_submitted_at` and `late_eod`. Before EOD-due it shows "not yet due". After EOD-due, a member with a submitted plan (not "no work") and no EOD update is "missing EOD". A member with no plan has no EOD state. On a non-working day nothing is due: a submitted EOD update shows as submitted, never late, and a missing one shows no EOD state, not "missing EOD".
 - **Locked days:** an entry still `planned` on a locked day shows as Not done, with "no EOD". See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md#yesterdays-eod-and-day-lock-agents-call).
 - **A member's open blockers** are open blockers on work items assigned to that member.
+- Over-estimate items and open blockers follow the work item visibility rule: an item still private to its creator is left out, and so, for a plain member, is one assigned to someone else that they did not report. See [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
 - Over-estimate items are work items whose days worked are greater than the current estimate rounded up. See [work-items](../work-items/functionality.md#estimate-and-days-worked).
 - The open blockers panel shows every open blocker in the project that the viewer may see (see the table above), whatever its date.
 - **Counts** cover the members, blockers and over-estimate items the viewer sees for that date. The member filter does not change them. "Plans submitted" includes "no work today"; "on leave" includes half-day leave.
@@ -63,7 +64,7 @@ The Summary tab shows patterns over time, not just one day.
 | Late EODs | Expected days with `late_eod = true` |
 | Missing EODs | Expected days with a submitted plan (not "no work") but no submitted EOD update |
 | Entries done / partial / not done | Count of the member's `plan_entries` in submitted plans, by EOD status, in the range; entries left `planned` on a locked day count as not done, and entries still `planned` on a day not yet locked are not counted |
-| Work items completed | Items assigned to the member whose `completed_at` falls in the range |
+| Work items completed | Items assigned to the member whose `completed_at` falls in the range; shared items only, not one still private to its creator |
 | Overruns | `overrun` notes written by the member in the range |
 | Blockers raised | Blockers raised by the member with `raised_on` in the range |
 

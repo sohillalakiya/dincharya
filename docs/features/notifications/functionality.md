@@ -31,7 +31,7 @@ One `eod_digest` per lead per project per day, listing, each as its own section:
 - **Open blockers**, whatever their date, with who raised them and when
 - **Over estimate:** work items that are still Open or In progress, with original estimate, current estimate, days worked and the latest overrun reason. Done and Cancelled items are left out (agent's call, 2026-12-05): they need no follow-up, and would otherwise put the same item in every digest forever.
 
-Work items that were deleted are left out of every section.
+Work items that were deleted are left out of every section. Work items still private to their creator (made on Today and not yet in a submitted plan) are left out of Over estimate; the other sections only hold shared items anyway, since submitting a plan or raising a blocker shares the item. See [work-items](../work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
 
 Sections with nothing in them are left out of the digest. Entry statuses are read through the day lock, like the board: a catch-up digest sent after the lock shows a still-planned entry as Not done with the note "no EOD".
 

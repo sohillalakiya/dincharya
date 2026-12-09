@@ -5,7 +5,7 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 ## Hierarchy
 
 - Organisation -> workspaces -> projects -> members.
-- The Super Admin creates workspaces and assigns workspace admins.
+- Super Admins create workspaces and assign workspace admins. There can be more than one Super Admin. See [users-and-auth](../users-and-auth/functionality.md#super-admins-users-call-2026-12-08).
 - Workspace admins create projects and assign users and leads to projects.
 
 ## Workspace slug

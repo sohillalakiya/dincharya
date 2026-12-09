@@ -16,7 +16,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - **Statuses:**
   - `open`: not started. The item has no plan entries.
   - `in_progress`: set automatically the first time the item is planned. A project member can also set it by hand (Start).
-  - `done`: set by the "work item complete" toggle at EOD, or by a status change. Setting `done` records `completed_at`.
+  - `done`: set when an EOD entry's status is Done (Partial and Not done leave the item open), or by a status change (Mark done). Setting `done` records `completed_at`.
   - `cancelled`: will not be done. Any status can be cancelled, `done` included.
 
   Done, cancelled and deleted items cannot be planned.
@@ -78,8 +78,8 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - An over-estimate item shows an "over estimate" badge on the list, the detail page, `/today` and the board.
 - The next EOD entry on that item requires:
   - an **overrun reason**, and
-  - a **new estimate** greater than days worked, unless the entry also marks the item complete. In that case only the reason is required.
-- The reason is saved as an `overrun` note with the old estimate and the new one. When the item was marked complete, the note has no new estimate. The original estimate is kept.
+  - a **new estimate** greater than days worked, unless the entry's status is Done, which closes the item. In that case only the reason is required, and a new estimate sent anyway is ignored.
+- The reason is saved as an `overrun` note with the old estimate and the new one. When the status was Done, the note has no new estimate. The original estimate is kept.
 - The flag clears when the new estimate covers days worked, and comes back if work runs past it again.
 - Leads see over-estimate items in the EOD digest and on the board. See [notifications](../notifications/functionality.md).
 
@@ -152,9 +152,10 @@ See [notifications](../notifications/functionality.md).
 | Case | Expected behaviour |
 |---|---|
 | Two people create items at the same moment | Each gets its own number; no gaps or duplicates |
-| Item over estimate and completed in the same EOD | Reason required; no new estimate |
-| Item cancelled while planned today | The plan entry stays; EOD for it is still allowed (agent's call) |
+| Item over estimate and marked Done in the same EOD | Reason required; no new estimate (one sent is ignored) |
+| Item cancelled while planned today | The plan entry stays; EOD for it is still allowed (agent's call). An EOD status of Done sets the item to `done` |
 | Item reassigned after it was planned today | Today's entry stays with the member who planned it |
+| A plain member assigns an item they did not report to someone else | Allowed; the item then leaves their list, and its page gives `NOT_FOUND` |
 | Assignee removed from the project | Item keeps the assignee until someone changes it (agent's call) |
 | Delete an item that has plan entries | Allowed; it leaves open plans, and its history is hidden |
 | Delete the only item in today's submitted plan | The plan goes back to "not submitted"; a plan with other items stays submitted |
@@ -178,7 +179,7 @@ See [notifications](../notifications/functionality.md).
 - [x] Creating a work item without a type, a description or an estimate fails with `VALIDATION`.
 - [x] 20 concurrent work item creates in one project get 20 unique numbers with no gaps.
 - [x] A member can delete their own item but not another member's (even one assigned to them), and a lead, a WS admin and the Super Admin can delete any item, planned or not. Deleting a planned item removes it from open day plans and keeps its entries in EOD-submitted plans. Deleting the only item in today's submitted plan puts that plan back to not submitted. Deleted items leave the list but stay in the database.
-- [x] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or marks the item complete with a reason), and the original estimate is kept.
+- [x] When days worked passes the estimate, the item is flagged. The next EOD entry on it fails with `VALIDATION` unless it has a reason and a new estimate (or a reason and the status Done), and the original estimate is kept.
 - [x] A user cannot open another project's work item by URL (`NOT_FOUND`).
 - [x] Typing a new tag name on a work item creates the tag in the workspace and attaches it. Typing an existing name in a different case reuses the existing tag.
 - [x] Adding an 11th tag to one work item fails with `VALIDATION`.
