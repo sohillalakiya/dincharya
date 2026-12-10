@@ -18,21 +18,21 @@ Several steps need the owner's accounts and secrets (GitHub, Vercel, Neon). They
 
 ## Progress
 
-As of 2026-12-05. The pilot runs at https://my-dincharya.vercel.app.
+As of 2026-12-10. The pilot runs at https://my-dincharya.vercel.app. Every deploy check passes, the pilot workspace is set up, and the owner accepted the pilot launch on 2026-12-10. Sprint 10 is closed.
 
 | Check | State |
 |---|---|
 | Tick with the secret returns a JSON summary; without it, 401 | Passed |
 | A manual run of `tick.yml` is green and logs the JSON summary | Passed |
 | The seed ran once on Neon: one organisation, one Super Admin | Passed |
-| The production smoke test passes against the live URL | Passed (5 of 5), also after the UI polish deploy |
-| Preview deployments cannot reach the pilot database | Not checked yet: the owner confirms the four Vercel variables are set for Production only |
+| The production smoke test passes against the live URL | Passed (5 of 5), also after the UI polish deploy, and again on 2026-12-10 |
+| Preview deployments cannot reach the pilot database | Passed: the owner confirmed on 2026-12-10 that the Vercel variables are set for Production only |
 
 Tasks:
 - **10.1, 10.2, 10.5:** done, merged in PR #8.
-- **10.3:** done. Neon Free in Singapore (Postgres 17), Vercel Hobby with functions in `sin1`, migrated and seeded. The Production-only check above is still open.
-- **10.4:** secrets set, manual run green. Still open: the red run with a wrong secret (step 3) and the first scheduled run (step 4).
-- **10.6:** the Super Admin has logged in and created the pilot workspace. Still open: holidays, workspace admins, projects, leads and members, and each member's first login.
+- **10.3:** done. Neon Free in Singapore (Postgres 17), Vercel Hobby with functions in `sin1`, migrated and seeded. All three migrations, `0002_api_tokens` included, are applied on the pilot database (checked 2026-12-10).
+- **10.4:** done. Manual run green. The red run (step 3) happened on 2026-12-05, when the first manual run used the wrong secret and failed with `curl: (22) … 401`. The first scheduled run (step 4) was green on 2026-12-05 at 18:26 UTC, and every scheduled run since has been green. Known limitation, accepted by the owner on 2026-12-10: GitHub delays or skips scheduled runs, so the tick runs about twice a day (gaps of 9 to 13 hours), not every 2 hours. Catch-up still sends each check once, but late.
+- **10.6:** done. Workspace `invinsense` (Asia/Kolkata) with 3 workspace admins, 5 members and project `WEB` (2 leads, 8 members); every account has logged in. Holidays added on 2026-12-10: Republic Day (2027-01-26), Independence Day (2027-08-15) and Gandhi Jayanti (2027-10-02); admins add the company's other holidays under Settings → Holidays. Two unused accounts, created by mistake while adding Mehul (one with a mistyped domain), were deleted the same day; they had no activity.
 
 Found during the deploy:
 - `BETTER_AUTH_URL` first held the wrong URL, so every login failed with `Invalid origin`. The smoke test now signs in with the production origin to catch this.
@@ -119,6 +119,6 @@ Found during the deploy:
 
 ## Done when
 
-- [ ] Every deploy check in the coverage table passes.
-- [ ] The pilot workspace is set up and the first scheduled tick ran green.
-- [ ] The owner accepts the pilot launch.
+- [x] Every deploy check in the coverage table passes.
+- [x] The pilot workspace is set up and the first scheduled tick ran green.
+- [x] The owner accepts the pilot launch (2026-12-10).

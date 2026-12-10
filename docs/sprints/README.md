@@ -2,7 +2,7 @@
 
 Ten sprints build Dinacharya from an empty folder to a pilot on Vercel. Each sprint delivers a working slice of the app, the tests that prove it, and a manual test script you can follow by hand.
 
-Status on 2026-12-09: sprints 1 to 10 are built and merged. Sprint 10 deployed the pilot on 2026-12-05 and the tick runs on GitHub. At its last progress record (2026-12-05), the pilot set-up, a few tick and Vercel checks and the owner's acceptance remained (see [sprint 10](sprint-10-pilot-deploy.md#progress)). Changes after the deploy (PRs #11 to #27) were made outside the sprint plan and are recorded in the feature docs. The sprint files are a historical record of the plan and are not updated for those changes. The user starts each sprint with an explicit request and accepts it at the end.
+Status on 2026-12-10: sprints 1 to 10 are built, merged and accepted. Sprint 10 deployed the pilot on 2026-12-05, the tick runs on GitHub, and the owner accepted the pilot launch on 2026-12-10 (see [sprint 10](sprint-10-pilot-deploy.md#progress)). Changes after the deploy (PRs #11 to #30) were made outside the sprint plan and are recorded in the feature docs. The sprint files are a historical record of the plan and are not updated for those changes. The user starts each sprint with an explicit request and accepts it at the end.
 
 ## Sprints
 
