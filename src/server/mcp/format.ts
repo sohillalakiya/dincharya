@@ -177,6 +177,7 @@ function boardEntry(key: string, e: BoardEntry) {
 export function formatBoardDay(key: string, b: BoardDay) {
   const tz = b.calendar.timezone;
   const blocker = (x: BoardDay["openBlockers"][number]) => ({
+    blockerId: x.id,
     item: itemRef(key, x.workItemNumber),
     title: x.workItemTitle,
     description: x.description,

@@ -1,8 +1,9 @@
-import { inArray } from "drizzle-orm";
-import { workspaces } from "@/server/db/schema";
+import { and, eq, inArray, isNull } from "drizzle-orm";
+import { dayPlans, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { listSwitcher } from "@/server/queries/switcher";
 import { AppError } from "@/server/result";
-import type { WsClock } from "@/server/time";
+import { localDate, type WsClock } from "@/server/time";
+import { visibleWorkItem } from "@/server/work-item-visibility";
 import type { McpContext } from "./context";
 
 export type ResolvedProject = {
@@ -51,4 +52,58 @@ export function parseItemRef(ref: string): { project: string; number: number } {
   const match = /^\s*((?:[a-z0-9-]+\/)?[a-z]{2,6})-(\d+)\s*$/i.exec(ref);
   if (!match) throw new AppError("VALIDATION", `"${ref}" is not a work item reference like WEB-12 (or web-team/WEB-12)`);
   return { project: match[1], number: Number(match[2]) };
+}
+
+/**
+ * A work item from `KEY-12` or `workspace-slug/KEY-12`, among the items the person can see in the app
+ * (`visibleWorkItem`; deleted ones never). `NOT_FOUND` otherwise, as the item page gives.
+ */
+export async function resolveWorkItem(ctx: McpContext, ref: string): Promise<{ project: ResolvedProject; id: string; ref: string }> {
+  const parsed = parseItemRef(ref);
+  const project = await resolveProject(ctx, parsed.project);
+  const [row] = await ctx.db
+    .select({ id: workItems.id })
+    .from(workItems)
+    .where(and(eq(workItems.projectId, project.id), eq(workItems.number, parsed.number), isNull(workItems.deletedAt), visibleWorkItem(ctx.actor)));
+  if (!row) throw new AppError("NOT_FOUND", `No work item ${project.key}-${parsed.number} that you can see`);
+  return { project, id: row.id, ref: `${project.key}-${parsed.number}` };
+}
+
+/** The person's plan entry for a work item in today's plan (the workspace's local date). `VALIDATION` when it isn't planned today. */
+export async function resolveTodaysEntry(ctx: McpContext, ref: string, now: Date): Promise<{ entryId: string; dayPlanId: string; ref: string }> {
+  const item = await resolveWorkItem(ctx, ref);
+  const [row] = await ctx.db
+    .select({ entryId: planEntries.id, dayPlanId: dayPlans.id })
+    .from(planEntries)
+    .innerJoin(dayPlans, eq(planEntries.dayPlanId, dayPlans.id))
+    .where(
+      and(
+        eq(dayPlans.userId, ctx.actor.userId),
+        eq(dayPlans.projectId, item.project.id),
+        eq(dayPlans.date, localDate(item.project.ws, now)),
+        eq(planEntries.workItemId, item.id),
+      ),
+    );
+  if (!row) throw new AppError("VALIDATION", `${item.ref} is not in today's plan`);
+  return { ...row, ref: item.ref };
+}
+
+/**
+ * Turns each EOD row's `entry` into a plan entry id: an id is kept as it is, and `KEY-12` is looked up
+ * among the entries of `dayPlanId`. `submitEod` still checks the plan is the person's own.
+ */
+export async function entryIdsForPlan(ctx: McpContext, dayPlanId: string, refs: string[]): Promise<Map<string, string>> {
+  const rows = await ctx.db
+    .select({ entryId: planEntries.id, number: workItems.number, key: projects.key })
+    .from(planEntries)
+    .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
+    .innerJoin(projects, eq(workItems.projectId, projects.id))
+    .where(and(eq(planEntries.dayPlanId, dayPlanId), eq(planEntries.orgId, ctx.actor.orgId)));
+  const byRef = new Map(rows.map((r) => [`${r.key}-${r.number}`.toUpperCase(), r.entryId]));
+  const result = new Map<string, string>();
+  for (const ref of refs) {
+    const bare = ref.trim().replace(/^[a-z0-9-]+\//i, "").toUpperCase();
+    result.set(ref, byRef.get(bare) ?? ref);
+  }
+  return result;
 }

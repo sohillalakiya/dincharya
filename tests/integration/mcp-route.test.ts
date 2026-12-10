@@ -1,62 +1,12 @@
-import { Client, type FetchLike, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { DELETE, GET, POST } from "@/app/api/mcp/route";
+import { POST } from "@/app/api/mcp/route";
 import { db } from "@/server/db";
 import { createApiToken, revokeApiToken } from "@/server/services/api-tokens";
 import { addEntry } from "@/server/services/day-plans";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
-import { makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
-
-const MCP_URL = "http://localhost/api/mcp";
-
-/** Sends the client's HTTP requests straight to the route handlers, as Next.js would. */
-const viaRoute: FetchLike = async (input, init) => {
-  const request = new Request(input, init);
-  if (request.method === "POST") return POST(request);
-  if (request.method === "GET") return GET(request);
-  return DELETE(request);
-};
-
-const clients: Client[] = [];
-
-async function connect(token: string): Promise<Client> {
-  const client = new Client({ name: "dinacharya-test", version: "1.0.0" });
-  const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
-    fetch: viaRoute,
-    requestInit: { headers: { Authorization: `Bearer ${token}` } },
-  });
-  await client.connect(transport);
-  clients.push(client);
-  return client;
-}
-
-async function call(client: Client, name: string, args: Record<string, unknown> = {}) {
-  const result = await client.callTool({ name, arguments: args });
-  const text = (result.content as { type: string; text: string }[])[0]?.text ?? "";
-  return { isError: result.isError === true, text, data: result.isError ? null : JSON.parse(text) };
-}
-
-async function tokenFor(userId: string) {
-  return (await createApiToken(db, await actorFor(db, userId), { name: "test", expiresInDays: 30, now: new Date() })).token;
-}
-
-/** Web Team / WEB with Asha (member), Leo (lead) and Ravi (member); WEB-1 is Asha's, WEB-2 is Ravi's own. */
-async function setup() {
-  const org = await makeOrg(db);
-  const ws = await makeWorkspace(db, { orgId: org.id, slug: "web-team", name: "Web Team" });
-  const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB", name: "Website" });
-  const asha = await makeUser(db, { orgId: org.id, name: "Asha" });
-  const leo = await makeUser(db, { orgId: org.id, name: "Leo" });
-  const ravi = await makeUser(db, { orgId: org.id, name: "Ravi" });
-  for (const [u, role] of [[asha, "member"], [leo, "lead"], [ravi, "member"]] as const) {
-    await makeMember(db, { orgId: org.id, workspaceId: ws.id, userId: u.id, role: "member" });
-    await makeMember(db, { orgId: org.id, projectId: project.id, userId: u.id, role });
-  }
-  const ashaItem = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: asha.id, assigneeId: asha.id, number: 1, title: "Fix the login page" });
-  const raviItem = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: ravi.id, assigneeId: ravi.id, number: 2, title: "Ravi's private work" });
-  return { org, ws, project, asha, leo, ravi, ashaItem, raviItem };
-}
+import { makeMember, makeProject, makeWorkspace } from "../helpers/factories";
+import { call, clients, connect, MCP_URL, setupWebTeam as setup, tokenFor } from "../helpers/mcp";
 
 beforeEach(async () => {
   await resetDb();
@@ -118,14 +68,12 @@ describe("/api/mcp authentication", () => {
 });
 
 describe("/api/mcp read tools", () => {
-  test("lists the read tools, all marked read-only, and sends the instructions", async () => {
+  test("lists the read tools, marked read-only, and sends the instructions", async () => {
     const { asha } = await setup();
     const client = await connect(await tokenFor(asha.id));
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(
-      ["get_board_day", "get_today", "get_work_item", "list_work_items", "search_plannable_items", "whoami"].sort(),
-    );
-    expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
+    const readOnly = tools.filter((t) => t.annotations?.readOnlyHint === true).map((t) => t.name);
+    expect(readOnly.sort()).toEqual(["get_board_day", "get_today", "get_work_item", "list_work_items", "search_plannable_items", "whoami"].sort());
     expect(client.getInstructions()).toContain("Dinacharya");
   });
 

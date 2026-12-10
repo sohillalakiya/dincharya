@@ -2,7 +2,7 @@
 
 Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../architecture/auth-permissions.md), [data-model.md](../../architecture/data-model.md).
 
-Status (2026-12-10): personal access tokens, the MCP server at `/api/mcp` and its read tools are built. The write tools (planning, EOD, blockers) come next.
+Status (2026-12-10): built. Personal access tokens, the MCP server at `/api/mcp`, its read tools and its write tools for the daily cycle (plan, EOD, work items, notes, blockers).
 
 ## Purpose (user's call, 2026-12-09)
 
@@ -54,9 +54,25 @@ All are marked read-only.
 | `get_work_item` | `item` (`WEB-12`) | the item in full: description, status, estimates, tags, blockers, the last 30 daily-log rows and notes (with totals) | `getWorkItemDetail` |
 | `get_board_day` | `project`, `date?` (default today), `member?` (name contains) | the board's Day tab: counts, each member's plan and EOD state and entries, items over estimate, open blockers; a member gets only their own row | `getBoardDay` |
 
-### Write tools (next)
+### Write tools (built)
 
-Create work items and notes; add, remove and note plan entries; submit the plan; mark no work; submit the EOD (final, as in the app); raise and resolve blockers.
+Each calls the service the matching Server Action calls, with the server's clock, so the app's rules apply unchanged: permissions, visibility, which items can be planned, the day lock, late flags, notifications and a final EOD. Tools that act on a plan entry take the work item (`WEB-12`) and find it in today's plan for its project; "not in today's plan" is a `VALIDATION` error. `submit_eod` and `remove_plan_entry` are marked destructive, and the server's instructions tell the assistant to confirm an EOD, or any change the person didn't spell out, before calling.
+
+| Tool | Input | Does | Backed by |
+|---|---|---|---|
+| `create_work_item` | `project`, `type`, `title`, `description`, `estimateDays`, `priority?`, `tags` (at least one), `assignToMe?` | creates an item, as the Work items page does: visible to the project at once, unassigned unless `assignToMe` | `createWorkItem` (`source: "list"`) |
+| `create_and_plan_work_item` | as above, without `assignToMe` | creates an item assigned to you and plans it today, as Today's pop-up does; private until in a submitted plan | `createAndPlanWorkItem` |
+| `add_work_item_note` | `item`, `kind` (`comment`, `progress`), `body` | adds a note; the reporter and assignee are notified | `addNote` |
+| `add_plan_entry` | `item`, `todayNote?` | plans an item today (yours or unassigned, open or in progress); joins a submitted plan straight away | `addEntry` |
+| `remove_plan_entry` | `item` | takes it out of today's plan (the item stays) | `removeEntry` |
+| `set_today_note` | `item`, `note` (blank clears it) | sets today's note on a planned item | `setTodayNote` |
+| `set_goal_done` | `item`, `done` | ticks Goal done; only pre-fills the EOD | `setEntryDone` |
+| `submit_plan` | `project` | submits today's plan; returns whether it was late | `submitPlan` |
+| `mark_no_work` | `project` | no work on that project today; closes the day | `markNoWork` |
+| `undo_no_work` | `project` | reopens a no-work day so items can be planned | `undoNoWork` |
+| `submit_eod` | `dayPlanId` (from `get_today`, today's or the pending previous day's), `rows[]`: `entry` (`WEB-12` or an `entryId`), `status` (`done`, `partial`, `not_done`), `note?`, `overrunReason?`, `newEstimateDays?` | submits the EOD; Done closes the item. Final | `submitEod` |
+| `raise_blocker` | `item`, `description` | raises a blocker; the project's leads are alerted | `raiseBlocker` |
+| `resolve_blocker` | `blockerId` (from `get_work_item` or `get_board_day`) | resolves it; the raiser, leads and admins can | `resolveBlocker` |
 
 ## Connecting an assistant
 
@@ -87,6 +103,10 @@ Other clients take a JSON config with `"type": "http"`, the URL and the `Authori
 | A project key in two of the person's workspaces | `VALIDATION`, listing `slug/KEY` for each |
 | A project or item the person can't see | `NOT_FOUND`, as in the app |
 | A malformed item reference | `VALIDATION`, "… is not a work item reference like WEB-12" |
+| `remove_plan_entry`, `set_today_note` or `set_goal_done` on an item not in today's plan | `VALIDATION`, "WEB-12 is not in today's plan" |
+| `add_plan_entry` on a no-work day | `VALIDATION`, "The plan is closed"; `undo_no_work` reopens it |
+| `submit_eod` on someone else's plan | `NOT_FOUND`; nothing changes |
+| `submit_eod` twice | `VALIDATION`, "This EOD is already submitted" |
 | Owner deactivated, or must change their password | Refused until reactivated, or until the password is changed |
 | Admin resets the owner's password | All the owner's tokens are revoked |
 
@@ -101,4 +121,5 @@ Other clients take a JSON config with `"type": "http"`, the URL and the `Authori
 - [x] `/api/mcp` answers MCP requests with a valid token (modern and 2025 clients) and refuses (401) without one or with a revoked one.
 - [x] A member's assistant sees only what that member sees in the app: their own items and board row; a lead's sees the whole project.
 - [x] A project key in two of the person's workspaces asks for the slug.
-- [ ] Write tools follow the same rules as the app (next).
+- [x] Write tools follow the same rules as the app: a whole day (plan, submit, blocker raised and resolved by the lead, EOD closing a Done item) works through MCP, and the app's refusals come back as tool errors.
+- [x] `submit_eod` and `remove_plan_entry` are marked destructive; the assistant is told to confirm an EOD first.

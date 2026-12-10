@@ -50,7 +50,7 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
 - **Profile** (`/profile`, from the user menu): change your own name. The email cannot be changed.
-- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. The assistant connects to the MCP server at `/api/mcp` and acts as you, with your rights: today it can read your day, your work items and the project board; planning and EOD tools come next.
+- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. The assistant connects to the MCP server at `/api/mcp` and acts as you, with your rights: it can read your day, your work items and the project board, plan your day, submit the plan and the EOD, add work items and notes, and raise or resolve blockers. Admin tasks stay in the app.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
 - **Light and dark themes**, switched from the user menu.
 

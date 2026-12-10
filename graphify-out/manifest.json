@@ -60,15 +60,15 @@
     "semantic_hash": ""
   },
   "docs/architecture/testing.md": {
-    "mtime": 1796875777.290301,
-    "seen": 1796875911.86164,
-    "ast_hash": "47a631fbfbc9db687915d4cb1b48944b",
+    "mtime": 1796876921.9967859,
+    "seen": 1796877064.8547144,
+    "ast_hash": "af05b82f1b0f944a690a10945d272b97",
     "semantic_hash": ""
   },
   "docs/features/README.md": {
-    "mtime": 1796875777.288715,
-    "seen": 1796875911.8616447,
-    "ast_hash": "22b2c8990930f7e17b69ffc5a732b8b4",
+    "mtime": 1796876921.9953997,
+    "seen": 1796877064.8547196,
+    "ast_hash": "248a248302be8aadf2459e9d628b77d9",
     "semantic_hash": ""
   },
   "docs/features/blockers/functionality.md": {
@@ -522,9 +522,9 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1796875777.2892137,
-    "seen": 1796875911.8614693,
-    "ast_hash": "89b79a52242ffd91100231b71fcb0314",
+    "mtime": 1796876921.9962034,
+    "seen": 1796877064.8542473,
+    "ast_hash": "8466c4e369c8f497fe0ead51d46685df",
     "semantic_hash": ""
   },
   "public/file.svg": {
@@ -2022,9 +2022,9 @@
     "semantic_hash": ""
   },
   "PRODUCT.md": {
-    "mtime": 1796875777.2898326,
-    "seen": 1796875911.861464,
-    "ast_hash": "89253c244d5664d66ce37a453b9f4544",
+    "mtime": 1796876921.9956923,
+    "seen": 1796877064.8542414,
+    "ast_hash": "dbba43b0735e3c4e16019a7252598491",
     "semantic_hash": ""
   },
   ".impeccable/design.json": {
@@ -2412,9 +2412,9 @@
     "semantic_hash": ""
   },
   "docs/features/mcp/functionality.md": {
-    "mtime": 1796875777.2877464,
-    "seen": 1796875911.8618705,
-    "ast_hash": "f0e2545b00507ed78f21df74dbc0cd1f",
+    "mtime": 1796876921.994842,
+    "seen": 1796877064.8550613,
+    "ast_hash": "3a7d182bb187b159c44a54f110854130",
     "semantic_hash": ""
   },
   "docs/features/mcp/screens.md": {
@@ -2436,21 +2436,21 @@
     "semantic_hash": ""
   },
   "src/server/mcp/format.ts": {
-    "mtime": 1796875542.4756877,
-    "seen": 1796875911.8547378,
-    "ast_hash": "3c850fbec69e60b300d624f9f0e906ff",
+    "mtime": 1796876685.3390467,
+    "seen": 1796877064.8465936,
+    "ast_hash": "20dc0484f7e51302fc548d445fd15b62",
     "semantic_hash": ""
   },
   "src/server/mcp/refs.ts": {
-    "mtime": 1796875542.4746878,
-    "seen": 1796875911.8547425,
-    "ast_hash": "08090403b65d9e7ada75d8ef9e2bcb67",
+    "mtime": 1796876649.3994417,
+    "seen": 1796877064.8466005,
+    "ast_hash": "d5b60f724829249d82d63978f4135ca6",
     "semantic_hash": ""
   },
   "src/server/mcp/server.ts": {
-    "mtime": 1796875577.1169944,
-    "seen": 1796875911.8547468,
-    "ast_hash": "e4eb444ffd7d92bed772d28076abf56d",
+    "mtime": 1796876685.3387885,
+    "seen": 1796877064.846606,
+    "ast_hash": "3644f1c2267901b2b4e0cc0c7b1c88a5",
     "semantic_hash": ""
   },
   "src/server/mcp/tool.ts": {
@@ -2472,9 +2472,27 @@
     "semantic_hash": ""
   },
   "tests/integration/mcp-route.test.ts": {
-    "mtime": 1796875686.4277375,
-    "seen": 1796875911.8581357,
-    "ast_hash": "810f551cbb3feb503410f033d54f5c40",
+    "mtime": 1796876718.5275679,
+    "seen": 1796877064.850515,
+    "ast_hash": "dd6f4a3126e6676024bd53eceb3bb63f",
+    "semantic_hash": ""
+  },
+  "src/server/mcp/tools/write.ts": {
+    "mtime": 1796876869.6930058,
+    "seen": 1796877064.8467321,
+    "ast_hash": "8de660d3541f36d008c4854cdaad67b1",
+    "semantic_hash": ""
+  },
+  "tests/helpers/mcp.ts": {
+    "mtime": 1796876788.742966,
+    "seen": 1796877064.8498454,
+    "ast_hash": "d2594b074627654aefa42b0a9d8d2795",
+    "semantic_hash": ""
+  },
+  "tests/integration/mcp-write-tools.test.ts": {
+    "mtime": 1796876869.6936362,
+    "seen": 1796877064.8505206,
+    "ast_hash": "925b77b9dcd5eff544b1eb0013486521",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

@@ -16,7 +16,7 @@ Shared rules (data model, permissions, error codes, scheduler, configuration) li
 | [project-board](project-board/functionality.md) | Who did what on any date in a project, over-estimate items, 30-day member summary, member and tag filters, what each role sees (a member sees only their own row) | `/w/[ws]/p/[key]/board` (Day and Summary tabs) | 7 |
 | [notifications](notifications/functionality.md) | Notification types, digests, the bell | header bell | 9 |
 | [leave-and-holidays](leave-and-holidays/functionality.md) | Personal leave, leave recorded by leads, workspace holidays | `/leave`, settings Holidays tab, project board | 8 |
-| [mcp](mcp/functionality.md) | AI assistant access: personal access tokens, the MCP server at `/api/mcp` and its read tools (built); write tools (next) | `/profile` (AI assistant access) | after the pilot |
+| [mcp](mcp/functionality.md) | AI assistant access: personal access tokens and the MCP server at `/api/mcp`, with read tools and daily-cycle write tools | `/profile` (AI assistant access) | after the pilot |
 
 Work items come before the daily cycle because every plan entry must point to a work item.
 
