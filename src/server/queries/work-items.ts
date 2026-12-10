@@ -217,8 +217,6 @@ export async function listWorkItems(
 
   const daysWorkedMap = await getDaysWorked(db, matched.map((r) => r.id));
 
-  // `workItem.tag` is per project, so it is the same for every row.
-  const canTag = can(actor, "workItem.tag", { type: "project", projectId: project.id, workspaceId: project.workspaceId });
   const result = matched.map(({ reporterId, sharedAt, ...r }) => {
     const daysWorked = daysWorkedMap.get(r.id) ?? 0;
     const editable = canDeleteWorkItem(actor, project, { reporterId, assigneeId: r.assigneeId });
@@ -228,7 +226,14 @@ export async function listWorkItems(
       overEstimate: isOverEstimate(daysWorked, r.estimateDays),
       tags: tagsByItem.get(r.id) ?? [],
       canEdit: editable,
-      canTag,
+      // Per item since F2: a member tags only items they reported, are assigned, or nobody is.
+      canTag: can(actor, "workItem.tag", {
+        type: "workItem",
+        projectId: project.id,
+        workspaceId: project.workspaceId,
+        reporterId,
+        assigneeId: r.assigneeId,
+      }),
       canDelete: editable,
       notSubmitted: sharedAt === null,
     };

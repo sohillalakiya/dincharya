@@ -39,7 +39,13 @@ export async function setItemTags(db: Db, actor: Actor, input: unknown): Promise
   const { workItemId, names } = parsed.data;
 
   const item = await loadWorkItemForActor(db, actor, workItemId);
-  assertCan(actor, "workItem.tag", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+  assertCan(actor, "workItem.tag", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
 
   const distinct = distinctTagNames(names);
 

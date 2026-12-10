@@ -48,6 +48,8 @@ const workItemP1OtherReporter: Resource = { type: "workItem", projectId: "P1", w
 const workItemP1SelfReporter: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "pm", assigneeId: null };
 // workItem.reEstimate targets: a member who is neither reporter nor assignee, and one who is the assignee only.
 const workItemP1SelfAssignee: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: "pm" };
+// F2 (user's call, 2026-12-10): an item reported by and assigned to other people, which a plain member may see but not change.
+const workItemP1Others: Resource = { type: "workItem", projectId: "P1", workspaceId: "A", reporterId: "someone-else", assigneeId: "another" };
 // workItemNote.delete targets: a note authored by `projectMemberOfP1` ("pm") and one authored by someone else.
 const noteP1SelfAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "pm" };
 const noteP1OtherAuthor: Resource = { type: "workItemNote", projectId: "P1", workspaceId: "A", authorId: "someone-else" };
@@ -137,20 +139,34 @@ const rows: Array<[name: string, actor: Actor, action: Action, resource: Resourc
   ["Project member", projectMemberOfP1, "workItem.create", projectInA, true],
   ["Member of other project in A", projectMemberOfP3, "workItem.create", projectInA, false],
   ["WS admin of B", adminOfB,       "workItem.create",  projectInA,    false],
-  ["Super Admin",   superAdmin,     "workItem.changeStatus", projectInA, true],
-  ["WS admin of A", adminOfA,       "workItem.changeStatus", projectInA, true],
-  ["Project lead",  projectLeadOfP1, "workItem.changeStatus", projectInA, true],
-  ["Project member", projectMemberOfP1, "workItem.changeStatus", projectInA, true],
-  ["Super Admin",   superAdmin,     "workItem.assign",  projectInA,    true],
-  ["WS admin of A", adminOfA,       "workItem.assign",  projectInA,    true],
-  ["Project lead",  projectLeadOfP1, "workItem.assign", projectInA,    true],
-  ["Project member", projectMemberOfP1, "workItem.assign", projectInA, true],
+  ["Super Admin", superAdmin, "workItem.changeStatus", workItemP1Others, true],
+  ["WS admin of A", adminOfA, "workItem.changeStatus", workItemP1Others, true],
+  ["Project lead", projectLeadOfP1, "workItem.changeStatus", workItemP1Others, true],
+  ["Member who is the reporter", projectMemberOfP1, "workItem.changeStatus", workItemP1SelfReporter, true],
+  ["Member who is the assignee", projectMemberOfP1, "workItem.changeStatus", workItemP1SelfAssignee, true],
+  ["Member, unassigned item", projectMemberOfP1, "workItem.changeStatus", workItemP1OtherReporter, true],
+  ["Member, someone else's item", projectMemberOfP1, "workItem.changeStatus", workItemP1Others, false],
+  ["Member of other project in A", projectMemberOfP3, "workItem.changeStatus", workItemP1OtherReporter, false],
+  ["workItem.changeStatus with a project resource", projectMemberOfP1, "workItem.changeStatus", projectInA, false],
+  ["Super Admin", superAdmin, "workItem.assign", workItemP1Others, true],
+  ["WS admin of A", adminOfA, "workItem.assign", workItemP1Others, true],
+  ["Project lead", projectLeadOfP1, "workItem.assign", workItemP1Others, true],
+  ["Member who is the reporter", projectMemberOfP1, "workItem.assign", workItemP1SelfReporter, true],
+  ["Member who is the assignee", projectMemberOfP1, "workItem.assign", workItemP1SelfAssignee, true],
+  ["Member, unassigned item", projectMemberOfP1, "workItem.assign", workItemP1OtherReporter, true],
+  ["Member, someone else's item", projectMemberOfP1, "workItem.assign", workItemP1Others, false],
+  ["Member of other project in A", projectMemberOfP3, "workItem.assign", workItemP1OtherReporter, false],
+  ["workItem.assign with a project resource", projectMemberOfP1, "workItem.assign", projectInA, false],
   ["Super Admin",   superAdmin,     "workItem.tag",  projectInA,    true],
   ["WS admin of A", adminOfA,       "workItem.tag",  projectInA,    true],
   ["Project lead",  projectLeadOfP1, "workItem.tag", projectInA,    true],
   ["Project member", projectMemberOfP1, "workItem.tag", projectInA, true],
   ["Member of other project in A", projectMemberOfP3, "workItem.tag", projectInA, false],
   ["WS admin of B", adminOfB,       "workItem.tag",  projectInA,    false],
+  ["Lead tags an existing item", projectLeadOfP1, "workItem.tag", workItemP1Others, true],
+  ["Member tags an item they're assigned", projectMemberOfP1, "workItem.tag", workItemP1SelfAssignee, true],
+  ["Member tags an unassigned item", projectMemberOfP1, "workItem.tag", workItemP1OtherReporter, true],
+  ["Member tags someone else's item", projectMemberOfP1, "workItem.tag", workItemP1Others, false],
   ["Super Admin",   superAdmin,     "workItem.edit",    workItemP1OtherReporter, true],
   ["WS admin of A", adminOfA,       "workItem.edit",    workItemP1OtherReporter, true],
   ["Project lead (not reporter)", projectLeadOfP1, "workItem.edit", workItemP1OtherReporter, true],

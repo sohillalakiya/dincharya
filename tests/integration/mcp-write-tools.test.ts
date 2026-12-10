@@ -103,8 +103,8 @@ describe("/api/mcp write tools", () => {
     const { asha } = await setup();
     const client = await connect(await tokenFor(asha.id));
 
-    // Ravi's own item is invisible to Asha.
-    expect((await call(client, "add_plan_entry", { item: "WEB-2" })).text).toContain("NOT_FOUND");
+    // Asha sees Ravi's item (F2), but can't plan it.
+    expect((await call(client, "add_plan_entry", { item: "WEB-2" })).text).toContain("This item is assigned to someone else");
     // Not planned today.
     expect((await call(client, "remove_plan_entry", { item: "WEB-1" })).text).toContain("WEB-1 is not in today's plan");
     // An empty plan can't be submitted.

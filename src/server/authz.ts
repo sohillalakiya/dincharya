@@ -37,7 +37,9 @@ export type Action =
  *   and `workspaceMember.promote` (make a plain member an admin of that workspace).
  * - `project`: one project and its workspace, for `project.view`.
  * - `workItem`: one work item, its project and workspace, its reporter and current assignee, for
- *   `workItem.edit` (cancel, un-cancel, edit fields, delete) and `workItem.reEstimate` (reporter or assignee).
+ *   `workItem.edit` (cancel, un-cancel, edit fields, delete), `workItem.reEstimate` (reporter or assignee),
+ *   and `workItem.changeStatus`/`workItem.assign`/`workItem.tag` on an existing item (`actsOnWorkItem`).
+ *   `workItem.tag` also takes the `project` shape, for tags given when creating an item.
  * - `workItemNote`: one note, its project and workspace, and its author, for `workItemNote.delete`.
  * - `dayPlan`: a day plan's owning user, for `dayPlan.own` (add, remove, reorder and edit entries
  *   in that plan) — the planner only.
@@ -102,14 +104,21 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
       );
     case "project.view":
     case "workItem.create":
-    case "workItem.changeStatus":
-    case "workItem.assign":
-    case "workItem.tag":
     case "blocker.raise":
       return (
         resource.type === "project" &&
         (actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId))
       );
+    case "workItem.tag":
+      // Tagging a new item (`project` shape) is open to any project member; an existing one follows
+      // the same rule as changing its status (`workItem` shape).
+      if (resource.type === "project") {
+        return actor.workspaceRoles[resource.workspaceId] === "admin" || Object.hasOwn(actor.projectRoles, resource.projectId);
+      }
+      return actsOnWorkItem(actor, resource);
+    case "workItem.changeStatus":
+    case "workItem.assign":
+      return actsOnWorkItem(actor, resource);
     case "workItem.edit":
       return (
         resource.type === "workItem" &&
@@ -150,6 +159,23 @@ export function can(actor: Actor, action: Action, resource: Resource): boolean {
           resource.targetProjectIds.some((id) => actor.projectRoles[id] === "lead"))
       );
   }
+}
+
+/**
+ * Changing an existing item's status, assignee or tags (F2, user's call 2026-12-10): a WS admin, the
+ * project's lead, or a project member who reported it or is its assignee, or any project member when
+ * it is unassigned (so anyone can take it). Every member sees every item, but on someone else's they
+ * may only comment and raise blockers.
+ */
+function actsOnWorkItem(actor: Actor, resource: Resource): boolean {
+  if (resource.type !== "workItem") return false;
+  if (actor.workspaceRoles[resource.workspaceId] === "admin") return true;
+  const role = actor.projectRoles[resource.projectId];
+  if (role === "lead") return true;
+  return (
+    role === "member" &&
+    (resource.assigneeId === null || resource.reporterId === actor.userId || resource.assigneeId === actor.userId)
+  );
 }
 
 /** Throws `NOT_FOUND`, not a forbidden error, so a resource outside the actor's scope does not leak its existence. */

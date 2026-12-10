@@ -221,7 +221,7 @@ describe("listWorkItems row actions", () => {
     await resetDb();
   });
 
-  test("a lead may edit, tag and delete a member's item; another member does not see it; an unassigned item they may only tag", async () => {
+  test("a lead may edit, tag and delete a member's item; another member sees it but may do none of these; an unassigned item they may only tag", async () => {
     const { org, project, reporter } = await setup();
     const lead = await makeUser(db, { orgId: org.id });
     await makeMember(db, { orgId: org.id, projectId: project.id, userId: lead.id, role: "lead" });
@@ -233,12 +233,12 @@ describe("listWorkItems row actions", () => {
     expect(asLead).toMatchObject({ canEdit: true, canTag: true, canDelete: true });
     expect(asLead?.description).toBeTruthy();
 
-    // Assigned to someone else: not the other member's to see (user's call, 2026-12-08).
-    expect(await listWorkItems(db, await actorFor(db, other.id), project.id)).toEqual([]);
+    // Assigned to someone else: the other member sees it (F2, user's call 2026-12-10) but may not change it.
+    const [seen] = await listWorkItems(db, await actorFor(db, other.id), project.id);
+    expect(seen).toMatchObject({ number: 1, canEdit: false, canTag: false, canDelete: false });
     await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: reporter.id, assigneeId: null, number: 2 });
     const asOther = await listWorkItems(db, await actorFor(db, other.id), project.id);
-    expect(asOther.map((r) => r.number)).toEqual([2]);
-    expect(asOther[0]).toMatchObject({ canEdit: false, canTag: true, canDelete: false });
+    expect(asOther.find((r) => r.number === 2)).toMatchObject({ canEdit: false, canTag: true, canDelete: false });
 
     const [asReporter] = await listWorkItems(db, await actorFor(db, reporter.id), project.id);
     expect(asReporter).toMatchObject({ canEdit: true, canTag: true, canDelete: true });

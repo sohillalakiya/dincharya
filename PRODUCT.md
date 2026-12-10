@@ -23,7 +23,7 @@ Dinacharya (दिनचर्या, "daily routine") is an internal web portal
 
 ## Positioning
 
-The daily cycle is built on work items. A plan entry must point to a real work item with an estimate, so a day's work shows up as days worked against that estimate. Overrun is noticed and explained at EOD, not found later. Leads and admins see the whole team on the board and every work item. A member sees only their own row, items and blockers there (user's call, 2026-12-07), and on the Work items tab only items assigned to them, reported by them or unassigned (user's call, 2026-12-08), so the tool reports work and does not feel like surveillance.
+The daily cycle is built on work items. A plan entry must point to a real work item with an estimate, so a day's work shows up as days worked against that estimate. Overrun is noticed and explained at EOD, not found later. Leads and admins see the whole team on the board and every work item. A member sees only their own row, items and blockers there (user's call, 2026-12-07), so the tool reports work and does not feel like surveillance. On the Work items tab every member sees every item in their projects (user's call, 2026-12-10, replacing the 2026-12-08 own-items-only rule), and may comment on any of them, but only the reporter, the assignee and leads change one.
 
 ## Operating Context
 
@@ -59,6 +59,6 @@ The daily cycle is built on work items. A plan entry must point to a real work i
 
 1. **The daily cycle is the product.** Posting a plan and an EOD must be fast and frictionless at the desk. Every other screen supports that ritual.
 2. **Nothing missed goes unnoticed, and nothing noisy gets sent.** Blockers and overruns surface straight away. Digests are batched and skipped when empty.
-3. **Visibility fits the role.** Leads and admins see the team; a member sees their own record and their own work items (user's calls, 2026-12-07 and 2026-12-08). The tool reports work and never feels like surveillance.
+3. **Visibility fits the role.** Leads and admins see the team's daily record; a member sees their own record, and every work item in their projects (user's calls, 2026-12-07 and 2026-12-10). The tool reports work and never feels like surveillance.
 4. **One vocabulary for every team.** Engineering and non-engineering teams share the same work item types, words and flows. Nothing should assume a developer is using it.
 5. **It should feel finished.** The user judges the app by how smooth it is, not only by whether it works: feedback, loading and confirmation on every action.

@@ -83,11 +83,13 @@ describe("submitPlan", () => {
   });
 
   test("a user in P1 and P2 who submits both ends up with 2 day_plans rows", async () => {
-    const { org, ws, planner, actor } = await setup();
+    const { org, ws, planner } = await setup();
     const p1 = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "ONE" });
     const p2 = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "TWO" });
     await makeMember(db, { orgId: org.id, projectId: p1.id, userId: planner.id, role: "member" });
     await makeMember(db, { orgId: org.id, projectId: p2.id, userId: planner.id, role: "member" });
+    // Loaded after the memberships above, as each request loads it.
+    const actor = await actorFor(db, planner.id);
     const item1 = await makeWorkItem(db, { orgId: org.id, projectId: p1.id, reporterId: planner.id });
     const item2 = await makeWorkItem(db, { orgId: org.id, projectId: p2.id, reporterId: planner.id });
     const now = new Date("2026-12-02T04:00:00Z");
@@ -144,11 +146,13 @@ describe("undoNoWork", () => {
 
 describe("getDaysWorked wiring", () => {
   test("entries in a submitted plan add a day worked; entries in an unsubmitted plan do not", async () => {
-    const { org, ws, planner, actor } = await setup();
+    const { org, ws, planner } = await setup();
     const submittedProject = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "SUB" });
     const unsubmittedProject = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "UNS" });
     await makeMember(db, { orgId: org.id, projectId: submittedProject.id, userId: planner.id, role: "member" });
     await makeMember(db, { orgId: org.id, projectId: unsubmittedProject.id, userId: planner.id, role: "member" });
+    // Loaded after the memberships above, as each request loads it.
+    const actor = await actorFor(db, planner.id);
     const submittedItem = await makeWorkItem(db, { orgId: org.id, projectId: submittedProject.id, reporterId: planner.id });
     const unsubmittedItem = await makeWorkItem(db, { orgId: org.id, projectId: unsubmittedProject.id, reporterId: planner.id });
     const now = new Date("2026-12-02T04:00:00Z");

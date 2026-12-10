@@ -127,19 +127,7 @@ function FilterChip({
  * Type, status, priority, assignee, created-date and tags filters plus "over estimate only", all driven by the
  * URL's search params (no client-side filter state — the page re-reads `filters` on navigation).
  */
-export function WorkItemFilters({
-  members,
-  tags,
-  assigneeScope = "all",
-}: {
-  members: ActiveProjectMember[];
-  tags: ProjectTag[];
-  /**
-   * "self" for a plain member, who sees only their own and unassigned items (user's call, 2026-12-08):
-   * their Assignee select offers just those two choices, not every member.
-   */
-  assigneeScope?: "all" | "self";
-}) {
+export function WorkItemFilters({ members, tags }: { members: ActiveProjectMember[]; tags: ProjectTag[] }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -208,12 +196,11 @@ export function WorkItemFilters({
           <NativeSelectOption value="">All</NativeSelectOption>
           <NativeSelectOption value={ASSIGNEE_MINE}>Me and unassigned</NativeSelectOption>
           <NativeSelectOption value={ASSIGNEE_NONE}>Unassigned</NativeSelectOption>
-          {assigneeScope === "all" &&
-            members.map((m) => (
-              <NativeSelectOption key={m.userId} value={m.userId}>
-                {m.name}
-              </NativeSelectOption>
-            ))}
+          {members.map((m) => (
+            <NativeSelectOption key={m.userId} value={m.userId}>
+              {m.name}
+            </NativeSelectOption>
+          ))}
         </SelectField>
         <DateField label="Created from" value={searchParams.get("createdFrom") ?? ""} onChange={(v) => setParam("createdFrom", v)} />
         <DateField label="Created to" value={searchParams.get("createdTo") ?? ""} onChange={(v) => setParam("createdTo", v)} />
@@ -624,10 +611,10 @@ export function WorkItemsTable({
   );
 }
 
-/** A row's ⋯ menu, shown only when the actor may delete the item (the reporter, leads, admins). */
 /**
  * A row's ⋯ menu: Edit (title, description, type, priority) and Delete for the reporter, the
- * project's leads, WS admins and the Super Admin; Edit tags for any project member. Each item opens
+ * project's leads, WS admins and the Super Admin; Edit tags for those who may change the item's
+ * status too (F2: also its assignee, or anyone while it is unassigned). Each item opens
  * its own dialog, kept outside the menu so it stays open after the menu closes.
  */
 function WorkItemRowMenu({ item, itemKey, workspaceId }: { item: WorkItemListRow; itemKey: string; workspaceId: string }) {

@@ -16,7 +16,7 @@ Screen: [screens.md](screens.md).
 | Role | Day tab | Summary tab |
 |---|---|---|
 | Super Admin, workspace admin, project lead | every member's row, every over-estimate item, every open blocker, the member filter | every row |
-| Member | their own row only; over-estimate items assigned to them; open blockers on their items, or raised by them on an item they can still see (see [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08)); counts of these only; no member filter | their own row only |
+| Member | their own row only; over-estimate items assigned to them; open blockers on their own items: assigned to them, or raised by them on an item they reported or that is unassigned (`ownWorkItem`; unchanged when every member was let see every item on the Work items tab, user's call 2026-12-10); counts of these only; no member filter | their own row only |
 
 A member who asks for someone else's row with `&member=` gets an empty list, not that row.
 
@@ -37,7 +37,7 @@ The user decided that the board answers "who did what on which date" (2026-12-02
 - **EOD state** comes from `eod_submitted_at` and `late_eod`. Before EOD-due it shows "not yet due". After EOD-due, a member with a submitted plan (not "no work") and no EOD update is "missing EOD". A member with no plan has no EOD state. On a non-working day nothing is due: a submitted EOD update shows as submitted, never late, and a missing one shows no EOD state, not "missing EOD".
 - **Locked days:** an entry still `planned` on a locked day shows as Not done, with "no EOD". See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md#yesterdays-eod-and-day-lock-agents-call).
 - **A member's open blockers** are open blockers on work items assigned to that member.
-- Over-estimate items and open blockers follow the work item visibility rule: an item still private to its creator is left out, and so, for a plain member, is one assigned to someone else that they did not report. See [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
+- Over-estimate items and open blockers follow the work item visibility rule: an item still private to its creator is left out. For a plain member the board also keeps to their own items (`ownWorkItem`), so one assigned to someone else that they did not report is left out, though they can open it from the Work items tab. See [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-10).
 - Over-estimate items are work items whose days worked are greater than the current estimate rounded up. See [work-items](../work-items/functionality.md#estimate-and-days-worked).
 - The open blockers panel shows every open blocker in the project that the viewer may see (see the table above), whatever its date.
 - **Counts** cover the members, blockers and over-estimate items the viewer sees for that date. The member filter does not change them. "Plans submitted" includes "no work today"; "on leave" includes half-day leave.

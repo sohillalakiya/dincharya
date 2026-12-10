@@ -224,7 +224,13 @@ export async function changeStatus(db: Db, actor: Actor, input: unknown) {
   const { id, to } = parsed.data;
 
   const item = await loadWorkItemForActor(db, actor, id);
-  assertCan(actor, "workItem.changeStatus", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+  assertCan(actor, "workItem.changeStatus", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
 
   // A cancelled item has to be un-cancelled first (`uncancelWorkItem`); only the UI hid these before (B10).
   if (item.status === "cancelled" && (to === "done" || to === "in_progress")) {
@@ -274,7 +280,13 @@ export async function changeAssignee(db: Db, actor: Actor, input: unknown) {
   const { id, assigneeId } = parsed.data;
 
   const item = await loadWorkItemForActor(db, actor, id);
-  assertCan(actor, "workItem.assign", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+  assertCan(actor, "workItem.assign", {
+    type: "workItem",
+    projectId: item.projectId,
+    workspaceId: item.workspaceId,
+    reporterId: item.reporterId,
+    assigneeId: item.assigneeId,
+  });
 
   if (assigneeId) await assertActiveProjectMember(db, item.projectId, assigneeId);
 
@@ -387,7 +399,13 @@ export async function updateWorkItem(db: Db, actor: Actor, input: unknown) {
     assigneeId: item.assigneeId,
   });
   if (tagNames !== undefined) {
-    assertCan(actor, "workItem.tag", { type: "project", projectId: item.projectId, workspaceId: item.workspaceId });
+    assertCan(actor, "workItem.tag", {
+      type: "workItem",
+      projectId: item.projectId,
+      workspaceId: item.workspaceId,
+      reporterId: item.reporterId,
+      assigneeId: item.assigneeId,
+    });
   }
 
   // Fields and tags are saved together: either both change or neither does.

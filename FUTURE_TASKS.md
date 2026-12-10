@@ -5,7 +5,7 @@ Features the owner has asked for but that are not built yet. Bugs and open decis
 | # | Task | Asked on | Status |
 | --- | --- | --- | --- |
 | F1 | [Pick an assignee when creating a work item, and offer assigned items on the assignee's Today](#f1-assignee-on-create-and-assigned-to-you-on-today) | 2026-12-10 | Planned |
-| F2 | [Every project member sees every work item on the Work items page](#f2-every-member-sees-every-work-item) | 2026-12-10 | Planned |
+| F2 | [Every project member sees every work item on the Work items page](#f2-every-member-sees-every-work-item) | 2026-12-10 | Done (2026-12-10) |
 
 ## F1. Assignee on create, and "assigned to you" on Today
 
@@ -52,6 +52,11 @@ Features the owner has asked for but that are not built yet. Bugs and open decis
 - **Does the lead's board need to show** that an item was handed to someone and not yet planned?
 
 ## F2. Every member sees every work item
+
+**Done (2026-12-10).** The owner's answers:
+- Members see every shared item in their projects on the Work items page and the item page. Today's search and planning still offer only their own and unassigned items.
+- On a teammate's item a member may comment and raise blockers only. Status, assignee and tags stay with the reporter, the assignee, leads and admins, and with anyone while the item is unassigned.
+- "Private until submitted" stays. The board doesn't change.
 
 ### What the owner asked for (2026-12-10)
 
