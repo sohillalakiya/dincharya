@@ -4,10 +4,16 @@ Features the owner has asked for but that are not built yet. Bugs and open decis
 
 | # | Task | Asked on | Status |
 | --- | --- | --- | --- |
-| F1 | [Pick an assignee when creating a work item, and offer assigned items on the assignee's Today](#f1-assignee-on-create-and-assigned-to-you-on-today) | 2026-12-10 | Planned |
+| F1 | [Pick an assignee when creating a work item, and offer assigned items on the assignee's Today](#f1-assignee-on-create-and-assigned-to-you-on-today) | 2026-12-10 | Done (2026-12-10) |
 | F2 | [Every project member sees every work item on the Work items page](#f2-every-member-sees-every-work-item) | 2026-12-10 | Done (2026-12-10) |
 
 ## F1. Assignee on create, and "assigned to you" on Today
+
+**Done (2026-12-10).** The owner's answers:
+- The creator follows items they handed out in an **Assigned by you** list on Today, under Your open items.
+- **Not now** hides an offer from Assigned to you for good; the item stays in Your open items.
+- Defaults, since nobody asked otherwise: any project member may pick any active member; the offer shows whatever the day; the board doesn't change.
+- Built: `work_items.assigned_by` and `assignee_ack_at` (migration `0003`), `answerAssignment`, `listAssignedToMe` and `listAssignedByMe`, the Assignee select on both create forms, and an `assignee` input on the MCP `create_work_item` tool.
 
 ### What the owner asked for (2026-12-10)
 

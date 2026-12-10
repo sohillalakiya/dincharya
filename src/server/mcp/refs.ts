@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { dayPlans, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
 import { listSwitcher } from "@/server/queries/switcher";
+import { listActiveProjectMembers } from "@/server/queries/work-items";
 import { AppError } from "@/server/result";
 import { localDate, type WsClock } from "@/server/time";
 import { visibleWorkItem } from "@/server/work-item-visibility";
@@ -45,6 +46,31 @@ export async function resolveProject(ctx: McpContext, ref: string): Promise<Reso
     throw new AppError("VALIDATION", `"${ref}" is in more than one of your workspaces: use one of ${choices}`);
   }
   return matches[0];
+}
+
+/**
+ * A project's active member from `me`, their email (exact, case-insensitive) or their name
+ * (case-insensitive; an exact match wins, else a unique partial one). Several matches give
+ * `VALIDATION` listing them; none gives `VALIDATION` naming the project (F1).
+ */
+export async function resolveProjectMember(ctx: McpContext, project: ResolvedProject, ref: string): Promise<{ userId: string; name: string }> {
+  const wanted = ref.trim().toLowerCase();
+  const members = await listActiveProjectMembers(ctx.db, ctx.actor, project.id);
+  if (wanted === "me") {
+    const me = members.find((m) => m.userId === ctx.actor.userId);
+    if (!me) throw new AppError("VALIDATION", `You are not a member of ${project.key}, so "me" can't be its assignee`);
+    return { userId: me.userId, name: me.name };
+  }
+  const byEmail = members.filter((m) => m.email.toLowerCase() === wanted);
+  const exact = members.filter((m) => m.name.toLowerCase() === wanted);
+  const partial = members.filter((m) => m.name.toLowerCase().includes(wanted));
+  const matches = byEmail.length > 0 ? byEmail : exact.length > 0 ? exact : partial;
+  if (matches.length === 0) throw new AppError("VALIDATION", `No active member of ${project.key} matches "${ref}"`);
+  if (matches.length > 1) {
+    const choices = matches.map((m) => `${m.name} <${m.email}>`).join(", ");
+    throw new AppError("VALIDATION", `"${ref}" matches more than one member of ${project.key}: use an email, one of ${choices}`);
+  }
+  return { userId: matches[0].userId, name: matches[0].name };
 }
 
 /** Splits a work item reference, `KEY-12` or `workspace-slug/KEY-12`, into its project part and number. */

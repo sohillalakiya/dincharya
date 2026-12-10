@@ -21,12 +21,12 @@ Rules behind these screens: [functionality.md](functionality.md).
 ## Create and edit form
 
 - Required: type (Task, Bug, Feature, Improvement, Research or Support), title, description, and, when creating, the estimate in working days (0.5 steps) and at least one tag (user's call, 2026-12-08). **Create** with no tag shows "Add at least one tag: type its name and press Enter, or pick one." under the field.
-- Optional: priority (High, Medium or Low, default Medium) and assignee (an active project member, default Unassigned). Tags are optional when editing.
+- Optional: priority (High, Medium or Low, default Medium) and assignee (an active project member; it starts with the creator when they are a member of the project, otherwise Unassigned, which stays a choice; user's call, 2026-12-10). Tags are optional when editing.
 - The create form starts on Task, Medium and a 1-day estimate.
 - The edit form (title, description, type, priority, tags) does not show the estimate. Tag changes in it wait for **Save** and are saved with the other fields, all or nothing (user's call, 2026-12-07). After creation, the estimate changes only through **Re-estimate** on the detail page or the EOD overrun prompt.
 - **Tag input:** typing shows matching tags from the workspace. Picking one adds it. Typing a name that does not exist and pressing Enter creates the tag and adds it. A name typed but not entered is added when the box loses focus, so clicking **Create** straight after typing keeps it (user's report, 2026-12-08). Each added tag has a remove (x). At most 10 tags; at 10 the box is disabled and says "That's the most tags an item can have." The suggestion list floats over the form (it is never cut off by a dialog), opens above the box when there is no room below, and can be walked with the arrow keys; Enter picks the highlighted suggestion, or adds the typed name when none is highlighted (user's report, 2026-12-08). With no match the hint under the box says so (`No tag matches. Press Enter to add "…".`, or "No tags in this workspace yet…" when the workspace has none), and a failed search shows an error there.
 - Tags chosen in the create form are saved with the item in the same step. If a tag is invalid, nothing is created.
-- A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority (default Medium), title, description, estimate and tags. No assignee: the item is assigned to its creator. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
+- A shorter form opens as a pop-up from "+ New work item" on `/today`: type, priority (default Medium), assignee ("Me" unless changed, user's call 2026-12-10), title, description, estimate and tags. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
 - Only the reporter, project leads, workspace admins and the Super Admin can edit title, description, type and priority.
 
 ## `/w/[ws]/p/[key]/work-items/[number]`: work item detail

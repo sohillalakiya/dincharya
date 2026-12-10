@@ -24,6 +24,7 @@ import { TAG_COLORS } from "@/lib/tags";
 import { useAction } from "@/lib/use-action";
 import { addEntryAction, createAndPlanWorkItemAction } from "@/server/actions/day-plans";
 import { createWorkItemAction } from "@/server/actions/work-items";
+import type { ActiveProjectMember } from "@/server/queries/work-items";
 
 /**
  * "+ New work item" (screens.md). Before the plan is submitted it offers two buttons (user's call,
@@ -32,8 +33,10 @@ import { createWorkItemAction } from "@/server/actions/work-items";
  * submitted plan), to be picked later from "Your open items". Once the plan is submitted it only creates the item, then asks
  * whether to add it to the submitted plan ("Add to plan & submit") or leave it ("Not now"): adding to
  * a submitted plan shows on the lead's board straight away, so it must be the member's own choice,
- * never a side effect of creating an item (user's call, 2026-12-07). Fields are type, priority (medium unless changed), title, description, estimate and
- * optional tags. No assignee: `createAndPlanWorkItem` always assigns the item to the actor. Tags are saved with the item in one request, so an item is never left
+ * never a side effect of creating an item (user's call, 2026-12-07). Fields are type, priority (medium unless changed), assignee,
+ * title, description, estimate and tags. The assignee starts as the member; picking someone else
+ * (F1, user's call 2026-12-10) swaps both buttons for **Create & assign**: the item is shared at once
+ * and offered on that person's Today, and the creator plans nothing. Tags are saved with the item in one request, so an item is never left
  * without the tags it was created with. `useAction` refreshes the page on success, so the new entry
  * shows up in the picker's list.
  */
@@ -42,12 +45,17 @@ export function NewItemDialog({
   workspaceId,
   projectKey,
   planSubmitted,
+  members,
+  currentUserId,
 }: {
   projectId: string;
   workspaceId: string;
   projectKey: string;
   /** Today's plan for this project is already submitted: create only, then offer to add it. */
   planSubmitted: boolean;
+  /** The project's active members, for the Assignee select. */
+  members: ActiveProjectMember[];
+  currentUserId: string;
 }) {
   const id = useId();
   const { run, submitting, error, clearError } = useAction();
@@ -55,7 +63,7 @@ export function NewItemDialog({
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   // Which button's request is running, so only that one shows the spinner.
-  const [pending, setPending] = useState<"plan" | "create-only" | null>(null);
+  const [pending, setPending] = useState<"plan" | "create-only" | "assign" | null>(null);
   // The item just created while the plan was already submitted, waiting for "Add to plan & submit".
   const [created, setCreated] = useState<{ id: string; number: number } | null>(null);
   const [type, setType] = useState<(typeof TYPE_OPTIONS)[number]>("task");
@@ -64,6 +72,9 @@ export function NewItemDialog({
   const [description, setDescription] = useState("");
   const [estimateDays, setEstimateDays] = useState("1");
   const [tagNames, setTagNames] = useState<string[]>([]);
+  const [assigneeId, setAssigneeId] = useState(currentUserId);
+  const assignee = members.find((m) => m.userId === assigneeId);
+  const forSomeoneElse = assigneeId !== currentUserId;
   // Tags are required on create (user's call, 2026-12-08); checked here so the form says so before sending.
   const [tagsError, setTagsError] = useState<string | null>(null);
 
@@ -75,11 +86,12 @@ export function NewItemDialog({
     setEstimateDays("1");
     setTagNames([]);
     setTagsError(null);
+    setAssigneeId(currentUserId);
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    await create(planSubmitted ? "create-only" : "plan");
+    await create(forSomeoneElse ? "assign" : planSubmitted ? "create-only" : "plan");
   }
 
   /** **Create only** is a plain button (so Enter keeps meaning "Create & add to plan"); it runs the same browser checks first. */
@@ -88,7 +100,7 @@ export function NewItemDialog({
     await create("create-only");
   }
 
-  async function create(intent: "plan" | "create-only") {
+  async function create(intent: "plan" | "create-only" | "assign") {
     if (tagNames.length === 0) {
       setTagsError("Add at least one tag: type its name and press Enter, or pick one.");
       document.getElementById(`${id}-tags`)?.focus();
@@ -98,6 +110,15 @@ export function NewItemDialog({
 
     setPending(intent);
     try {
+      if (intent === "assign") {
+        // Shared at once and offered on the assignee's Today; nothing goes in the creator's plan.
+        const result = await run(() => createWorkItemAction({ ...fields, source: "today", assigneeId }));
+        if (!result.ok) return;
+        toast.success(`${projectKey}-${result.data.number} created and assigned to ${assignee?.name ?? "them"}`);
+        resetForm();
+        setOpen(false);
+        return;
+      }
       if (intent === "create-only") {
         // `source: "today"` assigns it to the actor, as the planning flow does, but plans nothing.
         const result = await run(() => createWorkItemAction({ ...fields, source: "today" }));
@@ -178,9 +199,11 @@ export function NewItemDialog({
           <DialogHeader>
             <DialogTitle>New work item</DialogTitle>
             <DialogDescription>
-              {planSubmitted
-                ? "It is assigned to you. Your plan is already submitted, so you choose next whether to add it."
-                : "It is assigned to you. Only you can see it until it is in a submitted plan. Create only keeps it out of today's plan for now."}
+              {forSomeoneElse
+                ? `It goes to ${assignee?.name ?? "them"}, who is asked on their Today whether to plan it. Everyone in the project can see it.`
+                : planSubmitted
+                  ? "It is assigned to you. Your plan is already submitted, so you choose next whether to add it."
+                  : "It is assigned to you. Only you can see it until it is in a submitted plan. Create only keeps it out of today's plan for now."}
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -214,6 +237,20 @@ export function NewItemDialog({
                 ))}
               </NativeSelect>
             </div>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor={`${id}-assignee`}>Assignee</Label>
+            <NativeSelect id={`${id}-assignee`} className="w-full" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+              {/* The creator first, as "Me", then the rest of the project. */}
+              <NativeSelectOption value={currentUserId}>Me</NativeSelectOption>
+              {members
+                .filter((m) => m.userId !== currentUserId)
+                .map((m) => (
+                  <NativeSelectOption key={m.userId} value={m.userId}>
+                    {m.name}
+                  </NativeSelectOption>
+                ))}
+            </NativeSelect>
           </div>
           <div className="grid gap-2">
             <Label htmlFor={`${id}-title`}>Title</Label>
@@ -265,7 +302,11 @@ export function NewItemDialog({
           )}
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={submitting} />}>Cancel</DialogClose>
-            {planSubmitted ? (
+            {forSomeoneElse ? (
+              <Button type="submit" loading={submitting}>
+                Create &amp; assign
+              </Button>
+            ) : planSubmitted ? (
               <Button type="submit" loading={submitting}>
                 Create
               </Button>

@@ -4,6 +4,14 @@ import { db } from "@/server/db";
 import { notifications, workItems } from "@/server/db/schema";
 import { resetDb } from "../helpers/db";
 import { call, clients, connect, setupWebTeam as setup, tokenFor } from "../helpers/mcp";
+import { makeMember as addMember, makeUser as addUser } from "../helpers/factories";
+
+/** Ravindra, a second member whose name also contains "rav". */
+async function setupExtraMember(orgId: string, projectId: string) {
+  const ravindra = await addUser(db, { orgId, name: "Ravindra" });
+  await addMember(db, { orgId, projectId, userId: ravindra.id, role: "member" });
+  return ravindra;
+}
 
 beforeEach(async () => {
   await resetDb();
@@ -144,6 +152,22 @@ describe("/api/mcp write tools", () => {
     const created = await call(client, "create_work_item", { ...newItem, assignToMe: true });
     const leoSees = await call(await connect(await tokenFor(leo.id)), "get_work_item", { item: created.data.created });
     expect(leoSees.data).toMatchObject({ assignee: "Asha", tags: ["docs"], notSubmitted: false });
+  });
+
+  test("create_work_item takes an assignee by name or email, and refuses an unknown or ambiguous one (F1)", async () => {
+    const { org, project, ravi, leo } = await setup();
+    const client = await connect(await tokenFor((await setupExtraMember(org.id, project.id)).id));
+
+    const byName = await call(client, "create_work_item", { ...newItem, assignee: "ravi" });
+    const leoSees = await call(await connect(await tokenFor(leo.id)), "get_work_item", { item: byName.data.created });
+    expect(leoSees.data).toMatchObject({ assignee: "Ravi" });
+
+    const byEmail = await call(client, "create_work_item", { ...newItem, assignee: ravi.email.toUpperCase() });
+    expect(byEmail.isError).toBeFalsy();
+
+    expect((await call(client, "create_work_item", { ...newItem, assignee: "nobody" })).text).toContain('No active member of WEB matches "nobody"');
+    // "Ravi" and "Ravindra" both contain "rav".
+    expect((await call(client, "create_work_item", { ...newItem, assignee: "rav" })).text).toContain("matches more than one member");
   });
 
   test("mark_no_work closes the day until undo_no_work reopens it", async () => {

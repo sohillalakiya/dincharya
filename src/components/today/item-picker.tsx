@@ -28,7 +28,11 @@ import {
   submitPlanAction,
   undoNoWorkAction,
 } from "@/server/actions/day-plans";
-import type { MyOpenItems, PlannableItemSummary } from "@/server/queries/plannable";
+import type { AssignedByMeItem, AssignedToMeItem, MyOpenItems, PlannableItemSummary } from "@/server/queries/plannable";
+import type { ActiveProjectMember } from "@/server/queries/work-items";
+import { StatusBadge } from "@/components/work-items/work-item-badges";
+import { answerAssignmentAction } from "@/server/actions/work-items";
+import { workItemLink } from "@/lib/links";
 import type { DayPlanSummary, EntryView, WorkItemSummary } from "@/server/queries/today";
 
 function ErrorAlert({ error }: { error: string | null }) {
@@ -374,6 +378,157 @@ function MyOpenItemsList({
   );
 }
 
+/**
+ * One "Assigned to you" row (F1, user's call 2026-12-10): an item someone else gave the member, with
+ * who gave it, **Add to plan** (or **Add to plan & submit** once the plan is submitted, as the search's
+ * Add) and **Not now**, which hides it from this section for good; it stays in "Your open items".
+ */
+function OfferRow({
+  item,
+  projectId,
+  projectKey,
+  planSubmitted,
+  onAnswered,
+}: {
+  item: AssignedToMeItem;
+  projectId: string;
+  projectKey: string;
+  planSubmitted: boolean;
+  onAnswered: (id: string) => void;
+}) {
+  const add = useAction();
+  const notNow = useAction();
+  const busy = add.submitting || notNow.submitting;
+  const key = `${projectKey}-${item.number}`;
+
+  return (
+    <li className="flex flex-col gap-1 border-b py-2.5">
+      <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 sm:grid-cols-[4.5rem_minmax(0,1fr)_auto]">
+        <span className="pt-0.5">
+          <ItemCode projectKey={projectKey} number={item.number} />
+        </span>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <span className="text-[0.9375rem] font-semibold">{item.title}</span>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
+            <span>From {item.assignedByName}</span>
+            <span>
+              {capitalize(item.type)} · {capitalize(item.priority)} priority
+            </span>
+            <span className="tabular-nums">{daysText(item.daysWorked, item.estimateDays)}</span>
+            {item.tags.map((t) => (
+              <TagChip key={t.id} tag={t} />
+            ))}
+            {item.overEstimate && <InkTag tone="red">Over estimate</InkTag>}
+          </div>
+        </div>
+        <div className="col-start-2 flex gap-1.5 sm:col-start-auto">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            loading={add.submitting}
+            disabled={busy}
+            onClick={async () => {
+              const result = await add.run(() => addEntryAction({ projectId, workItemId: item.id }), {
+                success: planSubmitted ? ADDED_SUBMITTED : ADDED,
+              });
+              if (result.ok) onAnswered(item.id);
+            }}
+          >
+            {planSubmitted ? "Add to plan & submit" : "Add to plan"}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            loading={notNow.submitting}
+            disabled={busy}
+            aria-label={`Not now: ${key}`}
+            onClick={async () => {
+              const result = await notNow.run(() => answerAssignmentAction({ workItemId: item.id }), {
+                success: `${key} moved to Your open items`,
+              });
+              if (result.ok) onAnswered(item.id);
+            }}
+          >
+            Not now
+          </Button>
+        </div>
+      </div>
+      <ErrorAlert error={add.error ?? notNow.error} />
+    </li>
+  );
+}
+
+/** "Assigned to you" (F1): the offers waiting for the member's answer, above Pick work item. */
+function AssignedToMeSection({
+  items: offered,
+  projectId,
+  projectKey,
+  planSubmitted,
+}: {
+  items: AssignedToMeItem[];
+  projectId: string;
+  projectKey: string;
+  planSubmitted: boolean;
+}) {
+  // Hidden at once on an answer; the page refresh then drops it for good.
+  const [answeredIds, setAnsweredIds] = useState<Set<string>>(new Set());
+  const items = offered.filter((item) => !answeredIds.has(item.id));
+  if (items.length === 0) return null;
+  return (
+    <section className="flex flex-col gap-2">
+      <SectionHeading title="Assigned to you" hint="Someone gave you these. Add one to today's plan, or leave it for later." />
+      <ul className="flex flex-col border-t">
+        {items.map((item) => (
+          <OfferRow
+            key={item.id}
+            item={item}
+            projectId={projectId}
+            projectKey={projectKey}
+            planSubmitted={planSubmitted}
+            onAnswered={(id) => setAnsweredIds((prev) => new Set(prev).add(id))}
+          />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/**
+ * "Assigned by you" under "Your open items" (F1, user's call 2026-12-10): open items the member
+ * reported and gave to someone else, with the assignee and status, each linking to the item.
+ * Read-only: the item belongs in its assignee's plan.
+ */
+function AssignedByMeList({ items, projectId, projectKey, wsSlug }: { items: AssignedByMeItem[]; projectId: string; projectKey: string; wsSlug: string }) {
+  if (items.length === 0) return null;
+  const headingId = `assigned-by-me-${projectId}`;
+  return (
+    <div className="flex flex-col gap-1.5 pt-2">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+        <h5 id={headingId} className="text-sm font-semibold">
+          Assigned by you
+        </h5>
+        <p className="text-xs text-muted-foreground">Open items you gave to someone else.</p>
+      </div>
+      <ul aria-labelledby={headingId} className="flex flex-col border-t">
+        {items.map((item) => (
+          <li key={item.id} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-x-4 border-b py-2 text-sm">
+            <ItemCode projectKey={projectKey} number={item.number} />
+            <Link href={workItemLink(wsSlug, projectKey, item.number)} className="min-w-0 truncate font-medium hover:underline">
+              {item.title}
+            </Link>
+            <span className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="truncate">{item.assigneeName}</span>
+              <StatusBadge status={item.status} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 /** One today's-entries row: a done toggle, title, today-note (saved when it loses focus), remove, up/down reordering and "Raise blocker". */
 /** One tag as a small outlined chip with its colour dot: the same look in search results and in today's entries. */
 function TagChip({ tag }: { tag: { name: string; color: string } }) {
@@ -621,6 +776,11 @@ export function ItemPicker({
   entries,
   suggestions,
   myOpenItems,
+  assignedToMe,
+  assignedByMe,
+  members,
+  actorId,
+  wsSlug,
   workItemsHref,
 }: {
   projectId: string;
@@ -631,6 +791,12 @@ export function ItemPicker({
   entries: EntryView[];
   suggestions: WorkItemSummary[];
   myOpenItems: MyOpenItems;
+  assignedToMe: AssignedToMeItem[];
+  assignedByMe: AssignedByMeItem[];
+  /** The project's active members, for the "+ New work item" Assignee select. */
+  members: ActiveProjectMember[];
+  actorId: string;
+  wsSlug: string;
   /** The project's Work items list, filtered to the member's own and unassigned items. */
   workItemsHref: string;
 }) {
@@ -722,6 +888,10 @@ export function ItemPicker({
       )}
 
       {!noWork && (
+        <AssignedToMeSection items={assignedToMe} projectId={projectId} projectKey={projectKey} planSubmitted={planSubmitted} />
+      )}
+
+      {!noWork && (
         <section className="flex flex-col gap-2">
           <SectionHeading title="Pick work item" />
           <SearchBox
@@ -729,7 +899,16 @@ export function ItemPicker({
             projectKey={projectKey}
             date={date}
             planSubmitted={planSubmitted}
-            trailing={<NewItemDialog projectId={projectId} workspaceId={workspaceId} projectKey={projectKey} planSubmitted={planSubmitted} />}
+            trailing={
+              <NewItemDialog
+                projectId={projectId}
+                workspaceId={workspaceId}
+                projectKey={projectKey}
+                planSubmitted={planSubmitted}
+                members={members}
+                currentUserId={actorId}
+              />
+            }
           />
           <MyOpenItemsList
             openItems={myOpenItems}
@@ -738,6 +917,7 @@ export function ItemPicker({
             planSubmitted={planSubmitted}
             workItemsHref={workItemsHref}
           />
+          <AssignedByMeList items={assignedByMe} projectId={projectId} projectKey={projectKey} wsSlug={wsSlug} />
         </section>
       )}
 

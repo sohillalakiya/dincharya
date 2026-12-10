@@ -60,7 +60,7 @@ Each calls the service the matching Server Action calls, with the server's clock
 
 | Tool | Input | Does | Backed by |
 |---|---|---|---|
-| `create_work_item` | `project`, `type`, `title`, `description`, `estimateDays`, `priority?`, `tags` (at least one), `assignToMe?` | creates an item, as the Work items page does: visible to the project at once, unassigned unless `assignToMe` | `createWorkItem` (`source: "list"`) |
+| `create_work_item` | `project`, `type`, `title`, `description`, `estimateDays`, `priority?`, `tags` (at least one), `assignee?`, `assignToMe?` | creates an item, as the Work items page does: visible to the project at once, unassigned unless `assignee` (`me`, or an active project member's email or name: an exact name wins, a partial one must be unique) or `assignToMe` is given. Someone else is notified and offered it on their Today (2026-12-10) | `createWorkItem` (`source: "list"`) |
 | `create_and_plan_work_item` | as above, without `assignToMe` | creates an item assigned to you and plans it today, as Today's pop-up does; private until in a submitted plan | `createAndPlanWorkItem` |
 | `add_work_item_note` | `item`, `kind` (`comment`, `progress`), `body` | adds a note; the reporter and assignee are notified | `addNote` |
 | `add_plan_entry` | `item`, `todayNote?` | plans an item today (yours or unassigned, open or in progress); joins a submitted plan straight away | `addEntry` |

@@ -18,7 +18,7 @@ import { submitEod } from "@/server/services/eod";
 import { addNote } from "@/server/services/work-item-notes";
 import { createWorkItem } from "@/server/services/work-items";
 import type { McpContext } from "../context";
-import { entryIdsForPlan, resolveProject, resolveTodaysEntry, resolveWorkItem } from "../refs";
+import { entryIdsForPlan, resolveProject, resolveProjectMember, resolveTodaysEntry, resolveWorkItem } from "../refs";
 import { defineTool } from "../tool";
 
 // Each tool calls the service the matching Server Action calls, with the server clock, so every rule
@@ -47,16 +47,25 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
     {
       title: "Create a work item",
       description:
-        "Creates a work item in a project, as the Work items page does: visible to the project at once, unassigned unless assignToMe is true. To create one and put it in today's plan, use create_and_plan_work_item instead.",
-      inputSchema: z.object({ ...newItemFields, assignToMe: z.boolean().optional() }),
+        'Creates a work item in a project, as the Work items page does: visible to the project at once. assignee is "me", or a project member\'s email or name; left out, the item is unassigned (assignToMe: true is the older way to say "me"). Someone else as assignee is notified and offered the item on their Today. To create one and put it in today\'s plan, use create_and_plan_work_item instead.',
+      inputSchema: z.object({
+        ...newItemFields,
+        assignee: z.string().min(1).optional().describe('"me", or a project member\'s email or name. Wins over assignToMe.'),
+        assignToMe: z.boolean().optional(),
+      }),
       annotations: WRITE,
     },
-    async ({ project: ref, assignToMe, ...fields }) => {
+    async ({ project: ref, assignee, assignToMe, ...fields }) => {
       const project = await resolveProject(ctx, ref);
+      const assigneeId = assignee
+        ? (await resolveProjectMember(ctx, project, assignee)).userId
+        : assignToMe
+          ? ctx.actor.userId
+          : null;
       const item = await createWorkItem(ctx.db, ctx.actor, {
         ...fields,
         projectId: project.id,
-        assigneeId: assignToMe ? ctx.actor.userId : null,
+        assigneeId,
         source: "list",
       });
       return { created: `${project.key}-${item.number}`, workItemId: item.id };

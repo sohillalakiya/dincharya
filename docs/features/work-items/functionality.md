@@ -21,7 +21,9 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 
   Done, cancelled and deleted items cannot be planned.
 - **Reopen and un-cancel:** only a `done` item can be reopened, and only a `cancelled` item un-cancelled (`VALIDATION` otherwise). Either sets `in_progress` if the item has any plan entries, otherwise `open`, and clears `completed_at`. An item with plan entries never goes back to `open` (agent's call).
-- **Default assignee:** an item created from the `/today` pop-up is assigned to its creator. An item created on the Work items screen is unassigned unless an assignee is picked (agent's call). The assignee must be an active member of the project.
+- **Assignee on create** (user's call, 2026-12-10): both create forms have an Assignee field that starts with the creator (on the Work items screen, only when the creator is a member of the project; otherwise Unassigned). The creator may pick any active member of the project. The Work items screen also offers Unassigned; the `/today` pop-up does not. The assignee must be an active member of the project (`VALIDATION` otherwise).
+- **Assigned to someone else:** the item is shared with the project at once (it can't be private, since the assignee has to see it), the assignee gets `work_item_assigned`, and their Today offers it under **Assigned to you** until they answer. The creator follows it under **Assigned by you** on their own Today. See [daily-plan-and-eod](../daily-plan-and-eod/screens.md).
+- **The offer:** `work_items.assigned_by` records who last set the assignee, and `assignee_ack_at` when the assignee answered. **Add to plan** (planning it any way) or **Not now** answers it; Not now hides it from Assigned to you for good, and it stays in Your open items (user's call, 2026-12-10). Changing the assignee clears the answer, so the new assignee is offered it too. Taking an item yourself is never offered, and items assigned before 2026-12-10 have no `assigned_by`, so they are never offered either. The offer shows whatever the day, leave or a non-working day included.
 - Planning an unassigned item assigns it to the member who plans it. See [daily-plan-and-eod](../daily-plan-and-eod/functionality.md).
 
 ## List filters by date, and pages (user's call, 2026-12-08)
@@ -47,7 +49,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
   - the plan it is in is submitted;
   - it is added to a plan that is already submitted ("Add & submit");
   - a blocker is raised on it, because the leads are notified;
-  - it is assigned to someone else.
+  - it is assigned to someone else, including when it is created for someone else from the pop-up (user's call, 2026-12-10).
 - Removing it from the plan afterwards does not hide it again.
 - Items created on the Work items screen are visible at once.
 - The 30-day summary and the lead digests count shared items only.
@@ -127,7 +129,7 @@ Full matrix: [auth-permissions.md](../../architecture/auth-permissions.md).
 
 ## Notifications
 
-- `work_item_assigned` goes to the new assignee, when an item is created with an assignee or the assignee changes. Assigning an item to yourself sends nothing, so an item created on `/today` sends nothing.
+- `work_item_assigned` goes to the new assignee, when an item is created with an assignee or the assignee changes. Assigning an item to yourself sends nothing, so an item created on `/today` for yourself sends nothing; one created there for someone else notifies them.
 - `work_item_noted` goes to the reporter and the assignee, not the note author, when a comment or progress note is added or the item is re-estimated.
 
 See [notifications](../notifications/functionality.md).

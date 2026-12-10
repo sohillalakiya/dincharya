@@ -1,8 +1,9 @@
-import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, ne, not, notInArray, or } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { isOverEstimate } from "@/lib/estimate";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
-import { dayPlans, planEntries, projects, tags, workItems, workItemTags } from "@/server/db/schema";
+import { dayPlans, planEntries, projects, tags, user, workItems, workItemTags } from "@/server/db/schema";
 import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
 import type { WorkItemSummary } from "@/server/queries/today";
 import { AppError } from "@/server/result";
@@ -239,10 +240,95 @@ export async function listMyOpenItems(
         isNull(workItems.deletedAt),
         inArray(workItems.status, ["open", "in_progress"]),
         eq(workItems.assigneeId, actor.userId),
+        // An offer still waiting on "Assigned to you" shows there instead (F1).
+        not(pendingOffer(actor)),
         visibleWorkItem(actor),
         skip.length > 0 ? notInArray(workItems.id, skip) : undefined,
       ),
     )
     .orderBy(desc(workItems.number));
   return { items: await toPlannableSummaries(db, rows.slice(0, MY_OPEN_ITEMS_LIMIT)), total: rows.length };
+}
+
+/**
+ * Someone else assigned the item to the actor and they haven't answered yet (Add to plan or Not now):
+ * what "Assigned to you" lists (F1, user's call 2026-12-10). Items assigned before 2026-12-10 have no
+ * `assigned_by`, so they are never offered.
+ */
+function pendingOffer(actor: Actor) {
+  return and(
+    eq(workItems.assigneeId, actor.userId),
+    isNotNull(workItems.assignedBy),
+    ne(workItems.assignedBy, actor.userId),
+    isNull(workItems.assigneeAckAt),
+  )!;
+}
+
+export type AssignedToMeItem = PlannableItemSummary & { assignedByName: string };
+
+/**
+ * "Assigned to you" on `/today` (F1): open or in-progress items in this project that someone else
+ * assigned to the actor and they haven't answered yet, not in today's plan, newest first, at most
+ * `MY_OPEN_ITEMS_LIMIT`. Each says who assigned it. Shown whatever the day (owner's default).
+ */
+export async function listAssignedToMe(
+  db: Db,
+  actor: Actor,
+  { projectId, date }: { projectId: string; date: string },
+): Promise<AssignedToMeItem[]> {
+  const skip = [...(await todaysPlannedItemIds(db, actor, projectId, date))];
+  const assigner = alias(user, "assigner");
+  const rows = await db
+    .select({ ...plannableColumns, assignedByName: assigner.name })
+    .from(workItems)
+    .innerJoin(assigner, eq(workItems.assignedBy, assigner.id))
+    .where(
+      and(
+        eq(workItems.projectId, projectId),
+        isNull(workItems.deletedAt),
+        inArray(workItems.status, ["open", "in_progress"]),
+        pendingOffer(actor),
+        visibleWorkItem(actor),
+        skip.length > 0 ? notInArray(workItems.id, skip) : undefined,
+      ),
+    )
+    .orderBy(desc(workItems.number))
+    .limit(MY_OPEN_ITEMS_LIMIT);
+  const byId = new Map(rows.map((r) => [r.id, r.assignedByName]));
+  const summaries = await toPlannableSummaries(db, rows);
+  return summaries.map((item) => ({ ...item, assignedByName: byId.get(item.id) ?? "" }));
+}
+
+export type AssignedByMeItem = { id: string; number: number; title: string; status: "open" | "in_progress"; assigneeName: string };
+
+/**
+ * "Assigned by you" on `/today` (F1, user's call 2026-12-10): open or in-progress items in this
+ * project the actor reported and someone else is assigned to, newest first, at most
+ * `MY_OPEN_ITEMS_LIMIT`. Read-only: each belongs in its assignee's plan.
+ */
+export async function listAssignedByMe(db: Db, actor: Actor, { projectId }: { projectId: string }): Promise<AssignedByMeItem[]> {
+  const assignee = alias(user, "assignee");
+  const rows = await db
+    .select({
+      id: workItems.id,
+      number: workItems.number,
+      title: workItems.title,
+      status: workItems.status,
+      assigneeName: assignee.name,
+    })
+    .from(workItems)
+    .innerJoin(assignee, eq(workItems.assigneeId, assignee.id))
+    .where(
+      and(
+        eq(workItems.projectId, projectId),
+        eq(workItems.reporterId, actor.userId),
+        ne(workItems.assigneeId, actor.userId),
+        isNull(workItems.deletedAt),
+        inArray(workItems.status, ["open", "in_progress"]),
+        visibleWorkItem(actor),
+      ),
+    )
+    .orderBy(desc(workItems.number))
+    .limit(MY_OPEN_ITEMS_LIMIT);
+  return rows.map((r) => ({ ...r, status: r.status as AssignedByMeItem["status"] }));
 }
