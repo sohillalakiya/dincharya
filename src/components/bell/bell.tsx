@@ -225,6 +225,7 @@ export function NotificationBell({ className }: { className?: string }) {
                       <span className={cn("block text-sm", item.read ? "text-muted-foreground" : "font-medium text-foreground")}>
                         {item.summary}
                       </span>
+                      {item.detail && <span className="line-clamp-2 block text-xs text-muted-foreground">{item.detail}</span>}
                       <span className="block text-xs text-muted-foreground">{formatTime(item.createdAt)}</span>
                     </button>
                     {!item.read && <span aria-hidden className="mt-2 size-2 shrink-0 rounded-full bg-primary" />}

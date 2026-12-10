@@ -5,7 +5,7 @@ import { createWorkItemSchema, requiredTagsField, updateWorkItemSchema } from "@
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { dayPlans, planEntries, projectMembers, projects, workItems, workspaces } from "@/server/db/schema";
-import { notify } from "@/server/notify";
+import { actorName, notify } from "@/server/notify";
 import { AppError } from "@/server/result";
 import { shareWorkItems, visibleWorkItem } from "@/server/work-item-visibility";
 import { reopenEmptiedPlans } from "./plan-reopen";
@@ -125,7 +125,7 @@ export async function createWorkItem(
         orgId: project.orgId,
         recipientIds: [assigneeId],
         type: "work_item_assigned",
-        payload: { workItemId: row.id, projectKey: project.key, number },
+        payload: { workItemId: row.id, projectKey: project.key, number, title, actorName: await actorName(tx, actor.userId) },
         link: workItemLink(project.wsSlug, project.key, number),
       });
     }
@@ -169,6 +169,7 @@ export async function loadWorkItemForActor(db: Db, actor: Actor, workItemId: str
     .select({
       id: workItems.id,
       number: workItems.number,
+      title: workItems.title,
       status: workItems.status,
       projectId: workItems.projectId,
       workspaceId: projects.workspaceId,
@@ -291,7 +292,7 @@ export async function changeAssignee(db: Db, actor: Actor, input: unknown) {
         orgId: actor.orgId,
         recipientIds: [assigneeId],
         type: "work_item_assigned",
-        payload: { workItemId: id, projectKey: item.projectKey, number: item.number },
+        payload: { workItemId: id, projectKey: item.projectKey, number: item.number, title: item.title, actorName: await actorName(tx, actor.userId) },
         link: workItemLink(item.wsSlug, item.projectKey, item.number),
       });
     }

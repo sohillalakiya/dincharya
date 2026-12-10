@@ -153,7 +153,8 @@ See [notifications](../notifications/functionality.md).
 |---|---|
 | Two people create items at the same moment | Each gets its own number; no gaps or duplicates |
 | Item over estimate and marked Done in the same EOD | Reason required; no new estimate (one sent is ignored) |
-| Item cancelled while planned today | The plan entry stays; EOD for it is still allowed (agent's call). An EOD status of Done sets the item to `done` |
+| Item cancelled while planned today | The plan entry stays; EOD for it is still allowed (agent's call). An EOD status of Done sets the item to `done` (user's call, 2026-12-10) |
+| Item already done while planned today | An EOD status of Done leaves it `done` with its first `completed_at` (user's call, 2026-12-10) |
 | Item reassigned after it was planned today | Today's entry stays with the member who planned it |
 | A plain member assigns an item they did not report to someone else | Allowed; the item then leaves their list, and its page gives `NOT_FOUND` |
 | Assignee removed from the project | Item keeps the assignee until someone changes it (agent's call) |

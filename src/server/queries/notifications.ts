@@ -1,7 +1,7 @@
-import { and, count, desc, eq, inArray, isNull } from "drizzle-orm";
-import { summarizeNotification } from "@/lib/notifications";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
+import { notificationDetail, summarizeNotification } from "@/lib/notifications";
 import type { createDb } from "@/server/db";
-import { notifications, workItems } from "@/server/db/schema";
+import { notifications } from "@/server/db/schema";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -14,6 +14,8 @@ export type NotificationView = {
   read: boolean;
   createdAt: string;
   summary: string;
+  /** The blocker text or note excerpt, shown under the summary; null for other types. */
+  detail: string | null;
 };
 
 export type NotificationList = { unreadCount: number; items: NotificationView[] };
@@ -37,34 +39,19 @@ export async function listNotifications(db: Db, userId: string, limit = 20): Pro
       .where(and(eq(notifications.recipientId, userId), isNull(notifications.readAt))),
   ]);
 
-  // Instant work-item notifications store only the item's key and number; look the titles up so the
-  // summary line can name the item.
-  const itemIds = [
-    ...new Set(
-      rows
-        .map((r) => (r.payload as { workItemId?: unknown }).workItemId)
-        .filter((id): id is string => typeof id === "string"),
-    ),
-  ];
-  const titleRows =
-    itemIds.length === 0
-      ? []
-      : await db.select({ id: workItems.id, title: workItems.title }).from(workItems).where(inArray(workItems.id, itemIds));
-  const titles = new Map(titleRows.map((r) => [r.id, r.title]));
-
+  // Every summary comes from the payload alone: instant work-item notifications save the item's title
+  // when they are sent (D3), so a rename or a lost right to see the item doesn't change them (B11).
   return {
     unreadCount: unread?.n ?? 0,
-    items: rows.map((r) => {
-      const workItemId = (r.payload as { workItemId?: unknown }).workItemId;
-      return {
-        id: r.id,
-        type: r.type,
-        payload: r.payload,
-        link: r.link,
-        read: r.readAt !== null,
-        createdAt: r.createdAt.toISOString(),
-        summary: summarizeNotification(r.type, r.payload, typeof workItemId === "string" ? titles.get(workItemId) : undefined),
-      };
-    }),
+    items: rows.map((r) => ({
+      id: r.id,
+      type: r.type,
+      payload: r.payload,
+      link: r.link,
+      read: r.readAt !== null,
+      createdAt: r.createdAt.toISOString(),
+      summary: summarizeNotification(r.type, r.payload),
+      detail: notificationDetail(r.type, r.payload),
+    })),
   };
 }

@@ -53,7 +53,13 @@ describe("raiseBlocker", () => {
     expect(rows.map((r) => r.recipientId).sort()).toEqual([leo.id, mia.id].sort());
     for (const row of rows) {
       expect(row.link).toBe(workItemLink(ws.slug, project.key, item.number));
-      expect(row.payload).toMatchObject({ blockerId: blocker.id, workItemId: item.id });
+      expect(row.payload).toMatchObject({
+        blockerId: blocker.id,
+        workItemId: item.id,
+        title: item.title,
+        actorName: "Asha",
+        excerpt: "Waiting on API access",
+      });
     }
   });
 
@@ -145,6 +151,7 @@ describe("resolveBlocker", () => {
     const rows = await db.select().from(notifications).where(eq(notifications.type, "blocker_resolved"));
     expect(rows).toHaveLength(1);
     expect(rows[0]?.recipientId).toBe(asha.id);
+    expect(rows[0]?.payload).toMatchObject({ workItemId: item.id, title: item.title, actorName: "Leo" });
   });
 
   test("the raiser resolving their own blocker gets no blocker_resolved notification", async () => {

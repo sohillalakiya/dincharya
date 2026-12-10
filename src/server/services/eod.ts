@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne } from "drizzle-orm";
 import { isOverEstimate } from "@/lib/estimate";
 import { submitEodSchema } from "@/lib/validation/eod";
 import { assertCan } from "@/server/authz";
@@ -143,10 +143,12 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
         .where(eq(planEntries.id, row.entryId));
 
       if (completes) {
+        // D6 (user's call, 2026-12-10): an item already done keeps its first completed_at, so the
+        // 30-day summary doesn't move it; a cancelled one becomes done, as the member did the work.
         await tx
           .update(workItems)
           .set({ status: "done", completedAt: now, updatedAt: now })
-          .where(eq(workItems.id, entry.workItemId));
+          .where(and(eq(workItems.id, entry.workItemId), ne(workItems.status, "done")));
       }
 
       const overrun = overrunByEntryId.get(row.entryId);

@@ -13,10 +13,14 @@ The MVP sends in-app notifications only. There is no email, Slack, Teams or brow
 | `eod_digest` | scheduler, after EOD-due | each project lead | see below |
 | `blocker_raised` | raising a blocker | each project lead, except the raiser | member, work item, blocker text |
 | `blocker_resolved` | resolving a blocker | the person who raised it, unless they resolved it | work item, who resolved it |
-| `work_item_assigned` | creating a work item with an assignee, or assigning one | the new assignee, unless they assigned themselves | item number and title |
-| `work_item_noted` | adding a note (comment, progress, overrun, re-estimate) | reporter and assignee, not the note author | item number, note kind, excerpt |
+| `work_item_assigned` | creating a work item with an assignee, or assigning one | the new assignee, unless they assigned themselves | item number and title, who assigned it |
+| `work_item_noted` | adding a comment or progress note, or re-estimating | reporter and assignee, not the note author | item number, who wrote it, note kind, excerpt |
 
 A project with no lead sends lead alerts to the workspace admins (agent's call).
+
+The instant types save what they show when they are sent (user's call, 2026-12-10): who acted, the item's key, number and title, and the blocker text or note excerpt (whitespace flattened, up to 140 characters). A later rename, or losing sight of the item, doesn't change a notification already sent. Notifications sent before 2026-12-10 hold only the key and number, and show only those.
+
+Overrun notes, written by the EOD's overrun prompt, send no `work_item_noted` (user's call, 2026-12-10). Overruns arrive in bulk at EOD, and the lead already sees them on the board, in the digest's Over estimate section and on the item.
 
 Scheduled alerts (`plan_missing`, `plan_reminder`, `eod_digest`) come from the check that runs every 2 hours. Each run checks today (when it is a working day) and the previous working day, so a missed run is caught up later. A catch-up run for a day that is over sends `plan_missing` and `eod_digest` but no `plan_reminder`: a reminder to plan a past day is useless. Scheduled alerts can arrive up to 2 hours after a due time. With the default due times they arrive at 11:15 and 19:15. See [scheduler.md](../../architecture/scheduler.md#schedule-agents-call). The other types are sent at once.
 

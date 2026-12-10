@@ -148,6 +148,46 @@ describe("submitEod", () => {
     });
   });
 
+  test("Done on an item already done keeps its first completed_at; on a cancelled item it completes it (D6)", async () => {
+    const { org, project, member, actor } = await setup();
+    const firstDone = new Date("2026-11-20T09:00:00Z");
+    const doneItem = await makeWorkItem(db, {
+      orgId: org.id,
+      projectId: project.id,
+      reporterId: member.id,
+      status: "done",
+      completedAt: firstDone,
+    });
+    const cancelledItem = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: member.id, status: "cancelled" });
+    const plan = await makeDayPlan(db, {
+      orgId: org.id,
+      userId: member.id,
+      projectId: project.id,
+      date: "2026-12-02",
+      planSubmittedAt: new Date("2026-12-02T04:00:00Z"),
+    });
+    const e1 = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: doneItem.id, position: 0 });
+    const e2 = await makeEntry(db, { orgId: org.id, dayPlanId: plan.id, workItemId: cancelledItem.id, position: 1 });
+    const now = new Date("2026-12-02T10:00:00Z");
+
+    await submitEod(db, actor, {
+      dayPlanId: plan.id,
+      rows: [
+        { entryId: e1.id, status: "done" },
+        { entryId: e2.id, status: "done" },
+      ],
+      now,
+    });
+
+    const done2 = await itemRow(doneItem.id);
+    expect(done2.status).toBe("done");
+    expect(done2.completedAt).toEqual(firstDone);
+    const cancelled2 = await itemRow(cancelledItem.id);
+    expect(cancelled2.status).toBe("done");
+    expect(cancelled2.completedAt).toEqual(now);
+    expect((await entryRow(e1.id)).itemCompleted).toBe(true);
+  });
+
   test("Done sets the item done, completed_at, and item_completed; searchPlannableItems no longer returns it", async () => {
     const { org, project, member, actor } = await setup();
     const item = await makeWorkItem(db, {
