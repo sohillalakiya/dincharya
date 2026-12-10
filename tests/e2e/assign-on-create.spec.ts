@@ -33,7 +33,8 @@ async function logIn(page: import("@playwright/test").Page, email: string, passw
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
-  await expect(page).toHaveURL(/\/today$/);
+  // This file runs first, so the dev server may still be compiling /today: wait like auth.spec.ts does.
+  await expect(page).toHaveURL(/\/today$/, { timeout: 30_000 });
 }
 
 test("Asha creates an item for Ravi from Today; Ravi is offered it and answers Not now (F1, user's call 2026-12-10)", async ({ browser }) => {
