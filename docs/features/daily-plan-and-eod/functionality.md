@@ -43,6 +43,7 @@ The next morning, the plan form suggests the member's work items that were in th
 ## Edit windows (agent's call)
 
 - The plan can be edited until the EOD update is submitted: add, remove and reorder entries, today's notes and the goal-done toggle. After that each change fails with `VALIDATION` "The plan is closed", and `/today` no longer shows the plan.
+- A locked day can't be edited either, even without an EOD: removing, reordering, noting or ticking its entries fails with `VALIDATION` "This day is locked" (fixed 2026-12-09, `ISSUES.md` B9; before, only Today's screen stopped it).
 - Once the plan is submitted, there is no second submit. Each change saves at once, and an item added then is part of the submitted plan straight away, so leads see it on the board. `late_plan` keeps the value it got at submit.
 - Because of that, after submitting, the "+ New work item" pop-up only creates the item. The member then chooses to add it to the plan or not (user's call, 2026-12-07). Before submitting, the pop-up adds the new item to the draft plan unless the member picks **Create only**.
 - A submitted plan needs at least one work item. If today's submitted plan loses its last item (removed from the plan, or the work item is deleted), it goes back to "not submitted" on Today and the board, and the member submits it again. Submitting again is marked late if it is after plan-due (user's report, 2026-12-07). A past day's plan stays submitted.
@@ -51,7 +52,8 @@ The next morning, the plan form suggests the member's work items that were in th
 
 ## Yesterday's EOD and day lock (agent's call)
 
-- Until today's plan-due time, `/today` offers the EOD form for the previous working day if its EOD update is missing. A submitted one is not shown (user's call, 2026-12-08).
+- Until today's plan-due time, `/today` offers the EOD form for the previous working day if its plan was submitted and its EOD update is missing. A submitted EOD is not shown (user's call, 2026-12-08), nor is a plan that was never submitted (2026-12-09, `ISSUES.md` B2).
+- An EOD needs a submitted plan: submitting one for a plan that was never submitted fails with `VALIDATION` "Submit the plan before the EOD" (2026-12-09).
 - At plan-due, that day locks. Nothing is written when it locks. Entries still `planned` are shown and counted as `not_done`, with the note "no EOD", wherever they are read: the board, the work item's daily log, the EOD digest and the 30-day summary.
 - A day locks at the plan-due time of the next working day after it. Submitting or editing its EOD after that fails with `VALIDATION` "This day is locked".
 - The locked day still counts toward the item's days worked if the plan was submitted.
@@ -111,6 +113,8 @@ The next morning, the plan form suggests the member's work items that were in th
 | Plan entries saved but plan never submitted | No days worked; member listed as having no plan |
 | Yesterday's EOD missing at plan-due | Day locks; its `planned` entries read as `not_done` ("no EOD") |
 | EOD submitted after the day locked | `VALIDATION` "This day is locked" |
+| Entry removed, reordered, noted or ticked after the day locked | `VALIDATION` "This day is locked" |
+| EOD submitted for a plan that was never submitted | `VALIDATION` "Submit the plan before the EOD"; nothing changes |
 
 ## Acceptance criteria
 
@@ -127,4 +131,5 @@ The next morning, the plan form suggests the member's work items that were in th
 - [x] Removing the last entry of today's submitted plan puts it back to not submitted; with entries left it stays submitted, and a past day's plan stays submitted.
 - [x] Deleting the only work item in today's submitted plan puts the plan back to not submitted.
 - [x] A second EOD submit for the same day fails with `VALIDATION` "This EOD is already submitted" and changes nothing; a first submit after the next working day's plan-due fails as locked.
+- [x] A locked day's entries can't be removed, reordered, noted or ticked, and an EOD for a never-submitted plan is refused; Yesterday's EOD is not offered for such a plan.
 - [x] After the EOD is submitted, `/today` shows the project as "Day closed" with a link to the member's row on the board, which shows the submitted EOD; yesterday's section is shown only while that EOD is missing.

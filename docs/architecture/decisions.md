@@ -162,6 +162,10 @@ Added on 2026-12-08 (user's calls):
 Added on 2026-12-09 (user's call):
 - **The EOD status alone decides completion.** Done at EOD closes the work item (`done`, `completed_at`, and `item_completed` on the entry); Partial and Not done leave it open and still need a note. The "Work item complete" toggle is gone. A row starts at Done only if the entry was ticked "Goal done" during the day; otherwise the form asks "Pick a status". An over-estimate item marked Done needs only the reason; a new estimate sent with it is ignored.
 
+Added on 2026-12-09 and 2026-12-10 (user's call):
+- **AI assistant access through MCP.** Dinacharya becomes an MCP server so a member can plan, post EODs and raise blockers from an AI assistant. It signs in with a **personal access token** made on `/profile` (OAuth can come later on the same tools). The first version covers reads and the daily cycle, not admin actions. Tokens are stored as SHA-256 hashes, shown once, capped at 10 active per person, and revoked by an admin password reset (agent's calls). See [mcp](../features/mcp/functionality.md).
+- **Server rules before MCP.** Rules that only Today's screen enforced now hold on the server too, since an assistant calls the server directly: a locked day can't be changed, an EOD needs a submitted plan, and a cancelled item must be un-cancelled before it is started or marked done (`ISSUES.md` B2, B9, B10).
+
 ## Considered, not taken (2026-12-02 review)
 
 The user did not take these. The reasons are kept for a later look.

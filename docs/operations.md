@@ -47,6 +47,8 @@ A schema change must reach Neon before the code that needs it goes live.
    Use Neon's **direct** connection string. The pooled one has `-pooler` in its host name, and migrations can fail through the pooler.
 3. Merge to `main`. Vercel deploys it.
 
+Migrations so far: `0000` (the schema), `0001_work_item_shared_at`, `0002_api_tokens` (2026-12-10, adds the `api_tokens` table for AI assistant tokens; it only adds, so it is safe to run before the merge).
+
 Migrations add before they remove, so the running version keeps working between steps 2 and 3. To drop a column, first deploy code that no longer uses it, then migrate in a later change.
 
 ## Read Vercel runtime logs
@@ -76,6 +78,13 @@ DATABASE_URL='<Neon connection string>' USER_EMAIL='<their email>' NEW_PASSWORD=
 - The password must be at least 10 characters. Send it to the user over a private channel.
 - An unknown email prints `No user with that email` and changes nothing.
 - The script has no permission check, so anyone who holds the Neon connection string can run it. Keep that string out of chat and tickets.
+
+## AI assistant tokens
+
+People make and revoke their own tokens on `/profile` ([mcp](features/mcp/functionality.md)). Nobody else can see them in the app. If a token leaks (for example, pasted into a chat or committed to a repository):
+- The owner revokes it on `/profile`. It stops working at once.
+- If the owner can't, an admin resets their password: a reset revokes all their tokens. Deactivating them blocks the tokens too.
+- Tokens start with `dct_`, so a secret scanner or a search for `dct_` finds leaked ones.
 
 ## If Vercel suspends the Hobby project
 

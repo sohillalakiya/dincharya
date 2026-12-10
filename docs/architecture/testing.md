@@ -15,6 +15,7 @@
   - the create forms' required tags (an empty or blank-only tag list fails)
   - the paged lists' parameters: page sizes 10, 25 and 50 (`?size=`, default 10), bad dates dropped, From after To swapped, pages clamped (`paging.test.ts`)
   - date and time formatting in the workspace's timezone, including Today's clock with seconds
+  - AI assistant tokens: the `dct_` format, hashing, the shown prefix and reading a `Bearer` header (`api-token-hash.test.ts`)
 - **Vitest integration tests on a real Postgres** (`tests/integration`, Vitest project `integration`, `pnpm test:integration`). They run against `TEST_DATABASE_URL`, one file at a time; `tests/global-setup.ts` applies the migrations first. Locally the database runs in Docker Compose; in GitHub Actions it is a Postgres service container.
   - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete, editing fields and tags in one save), tags (a new tag's colour rotation), plans, EOD updates, blockers, leave and holidays
   - changing your own name (`update-my-name.test.ts`): only the signed-in user, trimmed, email unchanged
@@ -34,6 +35,8 @@
   - leave and holiday skips
   - cross-project access
   - the tick route's secret check
+  - AI assistant tokens (`api-tokens.test.ts`): shown once and stored hashed, own tokens only, the 10-token cap, revoking (someone else's is `NOT_FOUND`), and a token refused when revoked, expired, unknown, its owner deactivated or due a password change, or after an admin password reset; `last_used_at` written at most every 5 minutes
+  - server rules Today relied on (2026-12-09): a locked day's entries can't be changed, an EOD needs a submitted plan (and Yesterday skips a draft), a cancelled item can't be started or marked done
 - **Playwright end-to-end tests** (`tests/e2e`, `pnpm test:e2e`). Playwright starts its own dev server on port 3100 against `TEST_DATABASE_URL`, resets that database and loads fixtures in `tests/e2e/global-setup.ts`, and runs one spec at a time (one worker), because the specs share the database and Better Auth's login rate limiter.
   - The seeded Super Admin logs in and is forced to change the password.
   - **Create only** keeps a new item out of the plan; it shows in Your open items, and **Add** puts it in the plan (`daily-plan.spec.ts`).
@@ -48,6 +51,7 @@
   - A tick runs, and the lead sees the digest in the bell; a member with no plan gets a `plan_reminder`.
   - The board's date and member filters and Summary sort; a plain member sees only their own row on both tabs.
   - Leave from `/leave` and from the board, and schedule settings.
+  - A member makes an AI assistant token on `/profile`, sees it once with the setup to paste, copies it, sees only its prefix in the list, and revokes it after confirming (`api-tokens.spec.ts`).
 - **Production smoke test** (`tests/e2e/smoke-prod.spec.ts`, `pnpm test:smoke` with `BASE_URL`, `playwright.prod.config.ts`): read-only checks against the live app. It never logs in and writes nothing.
 
 `runDueChecks(now)` takes `now` as a parameter, so tests can run any time of day without a fake clock.

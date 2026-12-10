@@ -17,7 +17,7 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
   - `open`: not started. The item has no plan entries.
   - `in_progress`: set automatically the first time the item is planned. A project member can also set it by hand (Start).
   - `done`: set when an EOD entry's status is Done (Partial and Not done leave the item open), or by a status change (Mark done). Setting `done` records `completed_at`.
-  - `cancelled`: will not be done. Any status can be cancelled, `done` included.
+  - `cancelled`: will not be done. Any status can be cancelled, `done` included. A cancelled item can't be started or marked done: un-cancel it first (`VALIDATION` "Un-cancel the item first"; enforced on the server from 2026-12-09, `ISSUES.md` B10).
 
   Done, cancelled and deleted items cannot be planned.
 - **Reopen and un-cancel:** only a `done` item can be reopened, and only a `cancelled` item un-cancelled (`VALIDATION` otherwise). Either sets `in_progress` if the item has any plan entries, otherwise `open`, and clears `completed_at`. An item with plan entries never goes back to `open` (agent's call).
@@ -167,6 +167,7 @@ See [notifications](../notifications/functionality.md).
 | Reopen an item that isn't done, or un-cancel one that isn't cancelled | `VALIDATION` |
 | Cancelled item with no plan entries un-cancelled | Becomes `open` |
 | Done item cancelled | Allowed |
+| Start or Mark done on a cancelled item | `VALIDATION` "Un-cancel the item first"; the item stays cancelled |
 | Overrun or re-estimate note deleted | `VALIDATION` |
 | Tag typed in a different case from an existing tag | Existing tag is reused |
 | Tag renamed to a name that already exists | `CONFLICT` |
