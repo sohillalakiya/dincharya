@@ -2,7 +2,7 @@
 
 As of 2026-12-09. Found by the docs refresh (branch `docs-refresh`), which checked every doc against the code. Statuses, wording and line references were checked again on 2026-12-09 against `main` after PRs #20 to #27 (private items, Super Admins, past days, Pager, collapsible EOD rows, "Done closes the item").
 
-The list holds 12 likely bugs, 6 decisions that need an owner's call, 5 design inconsistencies, 5 follow-ups for AI assistant access (MCP, added 2026-12-10) and a few operations notes. D5, B2, B9 and B10 are fixed; the rest are open. D6, B9 to B12 and U3 to U5 were found on 2026-12-09. Each item says where it lives in the code, what a user sees, and a suggested fix. Update the Status column as items are picked up.
+The list holds 12 likely bugs, 6 decisions that need an owner's call, 5 design inconsistencies, 5 follow-ups for AI assistant access (MCP, added 2026-12-10) and a few operations notes. D5, B2, B9 and B10 are fixed; the rest are open. D6, B9 to B12 and U3 to U5 were found on 2026-12-09. Each item says where it lives in the code, what a user sees, and a suggested fix. Update the Status column as items are picked up. New features the owner has asked for are in `FUTURE_TASKS.md`.
 
 Severity:
 - **High:** wrong data, or a user stuck with no way out.
