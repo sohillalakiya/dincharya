@@ -164,6 +164,7 @@ Added on 2026-12-09 (user's call):
 
 Added on 2026-12-09 and 2026-12-10 (user's call):
 - **AI assistant access through MCP.** Dinacharya becomes an MCP server so a member can plan, post EODs and raise blockers from an AI assistant. It signs in with a **personal access token** made on `/profile` (OAuth can come later on the same tools). The first version covers reads and the daily cycle, not admin actions. Tokens are stored as SHA-256 hashes, shown once, capped at 10 active per person, and revoked by an admin password reset (agent's calls). See [mcp](../features/mcp/functionality.md).
+- **Migrations run on the production build** (2026-12-10). `pnpm build` applies pending migrations on Vercel production builds only, using `DATABASE_URL` switched to Neon's direct host, so merging a schema change no longer needs a manual `pnpm db:migrate` first. Not at app start: Vercel never runs `pnpm start`, and a migration on every cold start would race and slow requests.
 - **Server rules before MCP.** Rules that only Today's screen enforced now hold on the server too, since an assistant calls the server directly: a locked day can't be changed, an EOD needs a submitted plan, and a cancelled item must be un-cancelled before it is started or marked done (`ISSUES.md` B2, B9, B10).
 
 ## Considered, not taken (2026-12-02 review)

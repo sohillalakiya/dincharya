@@ -277,7 +277,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Starts the dev server at `http://localhost:3000` |
-| `pnpm build`, `pnpm start` | Production build, and serving it |
+| `pnpm build`, `pnpm start` | Production build, and serving it. On a Vercel production build (or with `MIGRATE_ON_BUILD=1`), `pnpm build` first applies pending migrations |
 | `pnpm db:generate` | Generates a SQL migration in `drizzle/` from schema changes |
 | `pnpm db:migrate` | Applies migrations to `DATABASE_URL` |
 | `pnpm db:seed` | Creates the organisation and the first Super Admin |

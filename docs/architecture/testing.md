@@ -16,6 +16,7 @@
   - the paged lists' parameters: page sizes 10, 25 and 50 (`?size=`, default 10), bad dates dropped, From after To swapped, pages clamped (`paging.test.ts`)
   - date and time formatting in the workspace's timezone, including Today's clock with seconds
   - AI assistant tokens: the `dct_` format, hashing, the shown prefix and reading a `Bearer` header (`api-token-hash.test.ts`)
+  - migrating on build: only Vercel production builds or `MIGRATE_ON_BUILD=1`, and Neon's pooled host turned into the direct one (`migrate-on-build.test.ts`)
 - **Vitest integration tests on a real Postgres** (`tests/integration`, Vitest project `integration`, `pnpm test:integration`). They run against `TEST_DATABASE_URL`, one file at a time; `tests/global-setup.ts` applies the migrations first. Locally the database runs in Docker Compose; in GitHub Actions it is a Postgres service container.
   - server actions and services: users, workspaces, projects, members, work items (create, status, notes, delete, editing fields and tags in one save), tags (a new tag's colour rotation), plans, EOD updates, blockers, leave and holidays
   - changing your own name (`update-my-name.test.ts`): only the signed-in user, trimmed, email unchanged
