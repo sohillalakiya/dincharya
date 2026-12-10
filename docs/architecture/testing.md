@@ -52,7 +52,7 @@
   - A tick runs, and the lead sees the digest in the bell; a member with no plan gets a `plan_reminder`.
   - The board's date and member filters and Summary sort; a plain member sees only their own row on both tabs.
   - Leave from `/leave` and from the board, and schedule settings.
-  - A member makes an AI assistant token on `/profile`, sees it once with the setup to paste, copies it, sees only its prefix in the list, and revokes it after confirming (`api-tokens.spec.ts`).
+  - A member makes an AI assistant token on `/profile`, sees it once with the setup to paste, copies it, sees only its prefix in the list, and revokes it after confirming (`profile-tokens.spec.ts`).
 - **Production smoke test** (`tests/e2e/smoke-prod.spec.ts`, `pnpm test:smoke` with `BASE_URL`, `playwright.prod.config.ts`): read-only checks against the live app. It never logs in and writes nothing.
 
 `runDueChecks(now)` takes `now` as a parameter, so tests can run any time of day without a fake clock.

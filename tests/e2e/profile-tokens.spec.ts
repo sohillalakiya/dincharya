@@ -14,7 +14,9 @@ test("Asha creates an AI assistant token on /profile, sees it once, copies it an
     await page.getByLabel("Email").fill(ASHA_EMAIL);
     await page.getByLabel("Password").fill(ASHA_PASSWORD);
     await page.getByRole("button", { name: "Log in" }).click();
-    await expect(page).toHaveURL(/\/today$/);
+    // Named profile-tokens so it doesn't sort first: the first spec to log in waits for a cold
+    // `next dev` compile (see auth.spec.ts), so allow the same 30s here in case it ever does.
+    await expect(page).toHaveURL(/\/today$/, { timeout: 30_000 });
     await page.goto("/profile");
     await expect(page.getByRole("heading", { name: "AI assistant access" })).toBeVisible();
   });
