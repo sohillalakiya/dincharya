@@ -2,7 +2,7 @@
 
 As of 2026-12-09. Found by the docs refresh (branch `docs-refresh`), which checked every doc against the code. Statuses, wording and line references were checked again on 2026-12-09 against `main` after PRs #20 to #27 (private items, Super Admins, past days, Pager, collapsible EOD rows, "Done closes the item").
 
-The list holds 12 likely bugs, 6 decisions that need an owner's call, 5 design inconsistencies and a few operations notes. D5, B2, B9 and B10 are fixed; the rest are open. D6, B9 to B12 and U3 to U5 were found on 2026-12-09. Each item says where it lives in the code, what a user sees, and a suggested fix. Update the Status column as items are picked up.
+The list holds 12 likely bugs, 6 decisions that need an owner's call, 5 design inconsistencies, 5 follow-ups for AI assistant access (MCP, added 2026-12-10) and a few operations notes. D5, B2, B9 and B10 are fixed; the rest are open. D6, B9 to B12 and U3 to U5 were found on 2026-12-09. Each item says where it lives in the code, what a user sees, and a suggested fix. Update the Status column as items are picked up.
 
 Severity:
 - **High:** wrong data, or a user stuck with no way out.
@@ -53,9 +53,22 @@ UI that doesn't follow `DESIGN.md`. Its rules were left as written.
 | U4 | An EOD row's header prints a chosen "Not done" as a plain InkTag. `DESIGN.md` makes Not done red, as the Board and the item's Daily log print it | `src/components/today/eod-form.tsx:97` | Use the red tone for `not_done`, or reuse `ENTRY_STATUSES` from `src/components/board/member-states.tsx` | Open |
 | U5 | A past day on Today leads the EOD note with a bold ink `EOD:`. `DESIGN.md` and the Board's member sheet lead it in indigo | `src/components/today/past-day-sections.tsx:48-53` | Add `text-indigo-ink` to the lead-in, as `src/components/board/member-row.tsx:42` does | Open |
 
+## AI assistant access (MCP) follow-ups
+
+Left out of the first MCP release (PRs #29 and #30, 2026-12-10) on purpose. None blocks the pilot. See `docs/features/mcp/functionality.md`.
+
+| # | Gap | What it means | Where | Severity | Suggested fix | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| M1 | No rate limit on `/api/mcp` | Every call needs a valid token and is logged, but nothing caps how often a token can call. A looping assistant could run many queries against the database | `src/app/api/mcp/route.ts` | Medium | Limit per token (for example 60 calls a minute) and answer `429` with `Retry-After`; a counter in Postgres keyed by token and minute is enough at pilot scale | Open |
+| M2 | Token sign-in only, no OAuth | Claude Code, Claude Desktop and Cursor work with a pasted token. Adding Dinacharya as a custom connector on claude.ai, or any client that only signs in through OAuth, isn't possible | `src/server/api-token-auth.ts`; `src/app/api/mcp/route.ts` | Low | Add OAuth 2.1 (authorization server metadata, protected resource metadata, consent screen), for example through Better Auth's OAuth provider plugin, and accept its access tokens beside personal tokens | Open |
+| M3 | No audit trail of what an assistant did | Each tool call writes one `mcp tool call` server log line (tool, user, token, outcome), with no inputs. Logs are short-lived, so a lead can't later see that an EOD or a blocker came through an assistant, or through which token | `src/server/mcp/tool.ts` (`runTool`) | Low | Record write calls in a table (token id, tool, target item or plan, time), or stamp the rows they create with the token id, and show recent use on `/profile` | Open |
+| M4 | Confirming an EOD is up to the assistant | `submit_eod` is final. The server marks it destructive and its instructions ask the assistant to confirm with the person first, but it can't make sure that happens | `src/server/mcp/tools/write.ts` (`submit_eod`); `src/server/mcp/server.ts` (`MCP_INSTRUCTIONS`) | Low | When the client supports MCP elicitation, ask the person to confirm the rows from the server before submitting; fall back to today's behaviour otherwise | Open |
+| M5 | Some app actions have no tool | Leave, reordering today's plan, changing an item's status or assignee, editing, re-estimating, cancelling and deleting items, deleting notes, and all admin settings are only in the app | `src/server/mcp/tools/` | Low | Add the member-level ones (reorder, status, assignee, edit, re-estimate, leave) on the same `defineTool` wrapper when asked for; keep admin settings in the app | Open |
+
 ## Operations and housekeeping
 
 - **`.env.local` points at the pilot database.** Its `DATABASE_URL` is the Neon pooled host. Local `pnpm dev`, `pnpm tick` and `pnpm user:reset-password` act on live data, and `pnpm db:migrate` through the pooler can fail. Tests and `db:seed:demo` stay safe. `docs/operations.md` now says to keep `.env.local` local.
+- **The `api_tokens` migration on the pilot database is unverified.** The first production build after #29 should have applied `drizzle/0002_api_tokens.sql` (`[migrate-on-build] migrations applied` in the Vercel build log). Check by opening `/profile` on the live site: the "AI assistant access" section loads only if the table exists.
 - **Stuck pilot plans.** Plans that were emptied after submitting, before PR #18, still show as "submitted" with no entries. They need a one-time fix: clear `plan_submitted_at` and `late_plan` on today's submitted, non-no-work plans with no EOD and no entries.
 - **Sprint 10 open items are unverified:** the Production-only variable check, the red-run and first-scheduled-run tick checks, the pilot set-up and owner acceptance (`docs/sprints/sprint-10-pilot-deploy.md` Progress section). If they're done, the progress table needs an update.
 - **Stale heading.** `docs/architecture/testing.md` still says "Build verification (future work)", though that work is done. `docs/sprints/sprint-10-pilot-deploy.md:13` links to its anchor, so rename both together.
