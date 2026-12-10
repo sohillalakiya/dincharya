@@ -51,6 +51,7 @@ function ProjectStatus({
           <CheckIcon aria-hidden="true" className="size-4 text-success" />
           <span>EOD submitted</span>
           <span className="tabular-nums">{formatTime(dayPlan.eodSubmittedAt, workspace.timezone)}</span>
+          {dayPlan.lateEod && <InkTag tone="red">Late</InkTag>}
         </span>
       ) : (
         planSubmitted && due && now > workspace.eodDue && <InkTag tone="red">EOD overdue</InkTag>

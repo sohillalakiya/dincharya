@@ -48,7 +48,7 @@ export type DayPlanSummary = {
   planSubmittedAt: Date | null;
   eodSubmittedAt: Date | null;
   latePlan: boolean;
-  /** Read only by the past-day view (user's call, 2026-12-08), which reports a late EOD as such. */
+  /** Shown as "late" on Today and on past days (D2, user's call 2026-12-10). */
   lateEod: boolean;
 };
 

@@ -1,6 +1,6 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { createDb } from "@/server/db";
-import { notifications, projectMembers, projects, workspaceMembers } from "@/server/db/schema";
+import { notifications, projectMembers, projects, user, workspaceMembers } from "@/server/db/schema";
 import type { NotificationType } from "@/lib/notifications";
 
 type Db = ReturnType<typeof createDb>;
@@ -32,6 +32,12 @@ export async function notify(
   if (ids.length === 0) return;
 
   await tx.insert(notifications).values(ids.map((recipientId) => ({ orgId, recipientId, type, payload, link })));
+}
+
+/** The name an instant notification shows for who acted (`actorName` in its payload, D3). */
+export async function actorName(tx: Tx, userId: string): Promise<string> {
+  const [row] = await tx.select({ name: user.name }).from(user).where(eq(user.id, userId));
+  return row?.name ?? "Someone";
 }
 
 /**

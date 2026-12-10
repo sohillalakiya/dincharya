@@ -1,10 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { workItemLink } from "@/lib/links";
+import { excerpt } from "@/lib/notifications";
 import { raiseBlockerSchema, resolveBlockerSchema } from "@/lib/validation/blockers";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { blockers } from "@/server/db/schema";
-import { leadRecipients, notify } from "@/server/notify";
+import { actorName, leadRecipients, notify } from "@/server/notify";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { localDate, type WsClock } from "@/server/time";
@@ -55,7 +56,15 @@ export async function raiseBlocker(db: Db, actor: Actor, input: unknown) {
       orgId: actor.orgId,
       recipientIds,
       type: "blocker_raised",
-      payload: { blockerId: blocker.id, workItemId, projectKey: item.projectKey, number: item.number },
+      payload: {
+        blockerId: blocker.id,
+        workItemId,
+        projectKey: item.projectKey,
+        number: item.number,
+        title: item.title,
+        actorName: await actorName(tx, actor.userId),
+        excerpt: excerpt(description),
+      },
       link: workItemLink(item.wsSlug, item.projectKey, item.number),
     });
 
@@ -111,7 +120,14 @@ export async function resolveBlocker(db: Db, actor: Actor, input: unknown) {
         orgId: actor.orgId,
         recipientIds: [blocker.raisedBy],
         type: "blocker_resolved",
-        payload: { blockerId, workItemId: item.id, projectKey: item.projectKey, number: item.number },
+        payload: {
+          blockerId,
+          workItemId: item.id,
+          projectKey: item.projectKey,
+          number: item.number,
+          title: item.title,
+          actorName: await actorName(tx, actor.userId),
+        },
         link: workItemLink(item.wsSlug, item.projectKey, item.number),
       });
     }

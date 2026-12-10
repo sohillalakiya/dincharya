@@ -1,11 +1,12 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { workItemLink } from "@/lib/links";
+import { excerpt } from "@/lib/notifications";
 import { reEstimateSchema } from "@/lib/validation/work-items";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
 import { projects, workItemNotes, workItems } from "@/server/db/schema";
-import { notify } from "@/server/notify";
+import { actorName, notify } from "@/server/notify";
 import { getDaysWorked } from "@/server/queries/work-items";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
@@ -55,7 +56,15 @@ export async function addNote(db: Db, actor: Actor, input: unknown) {
       orgId: actor.orgId,
       recipientIds: notedRecipients(item, actor.userId),
       type: "work_item_noted",
-      payload: { workItemId, projectKey: item.projectKey, number: item.number },
+      payload: {
+        workItemId,
+        projectKey: item.projectKey,
+        number: item.number,
+        title: item.title,
+        actorName: await actorName(tx, actor.userId),
+        noteKind: kind,
+        excerpt: excerpt(body),
+      },
       link: workItemLink(item.wsSlug, item.projectKey, item.number),
     });
 
@@ -158,7 +167,15 @@ export async function reEstimate(db: Db, actor: Actor, input: unknown) {
       orgId: actor.orgId,
       recipientIds: notedRecipients(item, actor.userId),
       type: "work_item_noted",
-      payload: { workItemId, projectKey: item.projectKey, number: item.number },
+      payload: {
+        workItemId,
+        projectKey: item.projectKey,
+        number: item.number,
+        title: item.title,
+        actorName: await actorName(tx, actor.userId),
+        noteKind: "re_estimate",
+        excerpt: excerpt(reason),
+      },
       link: workItemLink(item.wsSlug, item.projectKey, item.number),
     });
 

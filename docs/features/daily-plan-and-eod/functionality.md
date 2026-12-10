@@ -35,7 +35,7 @@ The next morning, the plan form suggests the member's work items that were in th
 ## EOD
 
 - **Status** per entry: `done`, `partial` or `not_done`. A note is required for `partial` and `not_done`.
-- **Done means the work item is finished** (user's call, 2026-12-09): it sets the work item to `done` with `completed_at`, and `item_completed` on the entry. `partial` and `not_done` leave the item open, so a multi-day item is reported as Partial until its last day. There is no separate "Work item complete" toggle any more (before 2026-12-09 there was, and Done only described today's goal).
+- **Done means the work item is finished** (user's call, 2026-12-09): it sets the work item to `done` with `completed_at`, and `item_completed` on the entry. `partial` and `not_done` leave the item open, so a multi-day item is reported as Partial until its last day. There is no separate "Work item complete" toggle any more (before 2026-12-09 there was, and Done only described today's goal). An item that is already `done` keeps its first `completed_at`, so the 30-day summary doesn't move it; a cancelled item still in the plan becomes `done` (user's call, 2026-12-10).
 - Every entry in the plan needs a status. The form checks this before sending and marks each row without one "Pick a status". On the server a missing row fails with `VALIDATION` "Every entry needs a status".
 - **Overrun prompt:** an entry whose work item is over estimate needs an overrun reason and a new estimate greater than days worked. The new estimate is not needed when the status is Done; the overrun note then has no new estimate, and any new estimate sent is ignored. See [work-items](../work-items/functionality.md#overrun).
 - **Submitting is final** (user's call, 2026-12-08). A day's EOD update is submitted once; a second submit fails with `VALIDATION` "This EOD is already submitted" and changes nothing. Before 2026-12-08 a submitted EOD could be edited until the next working day's plan-due.
@@ -88,7 +88,7 @@ The next morning, the plan form suggests the member's work items that were in th
 | Input | Type | Required | Constraints | Default |
 |---|---|---|---|---|
 | entry.work_item_id | uuid | yes | item in the same project, assigned to me or unassigned, status open or in_progress, not deleted, not already in today's plan | none |
-| entry.today_note | string | no | up to 500 chars | empty |
+| entry.today_note | string | no | up to 2000 chars (user's call, 2026-12-10) | empty |
 | eod.status | enum | yes | done, partial, not_done | none |
 | eod.note | string | if partial or not_done | 1-1 000 chars | none |
 | eod.overrun_reason | string | if the item is over estimate | 1-1 000 chars | none |

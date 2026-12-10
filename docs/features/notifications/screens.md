@@ -6,7 +6,7 @@ Rules behind this screen: [functionality.md](functionality.md).
 
 - A badge with the unread count, "99+" above 99. It refreshes every 30 seconds while the tab is visible, and as soon as a hidden tab is shown again.
 - Clicking the bell opens a panel headed **Notifications**, with "N new" when there are unread ones. It closes on an outside click or Escape.
-- The list shows the latest 20, newest first. Each item shows an icon for its type, a one-line summary and the time. Unread items are highlighted and carry a dot.
+- The list shows the latest 20, newest first. Each item shows an icon for its type, a one-line summary, for a blocker raised or a note the blocker text or note excerpt (up to two lines), and the time. Unread items are highlighted and carry a dot.
 - The summary lines:
 
   | Type | Summary |
@@ -14,10 +14,10 @@ Rules behind this screen: [functionality.md](functionality.md).
   | `plan_missing` | "WEB: 2 members have no plan for 2026-12-07" |
   | `plan_reminder` | "WEB: submit your plan for 2026-12-07" |
   | `eod_digest` | "WEB: end-of-day digest for 2026-12-07" |
-  | `blocker_raised` | "Blocker raised on WEB-12 Login page" |
-  | `blocker_resolved` | "Blocker resolved on WEB-12 Login page" |
-  | `work_item_assigned` | "Assigned to you: WEB-12 Login page" |
-  | `work_item_noted` | "New note on WEB-12 Login page" |
+  | `blocker_raised` | "Asha raised a blocker on WEB-12 Login page" |
+  | `blocker_resolved` | "Leo resolved the blocker on WEB-12 Login page" |
+  | `work_item_assigned` | "Leo assigned you WEB-12 Login page" |
+  | `work_item_noted` | "Asha commented on WEB-12 Login page", "Asha added a progress note on …" or "Asha re-estimated …" |
 
 - Clicking an item marks it read and opens its link:
   - `plan_missing` and `eod_digest` open the project board for that date: `/w/[ws]/p/[key]/board?date=YYYY-MM-DD`.

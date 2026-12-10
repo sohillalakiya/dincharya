@@ -146,5 +146,12 @@ describe("addNote", () => {
       .from(notifications)
       .where(and(eq(notifications.recipientId, other.id), eq(notifications.type, "work_item_noted")));
     expect(assigneeNotes).toHaveLength(1);
+    expect(assigneeNotes[0].payload).toMatchObject({
+      workItemId: item.id,
+      title: item.title,
+      actorName: "Reporter",
+      noteKind: "comment",
+      excerpt: "Status update",
+    });
   });
 });

@@ -47,13 +47,16 @@ export function pastPlanLine(p: Pick<TodayProjectView, "dayPlan">, ws: Workspace
   return { text: "Missed", tone: "red" };
 }
 
+/** A sent EOD, on any day: "Sent 18:10", or "Sent 19:40 · late" after EOD-due (D2, user's call 2026-12-10). */
+function sentEodLine(sentAt: Date, late: boolean, ws: Workspace): Line {
+  const time = formatTime(sentAt, ws.timezone);
+  return late ? { text: `Sent ${time} · late`, tone: "red", done: true } : { text: `Sent ${time}`, tone: "success", done: true };
+}
+
 export function pastEodLine(p: Pick<TodayProjectView, "dayPlan">, ws: Workspace): Line {
   const dp = p.dayPlan;
   if (dp?.noWork) return { text: "No work", tone: "muted" };
-  if (dp?.eodSubmittedAt) {
-    const time = formatTime(dp.eodSubmittedAt, ws.timezone);
-    return dp.lateEod ? { text: `Sent ${time} · late`, tone: "red", done: true } : { text: `Sent ${time}`, tone: "success", done: true };
-  }
+  if (dp?.eodSubmittedAt) return sentEodLine(dp.eodSubmittedAt, dp.lateEod, ws);
   if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };
   if (ws.leave === "full") return { text: "On leave", tone: "muted" };
   // An EOD is owed only for a plan that was sent.
@@ -77,12 +80,12 @@ function planLine(p: TodayProjectView, ws: Workspace, now: Date): Line {
 }
 
 /** One project's EOD state for the leaf. Yesterday's pending EOD comes first: it closes at plan-due. */
-function eodLine(p: TodayProjectView, ws: Workspace, now: Date): Line {
+export function eodLine(p: TodayProjectView, ws: Workspace, now: Date): Line {
   if (ws.date < ws.today) return pastEodLine(p, ws);
   const dp = p.dayPlan;
   if (p.yesterday) return { text: "Yesterday's pending", tone: "red" };
   if (dp?.noWork) return { text: "No work today", tone: "muted" };
-  if (dp?.eodSubmittedAt) return { text: `Sent ${formatTime(dp.eodSubmittedAt, ws.timezone)}`, tone: "success", done: true };
+  if (dp?.eodSubmittedAt) return sentEodLine(dp.eodSubmittedAt, dp.lateEod, ws);
   if (!ws.isWorkingDay) return { text: "Not due", tone: "muted" };
   if (ws.leave === "full") return { text: "On leave", tone: "muted" };
   if (dp?.planSubmittedAt && now > ws.eodDue) return { text: "Overdue", tone: "red" };

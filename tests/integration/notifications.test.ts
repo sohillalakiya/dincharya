@@ -62,7 +62,25 @@ describe("listNotifications", () => {
     expect((await listNotifications(db, leo.id)).items).toHaveLength(2);
   });
 
-  test("a work item notification's summary names the item's key, number and title", async () => {
+  test("a work item notification shows the title saved when it was sent, not the item's current title (B11)", async () => {
+    const { org, asha } = await setup();
+    const ws = await makeWorkspace(db, { orgId: org.id });
+    const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB" });
+    const item = await makeWorkItem(db, { orgId: org.id, projectId: project.id, reporterId: asha.id, number: 12, title: "Renamed since" });
+    await db.insert(notifications).values({
+      orgId: org.id,
+      recipientId: asha.id,
+      type: "blocker_raised",
+      payload: { workItemId: item.id, projectKey: "WEB", number: 12, title: "Fix login", actorName: "Leo", excerpt: "Waiting on keys" },
+      link: "/w/x/p/WEB/work-items/12",
+    });
+
+    const [view] = (await listNotifications(db, asha.id)).items;
+    expect(view.summary).toBe("Leo raised a blocker on WEB-12 Fix login");
+    expect(view.detail).toBe("Waiting on keys");
+  });
+
+  test("an older notification without a saved title names only the key and number", async () => {
     const { org, asha } = await setup();
     const ws = await makeWorkspace(db, { orgId: org.id });
     const project = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "WEB" });
@@ -76,7 +94,8 @@ describe("listNotifications", () => {
     });
 
     const [view] = (await listNotifications(db, asha.id)).items;
-    expect(view.summary).toBe("Assigned to you: WEB-12 Fix login");
+    expect(view.summary).toBe("Assigned to you: WEB-12");
+    expect(view.detail).toBeNull();
   });
 });
 

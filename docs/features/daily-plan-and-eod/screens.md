@@ -13,7 +13,7 @@ The page is grouped by workspace. Each workspace group uses that workspace's loc
 - Sits on the left (a band on top on narrow screens), set by the first workspace's day.
 - Shows the date, a "Holiday · name", "Not a working day" or "On leave · full day / morning / afternoon" line when it applies, the plan-due and EOD-due times (one pair per workspace when they differ), and the current time.
 - A week strip, Monday to Sunday, with off-days in red and that week's holidays named under it.
-- A **Plan** and an **EOD** line per project: "Due 10:00", "10:05 · on time" or "· late", "Late · not submitted", "Sent 18:10", "Overdue", "Yesterday's pending", "No work today", "On leave", or "Not due" on a non-working day.
+- A **Plan** and an **EOD** line per project: "Due 10:00", "10:05 · on time" or "· late", "Late · not submitted", "Sent 18:10" or "Sent 19:40 · late", "Overdue", "Yesterday's pending", "No work today", "On leave", or "Not due" on a non-working day.
 - **Earlier days** (user's call, 2026-12-08): **Previous day** under the date, **Next day** once on an earlier day, and every week-strip day up to today is a link. Today's own day is marked when another day is open. Future days are plain text.
 
 ### A past day: `/today?date=yyyy-MM-dd`
@@ -26,7 +26,7 @@ User's call, 2026-12-08. Rules: [functionality.md](functionality.md#past-days-us
 ### Project heading
 
 - The project key and name (linked to its board, which opens on today's date; user's call, 2026-12-08), and **All work items →** (user's call, 2026-12-08). The link opens the project's Work items list filtered to **Me and unassigned**: my own items plus unassigned ones.
-- Today's state at the right: "Plan not submitted", which becomes "Plan not submitted · was due 10:00" with a "Plan overdue" tag once plan-due has passed; "Plan submitted" with its time and an "On time" or "Late" tag; then "EOD submitted" with its time, or an "EOD overdue" tag once EOD-due has passed after a submitted plan. A "no work" day shows only a "No work today" tag.
+- Today's state at the right: "Plan not submitted", which becomes "Plan not submitted · was due 10:00" with a "Plan overdue" tag once plan-due has passed; "Plan submitted" with its time and an "On time" or "Late" tag; then "EOD submitted" with its time and a "Late" tag when it was sent after EOD-due (user's call, 2026-12-10), or an "EOD overdue" tag once EOD-due has passed after a submitted plan. A "no work" day shows only a "No work today" tag.
 - Nothing is shown as overdue on a non-working day or a day of full-day leave.
 
 ### Yesterday's EOD
