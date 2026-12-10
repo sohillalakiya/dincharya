@@ -50,6 +50,13 @@ export const workItems = pgTable(
     reporterId: text("reporter_id")
       .notNull()
       .references(() => user.id),
+    /** Who last set `assignee_id` (F1, 2026-12-10). Null on items assigned before then, or never assigned. */
+    assignedBy: text("assigned_by").references(() => user.id),
+    /**
+     * When the assignee answered the offer on Today's "Assigned to you" (Add to plan or Not now), or
+     * planned the item. Cleared whenever the assignee changes, so a new assignee is asked again.
+     */
+    assigneeAckAt: timestamp("assignee_ack_at", { withTimezone: true }),
     estimateDays: numeric("estimate_days", { precision: 3, scale: 1, mode: "number" }).notNull(),
     originalEstimateDays: numeric("original_estimate_days", {
       precision: 3,

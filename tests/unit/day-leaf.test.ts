@@ -32,6 +32,9 @@ function project(dayPlan: Partial<DayPlanSummary>): TodayProjectView {
     entries: [],
     suggestions: [],
     myOpenItems: { items: [], total: 0 },
+    assignedToMe: [],
+    assignedByMe: [],
+    members: [],
     yesterday: null,
   };
 }

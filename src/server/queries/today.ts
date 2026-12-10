@@ -3,8 +3,17 @@ import { effectiveEntryStatus, effectiveEodNote } from "@/lib/day-lock";
 import { isOverEstimate } from "@/lib/estimate";
 import type { createDb } from "@/server/db";
 import { blockers, dayPlans, holidays, leaves, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
-import { getSuggestions, listMyOpenItems, loadTagsByItem, type MyOpenItems } from "@/server/queries/plannable";
-import { getDaysWorked, type ProjectTag } from "@/server/queries/work-items";
+import {
+  type AssignedByMeItem,
+  type AssignedToMeItem,
+  getSuggestions,
+  listAssignedByMe,
+  listAssignedToMe,
+  listMyOpenItems,
+  loadTagsByItem,
+  type MyOpenItems,
+} from "@/server/queries/plannable";
+import { type ActiveProjectMember, getDaysWorked, listActiveProjectMembers, type ProjectTag } from "@/server/queries/work-items";
 import type { Actor } from "@/server/session";
 import { canDeleteWorkItem } from "@/server/work-item-permissions";
 import {
@@ -115,6 +124,12 @@ export type TodayProjectView = {
   suggestions: WorkItemSummary[];
   /** The actor's own open items not in today's plan, for "Your open items" (user's call, 2026-12-08); empty on a past or closed day. */
   myOpenItems: MyOpenItems;
+  /** Items someone else assigned to the actor that they haven't answered yet (F1, user's call 2026-12-10); empty on a past or closed day. */
+  assignedToMe: AssignedToMeItem[];
+  /** Open items the actor reported and handed to someone else (F1); empty on a past or closed day. */
+  assignedByMe: AssignedByMeItem[];
+  /** The project's active members, for the "+ New work item" Assignee select; empty on a past or closed day. */
+  members: ActiveProjectMember[];
   yesterday: YesterdayView | null;
 };
 
@@ -409,7 +424,14 @@ export async function getTodayView(db: Db, actor: Actor, now: Date, opts: { date
       const dp = dayPlanByProject.get(p.id);
       // A day closed by its EOD shows only a summary, so it needs no suggestions.
       const planning = !pastDay && !isEodClosed(dp ?? null);
-      const suggestions = planning ? await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet }) : [];
+      const assignedToMe = planning ? await listAssignedToMe(db, actor, { projectId: p.id, date }) : [];
+      const offered = new Set(assignedToMe.map((i) => i.id));
+      // An item waiting on "Assigned to you" is offered there, not again as a suggestion.
+      const suggestions = planning
+        ? (await getSuggestions(db, actor, { projectId: p.id, date, ws: clock, holidays: holidaySet })).filter((i) => !offered.has(i.id))
+        : [];
+      const assignedByMe = planning ? await listAssignedByMe(db, actor, { projectId: p.id }) : [];
+      const members = planning ? await listActiveProjectMembers(db, actor, p.id) : [];
       const myOpenItems = planning
         ? await listMyOpenItems(db, actor, { projectId: p.id, date, excludeIds: suggestions.map((s) => s.id) })
         : { items: [], total: 0 };
@@ -434,6 +456,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date, opts: { date
         entries: dp ? (entriesByDayPlan.get(dp.id) ?? []) : [],
         suggestions,
         myOpenItems,
+        assignedToMe,
+        assignedByMe,
+        members,
         yesterday,
       });
     }

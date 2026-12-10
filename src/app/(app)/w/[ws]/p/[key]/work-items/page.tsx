@@ -101,7 +101,7 @@ export default async function WorkItemsPage({
       <PageHeader
         title={<WorkItemsTitle project={project} />}
         description={`Tasks, bugs and features in ${project.name}. Open and in-progress items show unless you pick a status.`}
-        actions={<CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} />}
+        actions={<CreateWorkItemForm projectId={project.id} workspaceId={project.workspaceId} members={members} currentUserId={actor.userId} />}
       />
 
       <WorkItemFilters members={members} tags={tags} />

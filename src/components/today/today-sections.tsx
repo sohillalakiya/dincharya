@@ -102,7 +102,7 @@ export function TodaySections({ view, now, actorId }: { view: TodayView; now: Da
           </div>
 
           <ul className="flex flex-col gap-12">
-            {projects.map(({ project, dayPlan, entries, suggestions, myOpenItems, yesterday }) => (
+            {projects.map(({ project, dayPlan, entries, suggestions, myOpenItems, assignedToMe, assignedByMe, members, yesterday }) => (
               <li key={project.id} className="flex flex-col">
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b-2 border-rule-strong pb-2.5">
                   <span aria-hidden="true" className="font-condensed text-[2.5rem] leading-[0.9] font-black tracking-[0.01em]">
@@ -146,6 +146,11 @@ export function TodaySections({ view, now, actorId }: { view: TodayView; now: Da
                       entries={entries}
                       suggestions={suggestions}
                       myOpenItems={myOpenItems}
+                      assignedToMe={assignedToMe}
+                      assignedByMe={assignedByMe}
+                      members={members}
+                      actorId={actorId}
+                      wsSlug={workspace.slug}
                       workItemsHref={workItemsLink(workspace.slug, project.key, ASSIGNEE_MINE)}
                     />
                   )}

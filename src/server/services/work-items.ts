@@ -69,25 +69,11 @@ export async function createWorkItem(
       assertCan(actor, "workItem.tag", { type: "project", projectId: project.id, workspaceId: project.workspaceId });
     }
 
-    let assigneeId: string | null;
-    if (source === "today") {
-      assigneeId = actor.userId;
-    } else {
-      assigneeId = parsed.data.assigneeId ?? null;
-      if (assigneeId) {
-        const [membership] = await tx
-          .select({ id: projectMembers.id })
-          .from(projectMembers)
-          .where(
-            and(
-              eq(projectMembers.projectId, project.id),
-              eq(projectMembers.userId, assigneeId),
-              isNull(projectMembers.removedAt),
-            ),
-          );
-        if (!membership) throw new AppError("VALIDATION", "Assignee must be an active member of this project");
-      }
-    }
+    // From Today the assignee defaults to the creator; the Work items form may leave it unassigned.
+    // Any active project member may be picked either way (F1, user's call 2026-12-10).
+    const assigneeId = parsed.data.assigneeId ?? (source === "today" ? actor.userId : null);
+    if (assigneeId) await assertActiveProjectMember(tx, project.id, assigneeId);
+    const forSomeoneElse = assigneeId !== null && assigneeId !== actor.userId;
 
     const [{ next }] = await tx
       .update(projects)
@@ -108,11 +94,13 @@ export async function createWorkItem(
         priority,
         status: "open",
         assigneeId,
+        assignedBy: assigneeId ? actor.userId : null,
         reporterId: actor.userId,
         estimateDays,
         originalEstimateDays: estimateDays,
-        // From Today: private to its creator until it is in a submitted plan (`work-item-visibility.ts`).
-        sharedAt: source === "today" ? null : new Date(),
+        // From Today: private to its creator until it is in a submitted plan (`work-item-visibility.ts`),
+        // unless it is for someone else, who has to see it to plan it.
+        sharedAt: source === "today" && !forSomeoneElse ? null : new Date(),
       })
       .returning({ id: workItems.id });
 
@@ -120,7 +108,7 @@ export async function createWorkItem(
       await replaceItemTags(tx, { orgId: project.orgId, workspaceId: project.workspaceId, workItemId: row.id }, tagNames);
     }
 
-    if (assigneeId && assigneeId !== actor.userId) {
+    if (forSomeoneElse) {
       await notify(tx, {
         orgId: project.orgId,
         recipientIds: [assigneeId],
@@ -200,8 +188,8 @@ async function statusAfterReopen(db: Db, workItemId: string): Promise<"in_progre
   return entry ? "in_progress" : "open";
 }
 
-/** Throws `VALIDATION` unless `userId` is an active `project_members` row for `projectId` (R9). Duplicates `createWorkItem`'s inline check rather than changing its behavior. */
-async function assertActiveProjectMember(db: Db, projectId: string, userId: string): Promise<void> {
+/** Throws `VALIDATION` unless `userId` is an active `project_members` row for `projectId` (R9). */
+async function assertActiveProjectMember(db: Pick<Db, "select">, projectId: string, userId: string): Promise<void> {
   const [membership] = await db
     .select({ id: projectMembers.id })
     .from(projectMembers)
@@ -293,7 +281,12 @@ export async function changeAssignee(db: Db, actor: Actor, input: unknown) {
   return db.transaction(async (tx) => {
     const [row] = await tx
       .update(workItems)
-      .set({ assigneeId, updatedAt: new Date() })
+      .set({
+        assigneeId,
+        updatedAt: new Date(),
+        // A new assignee is offered the item on Today (F1); keeping the same one changes nothing.
+        ...(assigneeId !== item.assigneeId ? { assignedBy: assigneeId ? actor.userId : null, assigneeAckAt: null } : {}),
+      })
       .where(eq(workItems.id, id))
       .returning();
 
@@ -311,6 +304,28 @@ export async function changeAssignee(db: Db, actor: Actor, input: unknown) {
 
     return row;
   });
+}
+
+export const answerAssignmentSchema = z.object({ workItemId: z.string(), now: z.date() });
+
+/**
+ * The assignee's answer to an item offered on Today's "Assigned to you" (F1, user's call 2026-12-10):
+ * **Not now** hides it from that section for good, leaving it in "Your open items". Planning it
+ * (`addEntry`) answers the offer too. Only the current assignee may answer (`VALIDATION` otherwise);
+ * answering twice keeps the first time.
+ */
+export async function answerAssignment(db: Db, actor: Actor, input: unknown): Promise<void> {
+  const parsed = answerAssignmentSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
+  }
+  const { workItemId, now } = parsed.data;
+  const item = await loadWorkItemForActor(db, actor, workItemId);
+  if (item.assigneeId !== actor.userId) throw new AppError("VALIDATION", "Only the assignee can answer this");
+  await db
+    .update(workItems)
+    .set({ assigneeAckAt: now })
+    .where(and(eq(workItems.id, workItemId), isNull(workItems.assigneeAckAt)));
 }
 
 /**

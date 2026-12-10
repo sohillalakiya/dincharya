@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, isNull } from "drizzle-orm";
 import {
   addEntrySchema,
   createAndPlanWorkItemSchema,
@@ -176,6 +176,13 @@ export async function addEntry(db: Db, actor: Actor, input: unknown) {
           updatedAt: new Date(),
         })
         .where(eq(workItems.id, workItemId));
+    }
+    // Planning an item offered on "Assigned to you" answers the offer (F1).
+    if (item.assigneeId === actor.userId) {
+      await tx
+        .update(workItems)
+        .set({ assigneeAckAt: now })
+        .where(and(eq(workItems.id, workItemId), isNull(workItems.assigneeAckAt)));
     }
 
     const [last] = await tx

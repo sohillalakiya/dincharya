@@ -248,17 +248,20 @@ export function WorkItemFilters({ members, tags }: { members: ActiveProjectMembe
 
 /**
  * "New work item" button opening the create form in a dialog (screens.md: type, title, description,
- * estimate; optional priority, assignee, tags). The tags go with the create request and are saved
- * in the same step as the item.
+ * estimate; optional priority, assignee, tags). The assignee starts as the creator when they are a
+ * member of the project (F1, user's call 2026-12-10), otherwise Unassigned; Unassigned stays a
+ * choice. The tags go with the create request and are saved in the same step as the item.
  */
 export function CreateWorkItemForm({
   projectId,
   workspaceId,
   members,
+  currentUserId,
 }: {
   projectId: string;
   workspaceId: string;
   members: ActiveProjectMember[];
+  currentUserId: string;
 }) {
   const { run, submitting, error, clearError } = useAction();
   const [open, setOpen] = useState(false);
@@ -267,7 +270,8 @@ export function CreateWorkItemForm({
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState<(typeof PRIORITY_OPTIONS)[number]>("medium");
   const [estimateDays, setEstimateDays] = useState("1");
-  const [assigneeId, setAssigneeId] = useState("");
+  const defaultAssignee = members.some((m) => m.userId === currentUserId) ? currentUserId : "";
+  const [assigneeId, setAssigneeId] = useState(defaultAssignee);
   const [tagNames, setTagNames] = useState<string[]>([]);
   // Tags are required on create (user's call, 2026-12-08); checked here so the form says so before sending.
   const [tagsError, setTagsError] = useState<string | null>(null);
@@ -301,7 +305,7 @@ export function CreateWorkItemForm({
     setDescription("");
     setPriority("medium");
     setEstimateDays("1");
-    setAssigneeId("");
+    setAssigneeId(defaultAssignee);
     setTagNames([]);
     setOpen(false);
   }
