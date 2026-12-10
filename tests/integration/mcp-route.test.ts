@@ -96,7 +96,7 @@ describe("/api/mcp read tools", () => {
     expect(web).toMatchObject({ project: "web-team/WEB", plan: "draft", entries: [{ item: "WEB-1", title: "Fix the login page", status: "planned" }] });
   });
 
-  test("get_work_item: a member reads their own item, but someone else's is NOT_FOUND", async () => {
+  test("get_work_item: a member reads their own item and a teammate's (F2)", async () => {
     const { asha } = await setup();
     const client = await connect(await tokenFor(asha.id));
 
@@ -104,8 +104,8 @@ describe("/api/mcp read tools", () => {
     expect(own.data).toMatchObject({ item: "WEB-1", title: "Fix the login page", assignee: "Asha" });
 
     const others = await call(client, "get_work_item", { item: "web-team/WEB-2" });
-    expect(others.isError).toBe(true);
-    expect(others.text).toContain("NOT_FOUND");
+    expect(others.isError).toBeFalsy();
+    expect(others.data).toMatchObject({ item: "WEB-2", assignee: "Ravi" });
   });
 
   test("a malformed item reference or an unknown project is reported, not thrown", async () => {
@@ -115,10 +115,10 @@ describe("/api/mcp read tools", () => {
     expect((await call(client, "list_work_items", { project: "OPS" })).text).toContain("NOT_FOUND");
   });
 
-  test("list_work_items: a member sees only their own items; the lead sees all", async () => {
+  test("list_work_items: a member and the lead both see every item (F2)", async () => {
     const { asha, leo } = await setup();
     const asMember = await call(await connect(await tokenFor(asha.id)), "list_work_items", { project: "WEB" });
-    expect(asMember.data.items.map((i: { item: string }) => i.item)).toEqual(["WEB-1"]);
+    expect(asMember.data.items.map((i: { item: string }) => i.item).sort()).toEqual(["WEB-1", "WEB-2"]);
 
     const asLead = await call(await connect(await tokenFor(leo.id)), "list_work_items", { project: "web" });
     expect(asLead.data.items.map((i: { item: string }) => i.item).sort()).toEqual(["WEB-1", "WEB-2"]);

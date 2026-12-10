@@ -30,12 +30,14 @@ Routine work that never finishes (meetings, code reviews, helping teammates) is 
 - The list shows 10, 25 or 50 items a page (`?size=`, 10 when missing or anything else). The tally still counts every match.
 - **Assignee filter** (user's call, 2026-12-08): a member's id, `mine` (the viewer's own items plus unassigned ones; what Today's **All work items** link opens) or `none` (unassigned only). The query returns all matches and the page slices them, because the tag and over-estimate filters run after the query (fine at pilot size).
 
-## Who sees which items (user's call, 2026-12-08)
+## Who sees which items (user's call, 2026-12-10)
 
-- A plain project member sees only their own work: items assigned to them, items they reported, and unassigned items they could pick up. An item assigned to someone else is left out of their Work items list, search and board, and opening or acting on it by URL gives `NOT_FOUND`.
-- The project's leads, workspace admins and the Super Admin see every item, the same people who see every row of the board.
-- A member no longer sees a blocker they raised on an item that has since been assigned to someone else; the project's leads can still resolve it.
-- The rule sits with the one below in `visibleWorkItem` (`src/server/work-item-visibility.ts`).
+- Everyone in a project sees every work item in it: its members and leads, the workspace's admins and the Super Admin. This replaces the 2026-12-08 rule, under which a plain member saw only items assigned to them, reported by them or unassigned. Items in a project the viewer doesn't belong to give `NOT_FOUND`.
+- The one exception is below: an item made from Today stays private to its creator until it is in a submitted plan.
+- Seeing an item is not the same as changing it. On an item someone else reported and is assigned to, a plain member may only **add a comment or progress note** and **raise a blocker**. Changing its status (Start, Mark done, Reopen), assignee or tags is for its reporter, its assignee, the project's leads, workspace admins and the Super Admin, and for any project member while it is unassigned (so anyone can take it). Edit, cancel, delete and re-estimate keep their own rules below. The item page and the list hide the controls a viewer may not use.
+- Today's search and planning still offer only the viewer's own and unassigned items: a member can't plan a teammate's item.
+- The board is unchanged: a member's view shows only their own row, their own over-estimate items and blockers on their own items. See [project-board](../project-board/functionality.md).
+- The rule sits in `visibleWorkItem` (`src/server/work-item-visibility.ts`); the board's member view adds `ownWorkItem`. The action rules are in `can()` (`src/server/authz.ts`, `actsOnWorkItem`).
 
 ## Private until submitted (user's call, 2026-12-07)
 
@@ -187,7 +189,8 @@ See [notifications](../notifications/functionality.md).
 - [x] Adding an 11th tag to one work item fails with `VALIDATION`.
 - [x] Creating a work item with tags saves them with the item; an invalid tag name creates nothing.
 - [x] Creating a work item with no tag, or only blank names, fails with `VALIDATION` "Add at least one tag".
-- [x] A plain member's Work items list shows items assigned to them, reported by them or unassigned, not one assigned to another member; opening that item gives `NOT_FOUND`. The lead, a WS admin and the Super Admin see every item.
+- [x] Every project member's Work items list shows every shared item in the project, and opens any of them; an item in another project gives `NOT_FOUND` (user's call, 2026-12-10).
+- [x] On a teammate's item a plain member may add a note and raise a blocker, but changing its status, assignee or tags gives `NOT_FOUND` and the controls are hidden; an unassigned item they may still take, start and tag.
 - [x] Filtering the work item list by a tag shows only items that have that tag.
 - [x] A tag created in project A is offered in project B of the same workspace, and is never offered in another workspace.
 - [x] Only a WS admin or the Super Admin can rename or delete a tag (others get `NOT_FOUND`). Deleting a tag removes it from every work item.

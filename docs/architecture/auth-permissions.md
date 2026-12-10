@@ -43,7 +43,7 @@
 | WS schedule; create, rename, archive and un-archive projects; project members and leads; holidays | yes | own WS | no | no |
 | View project board, for any date and member | yes | own WS | own project | own project, own row and items only (read-only) |
 | View 30-day member summary | all rows | all rows, own WS | all rows, own project | own row only |
-| See work items (list, item page, acting on one) | yes | own WS | any in project | own project: assigned to them, reported by them, or unassigned |
+| See work items (list, item page) | yes | own WS | any in project | any in own project (user's call, 2026-12-10) |
 | Own plan, EOD (submitted once, final) and leave | yes | yes | yes | yes |
 | Change own name (`/profile`; the email cannot be changed) | yes | yes | yes | yes |
 | Make, list and revoke own AI assistant tokens (`/profile`); nobody manages anyone else's | yes | yes | yes | yes |
@@ -51,12 +51,12 @@
 | Resolve blocker | yes | own WS | own project | own blocker |
 | Create work item; add comment or progress note | yes | own WS | own project | own project |
 | Plan a work item in my daily plan | own or unassigned items | own or unassigned items | own or unassigned items | own or unassigned items |
-| Change work item status (in progress, done, reopen) or assignee (including self-assign) | yes | own WS | own project | own project |
+| Change work item status (in progress, done, reopen) or assignee (including self-assign) | yes | own WS | own project | items I reported or am assigned to, or unassigned ones |
 | Edit work item title, description, type, priority; cancel or un-cancel | yes | own WS | any in project | own items only |
 | Re-estimate a work item | yes | own WS | any in project | items I reported or am assigned to |
 | Delete a work item, planned or not | yes | own WS | any in project | items they reported only |
 | Delete a comment or progress note | yes | own WS | any in project | own notes only |
-| Add or remove tags on a work item (creating a new tag by name) | yes | own WS | own project | own project |
+| Add or remove tags on a work item (creating a new tag by name) | yes | own WS | own project | items I reported or am assigned to, or unassigned ones; any when creating an item |
 | Rename, recolour or delete workspace tags | yes | own WS | no | no |
 | Record or remove leave for another user | yes | own WS members | own project members | no |
 
@@ -73,7 +73,7 @@
 - Making a plain member a workspace admin (`workspaceMember.promote`) was added on 2026-12-05. Making an admin a member again stays with the Super Admin, so workspace admins cannot demote each other. See [decisions.md](decisions.md).
 - `can()` returns yes for the Super Admin on every action. Rules that bind the Super Admin too, such as planning only own or unassigned items, are checked in the service instead.
 - A work item created from Today and not yet in a submitted plan is private to its creator, the Super Admin included (`visibleWorkItem` in `src/server/work-item-visibility.ts`, applied in the queries and in `loadWorkItemForActor`, so acting on it gives `NOT_FOUND`). See [work-items](../features/work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
-- A plain member sees only their own work items: assigned to them, reported by them, or unassigned. Leads, workspace admins and the Super Admin see every item (user's call, 2026-12-08). This is part of `visibleWorkItem` too, so the Work items list, the item page, search, the board and every per-item action (`loadWorkItemForActor`) apply it, and someone else's item gives `NOT_FOUND`. It mirrors `canSeeWholeBoard`. See [work-items](../features/work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
+- Everyone in a project sees every shared work item in it (user's call, 2026-12-10, replacing the 2026-12-08 own-items-only rule for plain members). `visibleWorkItem` limits items to the actor's own projects (or their admin workspaces'), and every query and per-item action (`loadWorkItemForActor`) applies it, so an item elsewhere gives `NOT_FOUND`. On someone else's item a plain member may comment and raise a blocker only: `workItem.changeStatus`, `workItem.assign` and `workItem.tag` take the `workItem` resource and allow a member only on items they reported, are assigned to, or that are unassigned (`actsOnWorkItem` in `src/server/authz.ts`). `workItem.tag` also takes the `project` resource, for tags given when creating an item. The board's member view keeps the old own-items rule through `ownWorkItem`. See [work-items](../features/work-items/functionality.md#who-sees-which-items-users-call-2026-12-10).
 - There can be several Super Admins (user's call, 2026-12-08). Each carries both `user.is_super_admin` and Better Auth's `role = admin`, set and cleared together by `grantSuperAdmin` and `revokeSuperAdmin`.
 - Changing your own name (`updateMyName` in `src/server/actions/auth.ts`) is not a `can()` action. Its input has no user id, so it only ever changes the actor's own row.
 - AI assistant tokens (2026-12-10) are not `can()` actions either: `createApiToken`, `listMyApiTokens` and `revokeApiToken` (`src/server/services/api-tokens.ts`) work only on the actor's own rows, and another person's token gives `NOT_FOUND`. A token adds no rights: `resolveTokenActor` (`src/server/api-token-auth.ts`) turns it into its owner's `Actor` through `loadActor`, so every permission check and visibility rule applies unchanged. It refuses a revoked or expired token, a deactivated owner and an owner who must change a temporary password. The MCP tools (`src/server/mcp/`) call the same queries and services as the pages and actions, so there is no separate permission layer to keep in step. See [mcp](../features/mcp/functionality.md).

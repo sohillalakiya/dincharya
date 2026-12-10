@@ -26,7 +26,7 @@ import { getProjectByKey } from "@/server/queries/projects";
 import type { WeekDay } from "@/server/queries/today";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
-import { visibleWorkItem } from "@/server/work-item-visibility";
+import { ownWorkItem, visibleWorkItem } from "@/server/work-item-visibility";
 import { dueAt, isLocked, isPastDue, isoDayOfWeek, isWorkingDay, localDate, shiftDateString, type WsClock } from "@/server/time";
 
 type Db = ReturnType<typeof createDb>;
@@ -269,7 +269,7 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
       })
       .from(workItems)
       .leftJoin(assignee, eq(workItems.assigneeId, assignee.id))
-      .where(and(eq(workItems.projectId, projectId), isNull(workItems.deletedAt), visibleWorkItem(actor))),
+      .where(and(eq(workItems.projectId, projectId), isNull(workItems.deletedAt), visibleWorkItem(actor), seeAll ? undefined : ownWorkItem(actor))),
     db
       .select({
         id: blockers.id,
@@ -285,7 +285,15 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
       .from(blockers)
       .innerJoin(workItems, eq(blockers.workItemId, workItems.id))
       .innerJoin(raiser, eq(blockers.raisedBy, raiser.id))
-      .where(and(eq(workItems.projectId, projectId), isNull(blockers.resolvedAt), isNull(workItems.deletedAt), visibleWorkItem(actor)))
+      .where(
+        and(
+          eq(workItems.projectId, projectId),
+          isNull(blockers.resolvedAt),
+          isNull(workItems.deletedAt),
+          visibleWorkItem(actor),
+          seeAll ? undefined : ownWorkItem(actor),
+        ),
+      )
       .orderBy(desc(blockers.raisedAt)),
   ]);
 

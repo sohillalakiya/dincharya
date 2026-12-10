@@ -5,7 +5,7 @@ Screens: [screens.md](screens.md). Table: `blockers` in [data-model.md](../../ar
 ## Raising a blocker
 
 - A blocker belongs to a work item, not to one day's plan entry. It can be raised from a `/today` entry or from the work item page.
-- Any project member can raise a blocker on a work item in their project that they can see. Workspace admins and the Super Admin can too. Anyone else, a deleted work item, or an item the actor cannot see (see [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08)) gets `NOT_FOUND`.
+- Any project member can raise a blocker on a work item in their project that they can see. Workspace admins and the Super Admin can too. Anyone else, a deleted work item, or an item the actor cannot see (see [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-10)) gets `NOT_FOUND`. Since 2026-12-10 a member sees every item in their projects, so they can raise a blocker on a teammate's item too.
 - A blocker can be raised on an item in any status. On `/today` it is raised from a plan entry until the EOD is submitted; after that the entries leave Today, so it is raised from the work item page.
 - Raising a blocker on an item that is still private to its creator (made on Today and not yet in a submitted plan) shares it with the project, because the leads are told about it. See [work-items](../work-items/functionality.md#private-until-submitted-users-call-2026-12-07).
 - `raised_on` is the date in the workspace's timezone when the blocker is raised. The 30-day member summary counts blockers by this date.
@@ -25,7 +25,7 @@ Screens: [screens.md](screens.md). Table: `blockers` in [data-model.md](../../ar
 - A blocker stays open on its work item until it is resolved, however many days pass.
 - Boards and EOD digests show every open blocker, whatever its date.
 - On the board, a member's row shows the open blockers on work items assigned to that member.
-- A plain member's board shows only the open blockers on their own items, or raised by them on an item they can still see. From 2026-12-08 a member does not see someone else's work items, so a blocker they raised on an item now assigned to someone else is hidden from them, and only the project's leads, WS admins and the Super Admin can resolve it. See [project-board](../project-board/functionality.md) and [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
+- A plain member's board shows only the open blockers on their own items: assigned to them, or raised by them on an item they reported or that is unassigned. A blocker they raised on an item now assigned to someone else leaves their board, though they still see it on the item's page and can resolve it there as its raiser. See [project-board](../project-board/functionality.md) and [work-items](../work-items/functionality.md#who-sees-which-items-users-call-2026-12-10).
 - On `/today`, an entry shows as blocked while its work item has an open blocker.
 - Blockers on a deleted work item are no longer shown on the board or in digests.
 - Planning the item again on later days does not change its blockers.

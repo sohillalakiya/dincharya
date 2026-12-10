@@ -7,7 +7,8 @@ import { getWorkItemDetail, listWorkItems } from "@/server/queries/work-items";
 import { raiseBlocker } from "@/server/services/blockers";
 import { addEntry, createAndPlanWorkItem, removeEntry, submitPlan } from "@/server/services/day-plans";
 import { setItemTags } from "@/server/services/tags";
-import { cancelWorkItem, changeAssignee, createWorkItem } from "@/server/services/work-items";
+import { addNote } from "@/server/services/work-item-notes";
+import { cancelWorkItem, changeAssignee, changeStatus, createWorkItem } from "@/server/services/work-items";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
 import { makeMember, makeOrg, makeProject, makeUser, makeWorkspace } from "../helpers/factories";
@@ -128,38 +129,75 @@ describe("an item created from Today is private until it is in a submitted plan"
   });
 });
 
-describe("a plain member sees only their own work items (user's call, 2026-12-08)", () => {
+describe("every project member sees every shared item; acting on it stays with its people (F2, user's call 2026-12-10)", () => {
   /** Shared items: Asha's, one Asha reported for Ravi, Ravi's own, and an unassigned one Ravi reported. */
   async function items() {
-    const { project, ravi, actors } = await setup();
+    const { org, ws, project, ravi, actors } = await setup();
     const make = (actor: (typeof actors)["asha"], title: string, assigneeId: string | null) =>
       createWorkItem(db, actor, { ...FIELDS, title, projectId: project.id, source: "list", assigneeId });
     const ashaOwn = await make(actors.asha, "Asha's own", actors.asha.userId);
     await make(actors.asha, "Reported by Asha for Ravi", ravi.id);
     const raviOwn = await make(actors.ravi, "Ravi's own", ravi.id);
-    await make(actors.ravi, "Unassigned", null);
-    return { project, actors, ashaOwn, raviOwn };
+    const unassigned = await make(actors.ravi, "Unassigned", null);
+    return { org, ws, project, ravi, actors, ashaOwn, raviOwn, unassigned };
   }
 
-  test("a member lists items assigned to them, reported by them, or unassigned, but not someone else's", async () => {
+  test("a member lists every shared item in their project; so do the lead, a WS admin and the Super Admin", async () => {
     const { project, actors } = await items();
-    expect((await listed(actors.asha, project.id)).sort()).toEqual(["Asha's own", "Reported by Asha for Ravi", "Unassigned"]);
-    expect((await listed(actors.ravi, project.id)).sort()).toEqual(["Ravi's own", "Reported by Asha for Ravi", "Unassigned"]);
-  });
-
-  test("the lead, a WS admin and the Super Admin list every item", async () => {
-    const { project, actors } = await items();
-    for (const actor of [actors.leo, actors.wendy, actors.sam]) {
+    for (const actor of [actors.asha, actors.ravi, actors.leo, actors.wendy, actors.sam]) {
       expect(await listed(actor, project.id)).toHaveLength(4);
     }
   });
 
-  test("opening or tagging someone else's item gives NOT_FOUND; the lead may", async () => {
+  test("a member opens a teammate's item, but not a teammate's private Today draft", async () => {
+    const { project, actors, raviOwn } = await items();
+    const detail = await getWorkItemDetail(db, actors.asha, "web-team", "WEB", raviOwn.number, NOW);
+    expect(detail.title).toBe("Ravi's own");
+
+    const draft = await createWorkItem(db, actors.ravi, { ...FIELDS, projectId: project.id, source: "today" });
+    expect(await listed(actors.asha, project.id)).not.toContain("Private draft");
+    await expect(getWorkItemDetail(db, actors.asha, "web-team", "WEB", draft.number, NOW)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  test("a member sees nothing of a project they don't belong to", async () => {
+    const { org, ws, actors } = await items();
+    const other = await makeProject(db, { orgId: org.id, workspaceId: ws.id, key: "OPS" });
+    const olga = await makeUser(db, { orgId: org.id, name: "Olga" });
+    await makeMember(db, { orgId: org.id, projectId: other.id, userId: olga.id, role: "member" });
+    const opsItem = await createWorkItem(db, await actorFor(db, olga.id), { ...FIELDS, title: "Ops item", projectId: other.id, source: "list", assigneeId: null });
+    await expect(getWorkItemDetail(db, actors.asha, "web-team", "OPS", opsItem.number, NOW)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(addNote(db, actors.asha, { workItemId: opsItem.id, kind: "comment", body: "Hi" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  test("on a teammate's item a member may comment and raise a blocker, but not change its status, assignee or tags", async () => {
     const { actors, raviOwn } = await items();
-    await expect(getWorkItemDetail(db, actors.asha, "web-team", "WEB", raviOwn.number, NOW)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await addNote(db, actors.asha, { workItemId: raviOwn.id, kind: "comment", body: "Can I help?" });
+    await raiseBlocker(db, actors.asha, { workItemId: raviOwn.id, description: "Needs the API", now: NOW });
+
+    await expect(changeStatus(db, actors.asha, { id: raviOwn.id, to: "done" })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(changeAssignee(db, actors.asha, { id: raviOwn.id, assigneeId: actors.asha.userId })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(setItemTags(db, actors.asha, { workItemId: raviOwn.id, names: ["ui"] })).rejects.toMatchObject({ code: "NOT_FOUND" });
 
-    const detail = await getWorkItemDetail(db, actors.leo, "web-team", "WEB", raviOwn.number, NOW);
-    expect(detail.title).toBe("Ravi's own");
+    // The lead may.
+    await setItemTags(db, actors.leo, { workItemId: raviOwn.id, names: ["ui"] });
+    await changeStatus(db, actors.leo, { id: raviOwn.id, to: "in_progress" });
+  });
+
+  test("a member may still take an unassigned item, and act on one they reported for someone else", async () => {
+    const { project, ravi, actors, unassigned } = await items();
+    await changeAssignee(db, actors.asha, { id: unassigned.id, assigneeId: actors.asha.userId });
+    const [row] = await db.select().from(workItems).where(eq(workItems.id, unassigned.id));
+    expect(row.assigneeId).toBe(actors.asha.userId);
+
+    const forRavi = await createWorkItem(db, actors.asha, { ...FIELDS, title: "For Ravi", projectId: project.id, source: "list", assigneeId: ravi.id });
+    await setItemTags(db, actors.asha, { workItemId: forRavi.id, names: ["ui"] });
+    await changeStatus(db, actors.asha, { id: forRavi.id, to: "in_progress" });
+  });
+
+  test("a reporter who reassigns their item away still sees it (B12)", async () => {
+    const { ravi, actors, ashaOwn } = await items();
+    await changeAssignee(db, actors.asha, { id: ashaOwn.id, assigneeId: ravi.id });
+    const detail = await getWorkItemDetail(db, actors.asha, "web-team", "WEB", ashaOwn.number, NOW);
+    expect(detail.assigneeId).toBe(ravi.id);
   });
 });

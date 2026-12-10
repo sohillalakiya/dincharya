@@ -134,12 +134,14 @@ function WorkItemActions({
   listHref,
   canEdit,
   canDelete,
+  canChangeStatus,
 }: {
   item: WorkItemDetail;
   itemKey: string;
   listHref: string;
   canEdit: boolean;
   canDelete: boolean;
+  canChangeStatus: boolean;
 }) {
   const { run, submitting, error } = useAction();
   const router = useRouter();
@@ -159,7 +161,7 @@ function WorkItemActions({
     <div className="flex flex-col items-start gap-2 sm:items-end">
       <div className="flex flex-wrap items-center gap-2">
         {canEdit && <WorkItemEditDialog item={item} workspaceId={item.workspaceId} />}
-        {item.status === "open" && (
+        {canChangeStatus && item.status === "open" && (
           <Button
             type="button"
             variant="outline"
@@ -172,7 +174,7 @@ function WorkItemActions({
             Start
           </Button>
         )}
-        {(item.status === "open" || item.status === "in_progress") && (
+        {canChangeStatus && (item.status === "open" || item.status === "in_progress") && (
           <Button
             type="button"
             size="sm"
@@ -184,7 +186,7 @@ function WorkItemActions({
             Mark done
           </Button>
         )}
-        {item.status === "done" && (
+        {canChangeStatus && item.status === "done" && (
           <Button
             type="button"
             variant="outline"
@@ -254,12 +256,14 @@ function WorkItemHeader({
   listHref,
   canEdit,
   canDelete,
+  canChangeStatus,
 }: {
   item: WorkItemDetail;
   itemKey: string;
   listHref: string;
   canEdit: boolean;
   canDelete: boolean;
+  canChangeStatus: boolean;
 }) {
   const closed = item.status === "done" || item.status === "cancelled";
   return (
@@ -289,18 +293,25 @@ function WorkItemHeader({
           </span>
         </div>
       </div>
-      <WorkItemActions item={item} itemKey={itemKey} listHref={listHref} canEdit={canEdit} canDelete={canDelete} />
+      <WorkItemActions
+        item={item}
+        itemKey={itemKey}
+        listHref={listHref}
+        canEdit={canEdit}
+        canDelete={canDelete}
+        canChangeStatus={canChangeStatus}
+      />
     </header>
   );
 }
 
 /**
  * Assignee quick-change: a select of the project's active members (reusing
- * `listActiveProjectMembers`, Task 4.4), submitting on change. Renders for every viewer of this page
- * regardless of role — `workItem.assign` is "any project member", the same rule as the page's own
- * `project.view`, so every viewer who can reach the detail page can already use it.
+ * `listActiveProjectMembers`, Task 4.4), submitting on change. Only for those `workItem.assign` lets
+ * change it (F2: the reporter, the assignee, leads and admins, or anyone while it is unassigned);
+ * everyone else reads the assignee as a plain line.
  */
-function WorkItemDetailsSection({ item, members }: { item: WorkItemDetail; members: ActiveProjectMember[] }) {
+function WorkItemDetailsSection({ item, members, canAssign }: { item: WorkItemDetail; members: ActiveProjectMember[]; canAssign: boolean }) {
   const { run, submitting, error } = useAction();
   // Local so the select shows the choice at once; put back if the server refuses it.
   const [assigneeId, setAssigneeId] = useState(item.assigneeId ?? "");
@@ -318,19 +329,27 @@ function WorkItemDetailsSection({ item, members }: { item: WorkItemDetail; membe
   return (
     <Section title="Details">
       <div className="flex flex-col gap-4">
-        <div className="grid gap-1.5">
-          <Label htmlFor={id}>Assignee</Label>
-          <NativeSelect id={id} className="w-full" value={assigneeId} disabled={submitting} onChange={(e) => changeAssignee(e.target.value)}>
-            <NativeSelectOption value="">Unassigned</NativeSelectOption>
-            {members.map((m) => (
-              <NativeSelectOption key={m.userId} value={m.userId}>
-                {m.name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelect>
-        </div>
+        {canAssign && (
+          <div className="grid gap-1.5">
+            <Label htmlFor={id}>Assignee</Label>
+            <NativeSelect id={id} className="w-full" value={assigneeId} disabled={submitting} onChange={(e) => changeAssignee(e.target.value)}>
+              <NativeSelectOption value="">Unassigned</NativeSelectOption>
+              {members.map((m) => (
+                <NativeSelectOption key={m.userId} value={m.userId}>
+                  {m.name}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
+        )}
         <ErrorAlert error={error} />
         <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] border-t text-sm [&>dd]:border-b [&>dd]:py-2 [&>dt]:border-b [&>dt]:py-2">
+          {!canAssign && (
+            <>
+              <dt className="text-muted-foreground">Assignee</dt>
+              <dd>{item.assigneeName ?? "Unassigned"}</dd>
+            </>
+          )}
           <dt className="text-muted-foreground">Reporter</dt>
           <dd>{item.reporterName}</dd>
           <dt className="text-muted-foreground">Type</dt>
@@ -344,13 +363,10 @@ function WorkItemDetailsSection({ item, members }: { item: WorkItemDetail; membe
 }
 
 /**
- * Coloured tag badges, with an "Edit tags" toggle to a `TagInput` (Task 4.8). Rendered
- * unconditionally with respect to the actor's role (same choice as every other control on this
- * page): `workItem.tag` is "any project member", but a denied actor (outside the project entirely)
- * would already 404 on the page itself, so in practice this is reachable by anyone who can see the
- * page; the server's `NOT_FOUND` still shows in `ErrorAlert` if that ever changes.
+ * Coloured tag badges, with an "Edit tags" toggle to a `TagInput` (Task 4.8). The toggle shows only
+ * for those `workItem.tag` lets change them (F2: the same people who may change the status).
  */
-function WorkItemTags({ item }: { item: WorkItemDetail }) {
+function WorkItemTags({ item, canTag }: { item: WorkItemDetail; canTag: boolean }) {
   const { run, submitting, error } = useAction();
   const [editing, setEditing] = useState(false);
   // The names being edited, kept here so a change shows at once instead of after the page refresh.
@@ -377,13 +393,15 @@ function WorkItemTags({ item }: { item: WorkItemDetail }) {
     <Section
       title="Tags"
       action={
-        <Button type="button" variant="outline" size="sm" disabled={submitting} onClick={toggleEditing}>
-          {editing ? "Done" : "Edit tags"}
-        </Button>
+        canTag ? (
+          <Button type="button" variant="outline" size="sm" disabled={submitting} onClick={toggleEditing}>
+            {editing ? "Done" : "Edit tags"}
+          </Button>
+        ) : undefined
       }
     >
       <div className="flex flex-col gap-2">
-        {editing ? (
+        {editing && canTag ? (
           <TagInput workspaceId={item.workspaceId} value={editedTags} busy={submitting} onChange={save} />
         ) : item.tags.length === 0 ? (
           <p className="text-sm text-muted-foreground">No tags.</p>
@@ -745,16 +763,23 @@ export function WorkItemDetailView({
 
   return (
     <PageContainer>
-      <WorkItemHeader item={item} itemKey={itemKey} listHref={listHref} canEdit={permissions.edit} canDelete={permissions.delete} />
+      <WorkItemHeader
+        item={item}
+        itemKey={itemKey}
+        listHref={listHref}
+        canEdit={permissions.edit}
+        canDelete={permissions.delete}
+        canChangeStatus={permissions.changeStatus}
+      />
 
       <div className="grid items-start gap-x-14 gap-y-12 pt-2 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* The item's standing (owner, estimate, tags) comes first in the page's order, so a phone shows
             it right under the heading and a keyboard or screen reader reaches it in that same order;
             from lg it is placed in the right-hand column. */}
         <div className={cn(COLUMN, "lg:col-start-2 lg:row-start-1")}>
-          <WorkItemDetailsSection item={item} members={members} />
+          <WorkItemDetailsSection item={item} members={members} canAssign={permissions.assign} />
           <WorkItemEstimatePanel item={item} itemKey={itemKey} canReEstimate={permissions.reEstimate} />
-          <WorkItemTags item={item} />
+          <WorkItemTags item={item} canTag={permissions.tag} />
         </div>
 
         <div className={cn(COLUMN, "min-w-0 lg:col-start-1 lg:row-start-1")}>

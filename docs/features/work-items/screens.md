@@ -6,7 +6,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 
 - Columns: number (`WEB-12`), title with its tags (coloured chips), type, priority, status, assignee ("Unassigned" when none), and days worked against the estimate ("1 of 2 days") with an "over estimate" badge under it. Done and cancelled titles are struck through.
 - A tally above the list counts every item that matches the filters (not just the page shown), each status present, and those over estimate (red once above zero).
-- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), "Over estimate only", and **Created from** / **Created to** dates (user's call, 2026-12-08). The filters live in the URL, and changing one goes back to page 1. **Clear filters** shows once any is set; it also resets the page size. The assignee filter offers **All**, **Me and unassigned**, **Unassigned**, then each member; a plain member, who sees only their own and unassigned items, gets only the first three (user's call, 2026-12-08).
+- Filters: status, type, priority, assignee (one value each), tags (pick one or more; shows items with any of them), "Over estimate only", and **Created from** / **Created to** dates (user's call, 2026-12-08). The filters live in the URL, and changing one goes back to page 1. **Clear filters** shows once any is set; it also resets the page size. The assignee filter offers **All**, **Me and unassigned**, **Unassigned**, then each member, for everyone (since 2026-12-10, when every member was let see every item).
 - The tag chips sit in their own row beside a "Tags" label and wrap under each other; **Over estimate only** and **Clear filters** take the row below (user's call, 2026-12-08).
 - A **New work item** button opens the create form.
 - **Pages** (user's call, 2026-12-08): 10 items a page by default, in number order, with **Rows per page** to show 10, 25 or 50 (`?size=`). Under the list: "Showing 11–20 of 112", the size picker, **Previous**, "Page 2 of 12" and **Next**, which keep the filters. Shown whenever the list has items, even when they fit on one page. Changing the size or a filter goes back to page 1; the size is kept when a filter changes. A page past the end shows the last page.
@@ -34,16 +34,16 @@ Rules behind these screens: [functionality.md](functionality.md).
 - **Header:** number and title, then status, type and priority badges, an "over estimate" badge when it applies, a **Not submitted** tag while the item is still private to its creator, and "Reported by … · Assigned to …" (or "Unassigned").
 - **Actions** in the header:
   - **Edit**, **Cancel** (asks first) and **Un-cancel**, shown only to the reporter, leads and admins.
-  - Status buttons, for any project member: **Start** and **Mark done** on an open item, **Mark done** on an in-progress item, **Reopen** on a done item. None on a cancelled item: un-cancel first. Reopen sets `in_progress` if the item has plan entries, otherwise `open`.
+  - Status buttons, for the reporter, the assignee, leads and admins, or any project member while the item is unassigned (user's call, 2026-12-10): **Start** and **Mark done** on an open item, **Mark done** on an in-progress item, **Reopen** on a done item. None on a cancelled item: un-cancel first. Reopen sets `in_progress` if the item has plan entries, otherwise `open`.
   - **Delete**, shown only to users allowed to delete the item (its reporter, leads, admins). It asks first, saying the item leaves the list and any day plan whose EOD update isn't submitted, its past history is hidden from the board and summary, and this can't be undone. After deleting, the page goes to the work items list.
 - The page has a main column (Description, Blockers, Daily log, Notes) and a side column (Details, Estimate, Tags). On a phone the side column comes first.
-- **Details:** an assignee select (any project member can change it, including to themselves), then reporter, type and priority.
+- **Details:** an assignee select for those who may change it (the reporter, the assignee, leads and admins, or anyone while it is unassigned, user's call 2026-12-10); everyone else sees the assignee as a plain line. Then reporter, type and priority.
 - **Estimate panel:**
   - days worked against the current estimate ("1 of 2 days worked"), and the days left or an "over estimate" badge
   - original estimate
   - current estimate
   - a **Re-estimate** action, which asks for a new estimate (not below days worked) and a reason. Shown only to the reporter, the assignee, leads and admins.
-- **Tags:** coloured chips, or "No tags." An **Edit tags** button turns them into the tag input from the form (each chip gets a remove (x)); each change saves at once, and **Done** closes it. Any project member can change tags.
+- **Tags:** coloured chips, or "No tags." An **Edit tags** button turns them into the tag input from the form (each chip gets a remove (x)); each change saves at once, and **Done** closes it. **Edit tags** shows for the same people as the status buttons.
 - **Daily log:** every date the item was in a submitted plan, with date, member, today's note, EOD status, EOD note and Completed (Yes when that EOD status was Done). "No submitted plans yet." when there are none.
 - **Blockers:** open and resolved blockers on this item, with a red count of open ones. Open blockers have a resolve action, and there is a "Raise blocker" action. See [blockers](../blockers/screens.md).
 - **Notes:**

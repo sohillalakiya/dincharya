@@ -11,17 +11,23 @@ type ProjectRef = { id: string; workspaceId: string };
  * - `edit`: Edit, Cancel and Un-cancel (`workItem.edit`).
  * - `delete`: Delete (`workItem.edit`, see `canDeleteWorkItem`), planned or not.
  * - `reEstimate`: Re-estimate (`workItem.reEstimate`).
+ * - `changeStatus`: Start, Mark done and Reopen (`workItem.changeStatus`).
+ * - `assign`: the assignee control (`workItem.assign`).
+ * - `tag`: the tag editor (`workItem.tag`).
  * - `deletableNoteIds`: the notes whose Delete shows (`workItemNote.delete`), comments and progress
  *   notes only: overrun and re-estimate notes are permanent history that `deleteNote` refuses.
  * - `resolvableBlockerIds`: the open blockers whose Resolve shows (`blocker.resolve`).
  *
- * Start, Mark done, Reopen, assign, tags, notes and blockers need only `project.view`, which the
- * page already requires, so they are not listed.
+ * Notes and raising a blocker need only `project.view`, which the page already requires, so they are
+ * not listed: every project member may comment on and raise a blocker against any item they see (F2).
  */
 export type WorkItemPermissions = {
   edit: boolean;
   delete: boolean;
   reEstimate: boolean;
+  changeStatus: boolean;
+  assign: boolean;
+  tag: boolean;
   deletableNoteIds: string[];
   resolvableBlockerIds: string[];
 };
@@ -48,6 +54,9 @@ export function workItemPermissions(
     edit,
     delete: edit,
     reEstimate: can(actor, "workItem.reEstimate", workItem),
+    changeStatus: can(actor, "workItem.changeStatus", workItem),
+    assign: can(actor, "workItem.assign", workItem),
+    tag: can(actor, "workItem.tag", workItem),
     deletableNoteIds: item.notes
       .filter(
         (note) =>

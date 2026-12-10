@@ -34,7 +34,16 @@ const item = {
 describe("workItemPermissions", () => {
   test("a plain project member who neither reported nor is assigned may do none of the gated actions", () => {
     const p = workItemPermissions(actor({ userId: "bystander", projectRoles: { P: "member" } }), project, item);
-    expect(p).toEqual({ edit: false, delete: false, reEstimate: false, deletableNoteIds: [], resolvableBlockerIds: [] });
+    expect(p).toEqual({
+      edit: false,
+      delete: false,
+      reEstimate: false,
+      changeStatus: false,
+      assign: false,
+      tag: false,
+      deletableNoteIds: [],
+      resolvableBlockerIds: [],
+    });
   });
 
   test("the reporter may edit and re-estimate, and delete and resolve only their own notes and blockers", () => {
@@ -43,15 +52,23 @@ describe("workItemPermissions", () => {
       edit: true,
       delete: true,
       reEstimate: true,
+      changeStatus: true,
+      assign: true,
+      tag: true,
       deletableNoteIds: ["n-reporter"],
       resolvableBlockerIds: ["b-reporter"],
     });
   });
 
-  test("the assignee may re-estimate but not edit", () => {
+  test("the assignee may re-estimate, change status, reassign and tag, but not edit", () => {
     const p = workItemPermissions(actor({ userId: "assignee", projectRoles: { P: "member" } }), project, item);
     expect(p.edit).toBe(false);
-    expect(p.reEstimate).toBe(true);
+    expect(p).toMatchObject({ reEstimate: true, changeStatus: true, assign: true, tag: true });
+  });
+
+  test("any project member may change status, assign and tag an unassigned item, but not edit it (F2)", () => {
+    const p = workItemPermissions(actor({ userId: "bystander", projectRoles: { P: "member" } }), project, { ...item, assigneeId: null });
+    expect(p).toMatchObject({ edit: false, reEstimate: false, changeStatus: true, assign: true, tag: true });
   });
 
   test("a lead, a WS admin and the Super Admin may do everything", () => {
@@ -64,6 +81,9 @@ describe("workItemPermissions", () => {
         edit: true,
         delete: true,
         reEstimate: true,
+        changeStatus: true,
+        assign: true,
+        tag: true,
         deletableNoteIds: ["n-reporter", "n-other"],
         resolvableBlockerIds: ["b-reporter", "b-other"],
       });
