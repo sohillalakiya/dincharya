@@ -35,7 +35,7 @@ How the app is configured, set up locally and deployed for the pilot. Hosting an
 | `pnpm db:seed:demo` | Loads a demo organisation with workspaces, projects, users and 30 days of plans. Local only: it refuses a `DATABASE_URL` whose host is not `localhost`, `127.0.0.1` or `::1`. |
 | `pnpm tick` | Runs `runDueChecks` once; `--at <ISO time>` sets `now` |
 | `pnpm tick:loop` | Runs `runDueChecks` now, then at minute 15 of every odd hour IST (the [schedule](scheduler.md#schedule-agents-call)), until stopped (local development, or a server without an external cron) |
-| `pnpm dev`, `pnpm build`, `pnpm start` | Next.js dev server, production build, production server |
+| `pnpm dev`, `pnpm build`, `pnpm start` | Next.js dev server, production build, production server. `pnpm build` first runs `scripts/migrate-on-build.ts`, which applies pending migrations only on a Vercel production build or with `MIGRATE_ON_BUILD=1` (see [operations.md](../operations.md#migrations)) |
 | `pnpm lint`, `pnpm typecheck` (`next typegen` then `tsc --noEmit`) | Checks |
 | `pnpm test` (`pnpm test:unit` and `pnpm test:integration` run one half), `pnpm test:e2e` | Tests, see [testing.md](testing.md) |
 | `pnpm test:smoke` | Read-only smoke test against `BASE_URL` (the live app) |
@@ -75,7 +75,7 @@ Pilot hosting is Vercel Hobby with Neon Free, chosen by the user. See [decisions
 Day-to-day tasks (rotating `CRON_SECRET`, migrations, logs, password resets, moving host) are in [operations.md](../operations.md).
 
 - Pushing to the main branch deploys to Vercel.
-- A schema change runs `pnpm db:migrate` against Neon before the deploy that needs it. Migrations add before they remove, so the running version keeps working in between (agent's call).
+- A Vercel production build applies pending migrations to Neon before `next build` (from 2026-12-10, user's call): merging a schema change migrates and deploys in one go. It uses the existing `DATABASE_URL`, switched to Neon's direct host. Preview builds never migrate. Migrations add before they remove, so the version still live keeps working while the new one builds (agent's call).
 
 ## GitHub Actions
 

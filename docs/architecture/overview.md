@@ -70,11 +70,12 @@ GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 | `/w/[ws]/p/[key]/work-items?type=&status=&priority=&tagIds=&assigneeId=<userId\|mine\|none>&createdFrom=&createdTo=&overEstimateOnly=1&page=&size=10\|25\|50`, `/w/[ws]/p/[key]/work-items/[number]` | project members (a plain member sees only items assigned to them, reported by them or unassigned), WS admins, Super Admin | [work-items](../features/work-items/screens.md) |
 | `/w/[ws]/settings/{users,projects,schedule,tags,holidays}` (`users` takes `?page=&size=`) and `/w/[ws]/settings/projects/[key]` (one project's members and leads); bare `/w/[ws]/settings` redirects to `users` | WS admins, Super Admin | tabs split across [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md), [work-items](../features/work-items/screens.md) (Tags), [leave-and-holidays](../features/leave-and-holidays/screens.md) |
 | `/leave` | every member | [leave-and-holidays](../features/leave-and-holidays/screens.md) |
-| `/profile` | every user: change your own name; the email is read-only | [users-and-auth](../features/users-and-auth/screens.md) |
+| `/profile` | every user: change your own name (the email is read-only); make and revoke AI assistant tokens | [users-and-auth](../features/users-and-auth/screens.md), [mcp](../features/mcp/screens.md) |
 | header bell | every member | [notifications](../features/notifications/screens.md) |
 | `/api/auth/*` | Better Auth (login, logout, sessions) | [users-and-auth](../features/users-and-auth/functionality.md) |
 | `GET /api/notifications` | logged-in users | [notifications](../features/notifications/functionality.md) |
 | `POST /api/cron/tick` | GitHub Actions with the secret | [scheduler](scheduler.md) |
+| `POST /api/mcp` (next, not yet built) | AI assistants with a personal access token (`Authorization: Bearer dct_…`) | [mcp](../features/mcp/functionality.md) |
 
 ## Out of scope
 

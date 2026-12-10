@@ -50,6 +50,7 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
 - **Profile** (`/profile`, from the user menu): change your own name. The email cannot be changed.
+- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. The assistant acts as you, with your rights. The MCP server it connects to (`/api/mcp`) is being built.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
 - **Light and dark themes**, switched from the user menu.
 
@@ -276,7 +277,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 | Command | What it does |
 |---|---|
 | `pnpm dev` | Starts the dev server at `http://localhost:3000` |
-| `pnpm build`, `pnpm start` | Production build, and serving it |
+| `pnpm build`, `pnpm start` | Production build, and serving it. On a Vercel production build (or with `MIGRATE_ON_BUILD=1`), `pnpm build` first applies pending migrations |
 | `pnpm db:generate` | Generates a SQL migration in `drizzle/` from schema changes |
 | `pnpm db:migrate` | Applies migrations to `DATABASE_URL` |
 | `pnpm db:seed` | Creates the organisation and the first Super Admin |
@@ -292,7 +293,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │   ├── app/                Next.js App Router
 │   │   ├── (auth)/         login and change-password
 │   │   ├── (app)/          today, leave, profile, admin, and w/[ws]/… (project, board, work items, settings)
-│   │   └── api/            Better Auth, the notification bell and the cron tick
+│   │   └── api/            Better Auth, the notification bell and the cron tick (the MCP server is next)
 │   ├── components/         feature UI (today, board, work-items, blockers, bell), register/ layout pieces, ui/ primitives
 │   ├── lib/                shared helpers: validation, tags, day lock, formatting, paging, useAction
 │   └── server/             server-only code
@@ -303,6 +304,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │       ├── scheduler/      runDueChecks and the digests
 │       ├── db/             Drizzle client and schema
 │       ├── authz.ts        the can() permission module
+│       ├── api-token-auth.ts  Bearer token -> actor, for AI assistants
 │       ├── work-item-visibility.ts  who sees which work items
 │       └── time.ts         timezone and working-day helpers
 ├── drizzle/                generated SQL migrations

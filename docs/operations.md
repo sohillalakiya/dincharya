@@ -7,7 +7,7 @@ The pilot:
 - **Database:** Neon Free, Singapore, Postgres 17.
 - **Tick:** the **tick** workflow in GitHub Actions, at minute 45 UTC of every odd hour. Its secrets are `CRON_SECRET` and `TICK_URL`.
 
-Run every local command below from the repository root. Every script reads `.env.local`, but a variable set in the shell takes precedence over it. Keep `.env.local`'s `DATABASE_URL` on the local database, and set it to the Neon string in the shell only for the command that needs the pilot. If `.env.local` points at Neon, every local command (`pnpm dev`, `pnpm tick`, `pnpm db:migrate`, `pnpm user:reset-password`) works on the pilot. Tests are not affected: they use `TEST_DATABASE_URL`, and `pnpm db:seed:demo` refuses any non-local database.
+Run every local command below from the repository root. Every script reads `.env.local`, but a variable set in the shell takes precedence over it. Keep `.env.local`'s `DATABASE_URL` on the local database, and set it to the Neon string in the shell only for the command that needs the pilot. If `.env.local` points at Neon, every local command (`pnpm dev`, `pnpm tick`, `pnpm db:migrate`, `pnpm user:reset-password`) works on the pilot. `pnpm build` is safe either way: it migrates only on Vercel production builds or with `MIGRATE_ON_BUILD=1`. Tests are not affected: they use `TEST_DATABASE_URL`, and `pnpm db:seed:demo` refuses any non-local database.
 
 ## Rotate `CRON_SECRET`
 
@@ -35,19 +35,26 @@ To re-enable it:
 2. If the account that last changed the schedule is gone, someone with write access commits any change to `.github/workflows/tick.yml`, for example a comment.
 3. Run **tick** by hand and check for a green run. Missed checks catch up on that run.
 
-## Run a migration before a deploy
+## Migrations
 
-A schema change must reach Neon before the code that needs it goes live.
+From 2026-12-10 (user's call), migrations apply themselves when `main` deploys. `pnpm build` runs `scripts/migrate-on-build.ts` before `next build`:
+- On a Vercel **production** build (`VERCEL_ENV=production`), it applies every pending migration in `drizzle/` to `DATABASE_URL`. No other variable is needed: it switches Neon's pooled host (`ep-…-pooler.…`) to the direct one by dropping `-pooler`, since migrations can fail through the pooler. The build log shows `[migrate-on-build] migrations applied`.
+- **Preview** builds (pull requests), local builds and CI print `skipped` and touch no database, so an unmerged change never alters the pilot's schema.
+- If a migration fails, the build fails and the version already live keeps running. Fix the migration and merge again.
+- On another host, set `MIGRATE_ON_BUILD=1` for `pnpm build` to get the same step.
 
-1. Merge nothing yet. Generate the migration locally (`pnpm db:generate`) and commit it with the change.
-2. From a local shell, apply it to Neon:
-   ```sh
-   DATABASE_URL='<Neon direct connection string>' pnpm db:migrate
-   ```
-   Use Neon's **direct** connection string. The pooled one has `-pooler` in its host name, and migrations can fail through the pooler.
-3. Merge to `main`. Vercel deploys it.
+So a schema change needs only this:
+1. Generate the migration locally (`pnpm db:generate`), and commit it with the change.
+2. Merge to `main`. Vercel migrates, then deploys.
 
-Migrations add before they remove, so the running version keeps working between steps 2 and 3. To drop a column, first deploy code that no longer uses it, then migrate in a later change.
+Migrations must **add before they remove**: the new schema goes live a minute or two before the new code, while the old version is still serving. To drop or rename a column, first deploy code that no longer uses it, then remove it in a later change.
+
+To run a migration by hand (for example, to check one before merging), use Neon's direct string:
+```sh
+DATABASE_URL='<Neon direct connection string>' pnpm db:migrate
+```
+
+Migrations so far: `0000` (the schema), `0001_work_item_shared_at`, `0002_api_tokens` (2026-12-10, adds the `api_tokens` table for AI assistant tokens).
 
 ## Read Vercel runtime logs
 
@@ -77,6 +84,13 @@ DATABASE_URL='<Neon connection string>' USER_EMAIL='<their email>' NEW_PASSWORD=
 - An unknown email prints `No user with that email` and changes nothing.
 - The script has no permission check, so anyone who holds the Neon connection string can run it. Keep that string out of chat and tickets.
 
+## AI assistant tokens
+
+People make and revoke their own tokens on `/profile` ([mcp](features/mcp/functionality.md)). Nobody else can see them in the app. If a token leaks (for example, pasted into a chat or committed to a repository):
+- The owner revokes it on `/profile`. It stops working at once.
+- If the owner can't, an admin resets their password: a reset revokes all their tokens. Deactivating them blocks the tokens too.
+- Tokens start with `dct_`, so a secret scanner or a search for `dct_` finds leaked ones.
+
 ## If Vercel suspends the Hobby project
 
 Vercel's Hobby plan is for personal, non-commercial use. Vercel can pause or suspend a Hobby project. The data stays safe in Neon either way, so the app only needs a new host. The code has no Vercel-specific parts.
@@ -84,7 +98,7 @@ Vercel's Hobby plan is for personal, non-commercial use. Vercel can pause or sus
 **Option A: Vercel Pro.** Upgrade the team to Pro and redeploy. Nothing else changes.
 
 **Option B: a company server** (the Node.js version in `.nvmrc`, behind HTTPS):
-1. Clone the repository, then run `pnpm install --frozen-lockfile` and `pnpm build`.
+1. Clone the repository, then run `pnpm install --frozen-lockfile` and `MIGRATE_ON_BUILD=1 pnpm build` (with step 2's variables set), which migrates the database before building.
 2. Set `DATABASE_URL` (Neon, or a new Postgres restored from a Neon backup), `BETTER_AUTH_SECRET` (keep the old value so nobody is logged out), `BETTER_AUTH_URL` (the new public URL, exactly) and `CRON_SECRET`.
 3. Run `pnpm start` under a process manager (systemd, pm2 or Docker), behind a reverse proxy that serves HTTPS.
 4. Update the tick, choosing one of these:

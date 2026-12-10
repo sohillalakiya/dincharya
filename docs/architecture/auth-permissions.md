@@ -46,6 +46,7 @@
 | See work items (list, item page, acting on one) | yes | own WS | any in project | own project: assigned to them, reported by them, or unassigned |
 | Own plan, EOD (submitted once, final) and leave | yes | yes | yes | yes |
 | Change own name (`/profile`; the email cannot be changed) | yes | yes | yes | yes |
+| Make, list and revoke own AI assistant tokens (`/profile`); nobody manages anyone else's | yes | yes | yes | yes |
 | Raise a blocker on a work item | yes | own WS | own project | own project |
 | Resolve blocker | yes | own WS | own project | own blocker |
 | Create work item; add comment or progress note | yes | own WS | own project | own project |
@@ -75,5 +76,6 @@
 - A plain member sees only their own work items: assigned to them, reported by them, or unassigned. Leads, workspace admins and the Super Admin see every item (user's call, 2026-12-08). This is part of `visibleWorkItem` too, so the Work items list, the item page, search, the board and every per-item action (`loadWorkItemForActor`) apply it, and someone else's item gives `NOT_FOUND`. It mirrors `canSeeWholeBoard`. See [work-items](../features/work-items/functionality.md#who-sees-which-items-users-call-2026-12-08).
 - There can be several Super Admins (user's call, 2026-12-08). Each carries both `user.is_super_admin` and Better Auth's `role = admin`, set and cleared together by `grantSuperAdmin` and `revokeSuperAdmin`.
 - Changing your own name (`updateMyName` in `src/server/actions/auth.ts`) is not a `can()` action. Its input has no user id, so it only ever changes the actor's own row.
+- AI assistant tokens (2026-12-10) are not `can()` actions either: `createApiToken`, `listMyApiTokens` and `revokeApiToken` (`src/server/services/api-tokens.ts`) work only on the actor's own rows, and another person's token gives `NOT_FOUND`. A token adds no rights: `resolveTokenActor` (`src/server/api-token-auth.ts`) turns it into its owner's `Actor` through `loadActor`, so every permission check and visibility rule applies unchanged. It refuses a revoked or expired token, a deactivated owner and an owner who must change a temporary password. See [mcp](../features/mcp/functionality.md).
 - Board visibility is not a `can()` action. `canSeeWholeBoard` in `src/server/board/states.ts` decides it for both board tabs and for the leave controls on member rows.
 - Pages hide controls the actor cannot use (`src/server/work-item-permissions.ts`, built on `can()`). The server still checks every action.
