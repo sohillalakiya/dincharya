@@ -75,7 +75,7 @@ GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 | `/api/auth/*` | Better Auth (login, logout, sessions) | [users-and-auth](../features/users-and-auth/functionality.md) |
 | `GET /api/notifications` | logged-in users | [notifications](../features/notifications/functionality.md) |
 | `POST /api/cron/tick` | GitHub Actions with the secret | [scheduler](scheduler.md) |
-| `POST /api/mcp` (next, not yet built) | AI assistants with a personal access token (`Authorization: Bearer dct_…`) | [mcp](../features/mcp/functionality.md) |
+| `POST /api/mcp` (also `GET`, `DELETE`) | AI assistants with a personal access token (`Authorization: Bearer dct_…`); stateless Streamable HTTP MCP server | [mcp](../features/mcp/functionality.md) |
 
 ## Out of scope
 

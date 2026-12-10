@@ -50,7 +50,7 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
 - **Profile** (`/profile`, from the user menu): change your own name. The email cannot be changed.
-- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. The assistant acts as you, with your rights. The MCP server it connects to (`/api/mcp`) is being built.
+- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. The assistant connects to the MCP server at `/api/mcp` and acts as you, with your rights: it can read your day, your work items and the project board, plan your day, submit the plan and the EOD, add work items and notes, and raise or resolve blockers. Admin tasks stay in the app.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
 - **Light and dark themes**, switched from the user menu.
 
@@ -293,7 +293,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │   ├── app/                Next.js App Router
 │   │   ├── (auth)/         login and change-password
 │   │   ├── (app)/          today, leave, profile, admin, and w/[ws]/… (project, board, work items, settings)
-│   │   └── api/            Better Auth, the notification bell and the cron tick (the MCP server is next)
+│   │   └── api/            Better Auth, the notification bell, the cron tick and the MCP server (mcp/)
 │   ├── components/         feature UI (today, board, work-items, blockers, bell), register/ layout pieces, ui/ primitives
 │   ├── lib/                shared helpers: validation, tags, day lock, formatting, paging, useAction
 │   └── server/             server-only code
@@ -305,6 +305,7 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │       ├── db/             Drizzle client and schema
 │       ├── authz.ts        the can() permission module
 │       ├── api-token-auth.ts  Bearer token -> actor, for AI assistants
+│       ├── mcp/            the MCP server: tools wrapping the queries and services
 │       ├── work-item-visibility.ts  who sees which work items
 │       └── time.ts         timezone and working-day helpers
 ├── drizzle/                generated SQL migrations
