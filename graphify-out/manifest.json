@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "src/server/services/eod.ts": {
-    "mtime": 1796966721.489772,
-    "seen": 1796967314.3073738,
-    "ast_hash": "9415271e4ba2eef7f50ee285f7787da0",
+    "mtime": 1796967661.6166265,
+    "seen": 1796968197.304068,
+    "ast_hash": "8f94c27b283c0d46d6f122d273d75502",
     "semantic_hash": ""
   },
   "tests/integration/eod.test.ts": {
@@ -1542,8 +1542,8 @@
     "semantic_hash": ""
   },
   "src/server/services/leave.ts": {
-    "mtime": 1796966758.5888808,
-    "seen": 1796967314.3074079,
+    "mtime": 1796967623.5415618,
+    "seen": 1796968197.304135,
     "ast_hash": "ceacb99e24a4e75193b864822f80c16a",
     "semantic_hash": ""
   },
@@ -2202,9 +2202,9 @@
     "semantic_hash": ""
   },
   "ISSUES.md": {
-    "mtime": 1796966883.755108,
-    "seen": 1796967314.3108783,
-    "ast_hash": "7b8b7dd408a90821b23d74816f5d7523",
+    "mtime": 1796967786.363231,
+    "seen": 1796968197.3097298,
+    "ast_hash": "8a765e296471742b37d2c9cbe8cbe364",
     "semantic_hash": ""
   },
   "drizzle/meta/0001_snapshot.json": {
@@ -2412,9 +2412,9 @@
     "semantic_hash": ""
   },
   "docs/features/mcp/functionality.md": {
-    "mtime": 1796966883.7539892,
-    "seen": 1796967314.311358,
-    "ast_hash": "d4c0cd3ed226b0786210865ee6a898e0",
+    "mtime": 1796967786.362584,
+    "seen": 1796968197.3105392,
+    "ast_hash": "99bccf157311ccde4f914552a8326e30",
     "semantic_hash": ""
   },
   "docs/features/mcp/screens.md": {
@@ -2442,26 +2442,26 @@
     "semantic_hash": ""
   },
   "src/server/mcp/refs.ts": {
-    "mtime": 1796966758.589659,
-    "seen": 1796967314.3067372,
-    "ast_hash": "2d773ce98222824c5b53a5643f478951",
+    "mtime": 1796967722.6551118,
+    "seen": 1796968197.303009,
+    "ast_hash": "8c21c214535da99f50f4df2a967c75bd",
     "semantic_hash": ""
   },
   "src/server/mcp/server.ts": {
-    "mtime": 1796877733.9186099,
-    "seen": 1796902303.5418644,
-    "ast_hash": "3644f1c2267901b2b4e0cc0c7b1c88a5",
+    "mtime": 1796967786.361497,
+    "seen": 1796968197.3030167,
+    "ast_hash": "440a6108689e5c1b9a8652992396ff18",
     "semantic_hash": ""
   },
   "src/server/mcp/tool.ts": {
-    "mtime": 1796966721.4887521,
-    "seen": 1796967314.3067734,
-    "ast_hash": "2fe41f47841f004050829a271c8ea391",
+    "mtime": 1796967689.081135,
+    "seen": 1796968197.303022,
+    "ast_hash": "6488d5c02617ba319ae4945e95633f4c",
     "semantic_hash": ""
   },
   "src/server/mcp/tools/read.ts": {
-    "mtime": 1796966796.8348596,
-    "seen": 1796967314.3067772,
+    "mtime": 1796967623.5400596,
+    "seen": 1796968197.303027,
     "ast_hash": "d1086eed21ffa327490177c00805617a",
     "semantic_hash": ""
   },
@@ -2472,26 +2472,26 @@
     "semantic_hash": ""
   },
   "tests/integration/mcp-route.test.ts": {
-    "mtime": 1796966852.266567,
-    "seen": 1796967314.3088162,
+    "mtime": 1796967623.5421946,
+    "seen": 1796968197.3065574,
     "ast_hash": "eabdd87e18e79f9711e737442ee44439",
     "semantic_hash": ""
   },
   "src/server/mcp/tools/write.ts": {
-    "mtime": 1796966796.8342865,
-    "seen": 1796967314.3067806,
-    "ast_hash": "4d48441595741728ebe374a2c663ccce",
+    "mtime": 1796967722.6554794,
+    "seen": 1796968197.3030324,
+    "ast_hash": "cc05e283c61e904ac7769fa6e447dd70",
     "semantic_hash": ""
   },
   "tests/helpers/mcp.ts": {
-    "mtime": 1796877733.9192207,
-    "seen": 1796902303.544309,
-    "ast_hash": "d2594b074627654aefa42b0a9d8d2795",
+    "mtime": 1796968170.625676,
+    "seen": 1796968197.3059032,
+    "ast_hash": "621ba28ebcd60eb562703ed4309c0c9b",
     "semantic_hash": ""
   },
   "tests/integration/mcp-write-tools.test.ts": {
-    "mtime": 1796966852.266329,
-    "seen": 1796967314.3088198,
+    "mtime": 1796967623.5421946,
+    "seen": 1796968197.3065631,
     "ast_hash": "e5490175f76018773e5544a5bd0c4c58",
     "semantic_hash": ""
   },
@@ -2556,9 +2556,15 @@
     "semantic_hash": ""
   },
   "tests/integration/mcp-member-tools.test.ts": {
-    "mtime": 1796966852.2696373,
-    "seen": 1796967314.3088121,
+    "mtime": 1796967623.5417697,
+    "seen": 1796968197.3065517,
     "ast_hash": "d6616f97f075f03fd76c3580b51e0b16",
+    "semantic_hash": ""
+  },
+  "tests/integration/mcp-eod-confirm.test.ts": {
+    "mtime": 1796967765.0089335,
+    "seen": 1796968197.3064973,
+    "ast_hash": "7a6c527196be5a47ea81f8e6459099c1",
     "semantic_hash": ""
   },
   "pnpm-lock.yaml": {

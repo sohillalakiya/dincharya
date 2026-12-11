@@ -30,6 +30,36 @@ export async function connect(token: string): Promise<Client> {
   return client;
 }
 
+/**
+ * A client on the 2026-07-28 revision (pinned) that may declare the elicitation capability and answer
+ * the server's confirmation forms with `answer`, recording each form's message in `seen` (M4).
+ */
+export async function connectModern(
+  token: string,
+  opts: { answer?: (message: string) => { action: "accept" | "decline" | "cancel"; content?: Record<string, string | number | boolean | string[]> } } = {},
+): Promise<{ client: Client; seen: string[] }> {
+  const seen: string[] = [];
+  const client = new Client(
+    { name: "dinacharya-test-modern", version: "1.0.0" },
+    { capabilities: opts.answer ? { elicitation: { form: {} } } : {}, versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
+  if (opts.answer) {
+    const answer = opts.answer;
+    client.setRequestHandler("elicitation/create", async (request) => {
+      const message = (request.params as { message: string }).message;
+      seen.push(message);
+      return answer(message);
+    });
+  }
+  const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
+    fetch: viaRoute,
+    requestInit: { headers: { Authorization: `Bearer ${token}` } },
+  });
+  await client.connect(transport);
+  clients.push(client);
+  return { client, seen };
+}
+
 export async function call(client: Client, name: string, args: Record<string, unknown> = {}) {
   const result = await client.callTool({ name, arguments: args });
   const text = (result.content as { type: string; text: string }[])[0]?.text ?? "";

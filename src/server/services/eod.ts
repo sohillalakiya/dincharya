@@ -40,24 +40,11 @@ async function loadWorkspaceAndHolidays(
 }
 
 /**
- * Submits one day plan's end-of-day update. Requires `dayPlan.own`. Submitting is final (user's
- * call, 2026-12-08): the EOD is then the day's record on the board and leaves `/today`, so a second
- * submit fails with `VALIDATION` "This EOD is already submitted". `VALIDATION` "This day is locked"
- * once the next working day's plan-due has passed. Every row of `rows` must match one of the plan's
- * actual `plan_entries` (missing -> "Every entry needs a status", unexpected -> "Invalid entry", both
- * keyed by `entryId`); `partial`/`not_done` needs a `note`. Status `done` means the work item itself
- * is finished (user's call, 2026-12-09: the EOD form has no separate "Work item complete" toggle any
- * more): it sets the item `done`/`completed_at` and the entry's `item_completed`; `partial` and
- * `not_done` leave the item open. An over-estimate item needs an `overrunReason`, and, unless the
- * status is `done`, a `newEstimateDays` greater than days worked.
- *
- * `VALIDATION` "Submit the plan before the EOD" for a plan that was never submitted.
- *
- * Order: shape parse, load + own-check, lock check, already-submitted check, plan-submitted check, entry-coverage check,
- * note check, overrun check, then one transaction that writes every entry, sets completed items
- * done, writes the overrun note/re-estimate and `eod_submitted_at`/`late_eod`.
+ * Every check `submitEod` makes before it writes, in its order: the shape, the plan is the actor's own,
+ * the day isn't locked, the EOD isn't already sent, the plan was submitted, every entry has a row, the
+ * notes, and the overrun reason and new estimate. Returns what the write needs.
  */
-export async function submitEod(db: Db, actor: Actor, input: unknown) {
+async function prepareEod(db: Db, actor: Actor, input: unknown) {
   const parsed = submitEodSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
   const { dayPlanId, rows, now, viaAssistant = false } = parsed.data;
@@ -130,6 +117,39 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
       fieldError(row.entryId, `Must be more than days worked (${overrun.daysWorked})`);
     }
   }
+
+  return { dayPlan, rows, now, viaAssistant, ws, holidaySet, entryByEntryId, overrunByEntryId };
+}
+
+/**
+ * Runs every check `submitEod` would, without writing anything: the MCP `submit_eod` tool calls it
+ * before asking the person to confirm, so a confirmed EOD can't then fail validation (`ISSUES.md` M4).
+ */
+export async function checkEod(db: Db, actor: Actor, input: unknown): Promise<void> {
+  await prepareEod(db, actor, input);
+}
+
+/**
+ * Submits one day plan's end-of-day update. Requires `dayPlan.own`. Submitting is final (user's
+ * call, 2026-12-08): the EOD is then the day's record on the board and leaves `/today`, so a second
+ * submit fails with `VALIDATION` "This EOD is already submitted". `VALIDATION` "This day is locked"
+ * once the next working day's plan-due has passed. Every row of `rows` must match one of the plan's
+ * actual `plan_entries` (missing -> "Every entry needs a status", unexpected -> "Invalid entry", both
+ * keyed by `entryId`); `partial`/`not_done` needs a `note`. Status `done` means the work item itself
+ * is finished (user's call, 2026-12-09: the EOD form has no separate "Work item complete" toggle any
+ * more): it sets the item `done`/`completed_at` and the entry's `item_completed`; `partial` and
+ * `not_done` leave the item open. An over-estimate item needs an `overrunReason`, and, unless the
+ * status is `done`, a `newEstimateDays` greater than days worked.
+ *
+ * `VALIDATION` "Submit the plan before the EOD" for a plan that was never submitted.
+ *
+ * Order: shape parse, load + own-check, lock check, already-submitted check, plan-submitted check, entry-coverage check,
+ * note check, overrun check, then one transaction that writes every entry, sets completed items
+ * done, writes the overrun note/re-estimate and `eod_submitted_at`/`late_eod`.
+ */
+export async function submitEod(db: Db, actor: Actor, input: unknown) {
+  const { dayPlan, rows, now, viaAssistant, ws, holidaySet, entryByEntryId, overrunByEntryId } = await prepareEod(db, actor, input);
+  const dayPlanId = dayPlan.id;
 
   return db.transaction(async (tx) => {
     for (const row of rows) {
