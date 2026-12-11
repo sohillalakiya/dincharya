@@ -1,11 +1,29 @@
-import { and, desc, eq, isNull, lt, max, notExists } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, max, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { createDb } from "@/server/db";
-import { oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken } from "@/server/db/schema";
+import { oauthAccessToken, oauthClient, oauthConsent, oauthRefreshToken, verification } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 
 type Db = ReturnType<typeof createDb>;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
+
+/**
+ * Deletes a user's unexchanged authorization codes (all apps, or one). The plugin keeps them in
+ * `verification` for 10 minutes as JSON, and exchanging one checks only that the session lives, so a
+ * code issued before Disconnect would otherwise still buy new tokens.
+ */
+async function deletePendingCodes(tx: Tx, userId: string, clientId?: string) {
+  const json = sql`case when ${verification.value} like '{"type":"authorization_code"%' then ${verification.value}::jsonb end`;
+  await tx
+    .delete(verification)
+    .where(
+      and(
+        sql`${json} ->> 'userId' = ${userId}`,
+        clientId ? sql`${json} -> 'query' ->> 'client_id' = ${clientId}` : undefined,
+      ),
+    );
+}
 
 // The AI apps a person connected through OAuth (`ISSUES.md` M2), as `/profile` lists them.
 
@@ -53,6 +71,8 @@ export async function disconnectApp(db: Db, actor: Actor, input: unknown): Promi
     if (removed.length === 0) throw new AppError("NOT_FOUND", "Not found");
     await tx.delete(oauthAccessToken).where(and(eq(oauthAccessToken.clientId, clientId), eq(oauthAccessToken.userId, actor.userId)));
     await tx.delete(oauthRefreshToken).where(and(eq(oauthRefreshToken.clientId, clientId), eq(oauthRefreshToken.userId, actor.userId)));
+    await deletePendingCodes(tx, actor.userId, clientId);
+    await tx.update(oauthClient).set({ disconnectedAt: new Date() }).where(eq(oauthClient.clientId, clientId));
   });
 }
 
@@ -63,22 +83,27 @@ export async function disconnectApp(db: Db, actor: Actor, input: unknown): Promi
  */
 export async function revokeAllOAuthGrants(db: Db, userId: string): Promise<void> {
   await db.transaction(async (tx) => {
+    const consents = await tx.delete(oauthConsent).where(eq(oauthConsent.userId, userId)).returning({ clientId: oauthConsent.clientId });
     await tx.delete(oauthAccessToken).where(eq(oauthAccessToken.userId, userId));
     await tx.delete(oauthRefreshToken).where(eq(oauthRefreshToken.userId, userId));
-    await tx.delete(oauthConsent).where(eq(oauthConsent.userId, userId));
+    await deletePendingCodes(tx, userId);
+    if (consents.length > 0) {
+      await tx.update(oauthClient).set({ disconnectedAt: new Date() }).where(inArray(oauthClient.clientId, consents.map((c) => c.clientId)));
+    }
   });
 }
 
 /**
- * Deletes apps that registered themselves (anyone may, M2) but were never allowed by anyone, a day
- * after registering; the tick calls it. Returns how many were removed.
+ * Deletes apps that registered (anyone may, M2) but nobody allowed, a day after registering; the
+ * tick calls it. An app someone disconnected is kept (`disconnected_at`), so it can reconnect with the
+ * client id it holds. Returns how many were removed.
  */
 export async function pruneUnusedOAuthClients(db: Db, now: Date): Promise<number> {
   const rows = await db
     .delete(oauthClient)
     .where(
       and(
-        isNull(oauthClient.userId),
+        isNull(oauthClient.disconnectedAt),
         lt(oauthClient.createdAt, new Date(now.getTime() - 24 * 60 * 60 * 1000)),
         notExists(db.select({ id: oauthConsent.id }).from(oauthConsent).where(eq(oauthConsent.clientId, oauthClient.clientId))),
       ),

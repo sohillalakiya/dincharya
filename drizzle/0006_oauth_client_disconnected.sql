@@ -1,0 +1,1 @@
+ALTER TABLE "oauth_client" ADD COLUMN "disconnected_at" timestamp with time zone;

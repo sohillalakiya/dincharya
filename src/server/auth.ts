@@ -28,6 +28,20 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
   },
+  // The OAuth provider's client and consent management endpoints, unused here (apps register through
+  // /oauth2/register; people disconnect on /profile, which also removes tokens and pending codes).
+  // Off, so a signed-in person can't create confidential clients or drop a consent but keep tokens.
+  disabledPaths: [
+    "/oauth2/create-client",
+    "/oauth2/update-client",
+    "/oauth2/delete-client",
+    "/oauth2/client/rotate-secret",
+    "/oauth2/get-client",
+    "/oauth2/get-clients",
+    "/oauth2/update-consent",
+    "/oauth2/delete-consent",
+    "/oauth2/end-session",
+  ],
   plugins: [
     admin(),
     // OAuth 2.1 for AI apps that can't take a pasted token, such as claude.ai custom connectors

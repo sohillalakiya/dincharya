@@ -25,7 +25,8 @@ Rules: [functionality.md](functionality.md).
 
 ## Consent (`/oauth/consent`, 2026-12-11)
 
-- In the sign-in layout (the calendar leaf beside the form). Heading "Connect Claude?", then "Claude (claude.ai) wants to work in Dinacharya as you, Asha (asha@…)." with the host in bold.
+- In the sign-in layout (the calendar leaf beside the form). Heading "Connect Claude?", then "Claude wants to work in Dinacharya as you, Asha (asha@…).", then "Allowing sends you back to **claude.ai**. The name is the one the app gave itself: allow it only if you started connecting from that site." The host is the one this request returns to.
 - Three bullets: it can read your plans, EODs, work items and boards you can see; make the changes you ask for; and do only what you can, with Disconnect on your Profile.
 - **Allow Claude** (primary) and **Deny** (outline); the chosen button shows a spinner until the app's page loads. A failure shows a form error: "Something went wrong. Start connecting again from the app."
-- An unknown or missing app: "This link has expired or is broken. Start connecting again from the app."
+- An unknown or missing app, or no return address: "This link has expired or is broken. Start connecting again from the app."
+- `/login` reached from an app's sign-in link that is over 10 minutes old (or altered): the form error says "This sign-in link has expired. Start connecting again from the app." rather than "Email or password is wrong".

@@ -54,7 +54,8 @@ export function canConfirm(sdk: ServerContext): boolean {
 function auditTarget(input: unknown, result: unknown): string | null {
   const pick = (o: unknown, key: string) =>
     o && typeof o === "object" && typeof (o as Record<string, unknown>)[key] === "string" ? ((o as Record<string, string>)[key] ?? null) : null;
-  return pick(result, "created") ?? pick(input, "item") ?? pick(input, "project");
+  // Leave tools act on a date (and maybe a person), not an item or project.
+  return pick(result, "created") ?? pick(input, "item") ?? pick(input, "project") ?? pick(input, "date");
 }
 
 /**

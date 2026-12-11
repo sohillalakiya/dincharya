@@ -7,10 +7,10 @@ import { ConsentForm } from "./consent-form";
 // requireActor() reads headers() on every request, so this page can't be prerendered.
 export const instant = false;
 
-/** The host an app sends people back to, shown so they can tell which app is asking. */
-function redirectHost(uris: string[] | null | undefined): string | null {
+/** The host this sign-in sends the person back to, with the code. */
+function hostOf(uri: string | undefined): string | null {
   try {
-    return uris?.[0] ? new URL(uris[0]).host : null;
+    return uri ? new URL(uri).host : null;
   } catch {
     return null;
   }
@@ -25,6 +25,9 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
   const actor = await requireActor();
   const sp = await searchParams;
   const clientId = typeof sp.client_id === "string" ? sp.client_id : null;
+  // From the signed query: changing it breaks the Allow. An app may register several return addresses,
+  // so the one shown is the one this request uses, not the app's first.
+  const redirectUri = typeof sp.redirect_uri === "string" ? sp.redirect_uri : undefined;
   const [[app], [me]] = await Promise.all([
     clientId
       ? db.select({ name: oauthClient.name, redirectUris: oauthClient.redirectUris }).from(oauthClient).where(eq(oauthClient.clientId, clientId))
@@ -32,7 +35,10 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
     db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, actor.userId)),
   ]);
 
-  if (!app) {
+  const host = hostOf(redirectUri);
+  // The plugin checked redirect_uri against the app's registered ones (loopback on any port, RFC 8252)
+  // before sending the person here, and the query is signed, so it is shown as it is.
+  if (!app || !host) {
     return (
       <div className="flex flex-col gap-2">
         <h1 className="border-b-2 border-rule-strong pb-2 text-3xl font-extrabold tracking-[-0.015em]">Connect an app</h1>
@@ -42,20 +48,16 @@ export default async function ConsentPage({ searchParams }: { searchParams: Prom
   }
 
   const appName = app.name ?? "An AI app";
-  const host = redirectHost(app.redirectUris);
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
         <h1 className="border-b-2 border-rule-strong pb-2 text-3xl font-extrabold tracking-[-0.015em]">Connect {appName}?</h1>
         <p className="text-sm text-muted-foreground">
-          {host ? (
-            <>
-              {appName} (<span className="font-medium text-foreground">{host}</span>) wants to work in Dinacharya as you
-            </>
-          ) : (
-            <>{appName} wants to work in Dinacharya as you</>
-          )}
-          , {me?.name} ({me?.email}).
+          {appName} wants to work in Dinacharya as you, {me?.name} ({me?.email}).
+        </p>
+        <p className="text-sm text-muted-foreground">
+          Allowing sends you back to <span className="font-semibold text-foreground">{host}</span>. The name is the one the app gave
+          itself: allow it only if you started connecting from that site.
         </p>
       </div>
       <ul className="flex list-disc flex-col gap-1 pl-5 text-sm">

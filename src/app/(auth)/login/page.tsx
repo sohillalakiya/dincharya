@@ -40,10 +40,14 @@ export default function LoginPage() {
 
     if (signInError) {
       setSubmitting(false);
+      // An AI app's sign-in link is signed and lasts 10 minutes; an old or altered one is refused.
+      const expiredLink = (signInError as { error?: string; code?: string }).error === "invalid_signature" || signInError.code === "INVALID_SIGNATURE";
       setError(
         signInError.status === 429
           ? "Too many attempts. Try again later."
-          : "Email or password is wrong",
+          : expiredLink
+            ? "This sign-in link has expired. Start connecting again from the app."
+            : "Email or password is wrong",
       );
       return;
     }
