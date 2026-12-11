@@ -34,7 +34,9 @@ export default function LoginPage() {
     setSubmitting(true);
     setError(null);
 
-    const { error: signInError } = await authClient.signIn.email({ email, password });
+    // Reached from an AI app's OAuth sign-in (M2), the page's query is carried along by the auth
+    // client, and the answer says where the sign-in continues: the consent page, or back to the app.
+    const { data, error: signInError } = await authClient.signIn.email({ email, password });
 
     if (signInError) {
       setSubmitting(false);
@@ -48,6 +50,11 @@ export default function LoginPage() {
 
     // Signed in: the password is no longer needed, and the page may be kept in the background.
     setPassword("");
+    const next = data as { redirect?: boolean; url?: string } | null;
+    if (next?.redirect && next.url) {
+      window.location.assign(next.url);
+      return;
+    }
     // Stays "submitting" (spinner on) until the next page replaces this one.
     router.push("/today");
     router.refresh();

@@ -36,6 +36,13 @@
       "when": 1796961948317,
       "tag": "0004_mcp_limits_and_log",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796968613305,
+      "tag": "0005_oauth",
+      "breakpoints": true
     }
   ]
 }

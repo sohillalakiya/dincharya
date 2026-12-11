@@ -34,6 +34,7 @@ import { buildDigest } from "./digest";
 import { getEligibleMembers } from "./eligible";
 import { pruneMcpRateLimits } from "@/server/mcp/rate-limit";
 import { pruneMcpWriteLog } from "@/server/services/mcp-activity";
+import { pruneUnusedOAuthClients } from "@/server/services/oauth-grants";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -99,11 +100,11 @@ export async function runDueChecks(now: Date, db: Db = defaultDb): Promise<TickS
     }
   }
 
-  // Housekeeping for the AI assistant endpoint (`ISSUES.md` M1, M3): old rate-limit windows and write
-  // log rows. A failure here is logged and never fails the tick: it isn't a workspace's check.
+  // Housekeeping for the AI assistant endpoint (`ISSUES.md` M1, M2, M3): old rate-limit windows, write
+  // log rows, and self-registered OAuth apps nobody allowed. A failure here is logged and never fails the tick: it isn't a workspace's check.
   try {
-    const [windows, logRows] = await Promise.all([pruneMcpRateLimits(db, now), pruneMcpWriteLog(db, now)]);
-    if (windows + logRows > 0) logInfo("tick pruned mcp rows", { windows, logRows });
+    const [windows, logRows, apps] = await Promise.all([pruneMcpRateLimits(db, now), pruneMcpWriteLog(db, now), pruneUnusedOAuthClients(db, now)]);
+    if (windows + logRows + apps > 0) logInfo("tick pruned mcp rows", { windows, logRows, apps });
   } catch (error) {
     logError("tick:mcp-prune", error);
   }

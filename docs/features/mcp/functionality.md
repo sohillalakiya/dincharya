@@ -27,6 +27,20 @@ A request with the token is refused (as if it had no token) when:
 - its owner must change a temporary password (it works again once they have changed it);
 - an admin reset the owner's password: a reset revokes **every** token the person holds, since the account may have been in someone else's hands (agent's call). Changing your own password keeps your tokens.
 
+The same holds for an app connected through OAuth (below), with two differences: an admin password reset **and** a deactivation disconnect every connected app (its tokens and consent are deleted, so reactivating doesn't quietly reconnect it), and an access token lasts an hour, after which the app uses its refresh token.
+
+## Signing in with OAuth (2026-12-11, `ISSUES.md` M2)
+
+Apps that can't take a pasted token, such as a custom connector on claude.ai, sign in with OAuth 2.1 instead, through Better Auth's `@better-auth/oauth-provider` plugin (`src/server/auth.ts`):
+- **Discovery:** a request to `/api/mcp` without a valid token gets `401` with `WWW-Authenticate: Bearer realm="dinacharya", resource_metadata="<site>/.well-known/oauth-protected-resource/api/mcp"`. That document (RFC 9728) names the authorization server, `<site>/api/auth`, whose metadata (RFC 8414) is at `/.well-known/oauth-authorization-server/api/auth`. Both are also served at the bare root paths, are public, allow any origin, and are skipped by the sign-in redirect (`src/proxy.ts`).
+- **Registration:** any app may register itself (dynamic client registration, public clients, PKCE with S256 required). Nothing is granted until a person allows it. Apps nobody allowed are deleted by the tick a day after registering.
+- **Sign-in:** the app sends the person to `/api/auth/oauth2/authorize`; signed out, they go to `/login`, which then carries on with the sign-in instead of opening Today. The first time, `/oauth/consent` asks "Connect Claude?", with the app's name and the host it sends people back to, what it will be able to do, and **Allow** / **Deny**. Deny sends them back to the app with `access_denied`.
+- **Tokens:** opaque access tokens `dca_…` (an hour) and, with the `offline_access` scope, refresh tokens `dcr_…`. Both are stored only as the SHA-256 of the part after the prefix, as personal tokens are. Scopes are `mcp` and `offline_access`; an app gets exactly what its owner can do, like a personal token.
+- **On `/api/mcp`:** `dct_` tokens go to `resolveTokenActor`, anything else to `resolveOAuthActor` (`src/server/oauth-token-auth.ts`). It refuses an unknown or expired token, a disabled app, a deactivated owner and an owner due a password change. The rate limit and the write log count per app (`oauth:<client id>`), and the write log shows the app's name as the token.
+- **Connected apps** on `/profile` lists the apps a person allowed, with when they connected and were last active, and **Disconnect** (asks first). Disconnecting deletes the app's tokens for them and their consent, so connecting again asks again.
+
+To connect Claude on the web: Settings → Connectors → Add custom connector, with the URL `https://my-dincharya.vercel.app/api/mcp`, then sign in and allow it when asked.
+
 ## What a token can do
 
 - Exactly what its owner can do in the app, through the same server code and permission checks (`can()`, `visibleWorkItem`, `canSeeWholeBoard`). A plain member's assistant sees only that member's own board row and work items. A token never adds rights.
@@ -34,8 +48,8 @@ A request with the token is refused (as if it had no token) when:
 
 ## The MCP server (`/api/mcp`)
 
-- Streamable HTTP at `<site>/api/mcp`, with `Authorization: Bearer dct_…`. It serves the 2026-07-28 MCP revision and, for older clients, the 2025 stateless handshake (`initialize`). It is stateless: every request builds a fresh server for the token's owner, so it runs on serverless functions and keeps nothing between requests.
-- A missing, unknown, revoked or expired token, a deactivated owner or one due a password change gets `401` with `WWW-Authenticate: Bearer` and no detail.
+- Streamable HTTP at `<site>/api/mcp`, with `Authorization: Bearer dct_…` (a personal token) or `Bearer dca_…` (an OAuth app's access token). It serves the 2026-07-28 MCP revision and, for older clients, the 2025 stateless handshake (`initialize`). It is stateless: every request builds a fresh server for the token's owner, so it runs on serverless functions and keeps nothing between requests.
+- A missing, unknown, revoked or expired token, a deactivated owner or one due a password change gets `401` with `WWW-Authenticate: Bearer` and the `resource_metadata` link for OAuth sign-in, and no detail.
 - **Rate limit** (2026-12-11, `ISSUES.md` M1): each token may make 60 requests a clock minute, every MCP request counting (`initialize` and `tools/list` too). Past that the route answers `429` with `Retry-After` (seconds to the next minute) and `RATE_LIMITED`, "Too many requests: 60 a minute per token. Try again in Ns.", before any tool runs. The count is kept in Postgres (`mcp_rate_limits`), so every serverless instance shares it; the tick deletes windows older than an hour.
 - On connecting, the assistant is told the vocabulary (workspace, project, work item, plan, EOD, blocker, day lock) and to start with `whoami`, then `get_today`.
 - **References:** a project is its key (`WEB`), or `workspace-slug/WEB` when the person has that key in more than one workspace; the error then lists the choices. A work item is `WEB-12` or `web-team/WEB-12`. Keys and slugs are case-insensitive. Dates are `yyyy-MM-dd` in the workspace's calendar, and times are shown in the workspace's timezone.
@@ -94,7 +108,7 @@ Make a token on `/profile`; the dialog shows the setup. For Claude Code:
 claude mcp add --transport http dinacharya https://my-dincharya.vercel.app/api/mcp --header "Authorization: Bearer dct_…"
 ```
 
-Other clients take a JSON config with `"type": "http"`, the URL and the `Authorization` header.
+Other clients take a JSON config with `"type": "http"`, the URL and the `Authorization` header. Clients that sign in with OAuth, such as claude.ai, need only the URL (see "Signing in with OAuth" above).
 - The server-side rules that Today relies on hold for the assistant too: a locked day can't be changed, an EOD needs a submitted plan, and a cancelled item must be un-cancelled before it is started or marked done (fixed 2026-12-09, `ISSUES.md` B2, B9, B10).
 
 ## Inputs

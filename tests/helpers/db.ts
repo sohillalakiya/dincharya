@@ -5,6 +5,10 @@ export const testDb = createDb(process.env.TEST_DATABASE_URL!);
 
 const APP_AND_AUTH_TABLES = [
   "api_tokens",
+  "oauth_access_token",
+  "oauth_refresh_token",
+  "oauth_consent",
+  "oauth_client",
   "mcp_rate_limits",
   "mcp_write_log",
   "account",

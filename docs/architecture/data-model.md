@@ -28,8 +28,11 @@
 | `notifications` | recipient_id, type, payload jsonb, link, read_at | |
 | `check_runs` | project_id, date, kind `plan_missing \| eod_digest` | unique (project_id, date, kind), for idempotency |
 | `api_tokens` | user_id, name (1-60), token_hash, token_prefix, last_used_at, expires_at, revoked_at | personal access tokens for the MCP server (`/api/mcp`); token_hash (SHA-256 of the `dct_` token) unique, the token itself is never stored; at most 10 active per user; an admin password reset revokes them all; last_used_at is written at most every 5 minutes; added in migration `0002` |
-| `mcp_rate_limits` | token_key, window_start, count | primary key (token_key, window_start); one row per token and clock minute; token_key is `api:<api_tokens.id>`; windows older than an hour are deleted by the tick; migration `0004` |
+| `mcp_rate_limits` | token_key, window_start, count | primary key (token_key, window_start); one row per token and clock minute; token_key is `api:<api_tokens.id>` or `oauth:<oauth_client.client_id>`; windows older than an hour are deleted by the tick; migration `0004` |
 | `mcp_write_log` | user_id, token_key, token_label, tool, target, ok, code, created_at | one row per write tool call through MCP, kept 90 days (the tick deletes older ones); token_label is the token's name at the time; target is e.g. `WEB-12`; no other input is kept; migration `0004` |
+| `oauth_client` | client_id (unique), name, redirect_uris, public, scopes, grant_types, disabled, created_at, … | apps registered with the OAuth server (`@better-auth/oauth-provider`, `ISSUES.md` M2), usually by themselves; columns are the plugin's fields; apps with no consent are deleted by the tick a day after registering; migration `0005` |
+| `oauth_access_token`, `oauth_refresh_token` | token (unique), client_id, user_id, session_id, scopes, expires_at (refresh: revoked) | `token` is the SHA-256 hex of the `dca_`/`dcr_` token without its prefix; access tokens last an hour; deleted on Disconnect, an admin password reset and a deactivation; migration `0005` |
+| `oauth_consent` | client_id, user_id, scopes, created_at | a person's Allow for an app; `/profile` Connected apps lists these; migration `0005` |
 
 ## Calculated values
 
@@ -70,4 +73,4 @@ These values are calculated in queries, and the 30-day member summary is also ca
 | `blockers` | [blockers](../features/blockers/functionality.md) |
 | `notifications`, `check_runs` | [notifications](../features/notifications/functionality.md), [scheduler](scheduler.md) |
 | `leaves`, `holidays` | [leave-and-holidays](../features/leave-and-holidays/functionality.md) |
-| `api_tokens`, `mcp_rate_limits`, `mcp_write_log` | [mcp](../features/mcp/functionality.md) (written with the MCP server) |
+| `api_tokens`, `mcp_rate_limits`, `mcp_write_log`, `oauth_*` | [mcp](../features/mcp/functionality.md) (written with the MCP server) |

@@ -16,3 +16,16 @@ Rules: [functionality.md](functionality.md).
 - **Revoke** at the right of each line asks "Revoke "<name>"?" ("Any AI assistant using this token loses access straight away. This cannot be undone."), then shows a "Token revoked" toast and drops the line.
 - With no tokens: "No tokens. Make a token to connect an AI assistant to Dinacharya."
 - **Recent activity** (2026-12-11, `ISSUES.md` M3), under the list: the person's last 20 changes made through an assistant, newest first. Each line has the time (in the first workspace's timezone), the tool in mono (`add_plan_entry`), what it acted on in bold (`WEB-12`), a red "failed · VALIDATION" when it was refused, and the token's name at the right. Read calls are not listed. Hidden when there are none; it stays after a token is revoked.
+
+## Connected apps (`/profile`, 2026-12-11, `ISSUES.md` M2)
+
+- A ruled section under AI assistant access: "Connected apps", "Apps you allowed by signing in from them, such as a Claude connector. They act as you, with your rights."
+- One line per app the person allowed: its name in bold, "Connected 11 Dec 2026 · last active 11 Dec 2026" (or "not used yet") muted below, and **Disconnect** at the right. Disconnect asks first ("Disconnect "Claude"?", "It loses access straight away. To use it again, connect it again from the app."), then toasts "App disconnected".
+- Empty: "No connected apps", with how to add the custom connector and the MCP URL in mono.
+
+## Consent (`/oauth/consent`, 2026-12-11)
+
+- In the sign-in layout (the calendar leaf beside the form). Heading "Connect Claude?", then "Claude (claude.ai) wants to work in Dinacharya as you, Asha (asha@…)." with the host in bold.
+- Three bullets: it can read your plans, EODs, work items and boards you can see; make the changes you ask for; and do only what you can, with Disconnect on your Profile.
+- **Allow Claude** (primary) and **Deny** (outline); the chosen button shows a spinner until the app's page loads. A failure shows a form error: "Something went wrong. Start connecting again from the app."
+- An unknown or missing app: "This link has expired or is broken. Start connecting again from the app."
