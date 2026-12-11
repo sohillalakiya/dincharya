@@ -6,6 +6,7 @@ import { user, workspaceMembers } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
 import { revokeAllApiTokens } from "./api-tokens";
+import { revokeAllOAuthGrants } from "./oauth-grants";
 import { assertWorkspaceInOrg } from "./scope";
 import { addWorkspaceMember, ensureWorkspaceMember, removeWorkspaceMember } from "./memberships";
 
@@ -255,8 +256,9 @@ async function setTemporaryPassword(db: Db, userId: string, newPassword: string)
   }
   await ctx.internalAdapter.deleteUserSessions(userId);
   await db.update(user).set({ mustChangePassword: true }).where(eq(user.id, userId));
-  // A reset means the account may be in someone else's hands: its AI-client tokens go too.
+  // A reset means the account may be in someone else's hands: its AI-client tokens and connected apps go too.
   await revokeAllApiTokens(db, userId, new Date());
+  await revokeAllOAuthGrants(db, userId);
 }
 
 /** Bans the user (blocks sign-in) with no expiry and revokes their sessions. Same `user.manage` rule as `resetPassword`. */
@@ -275,6 +277,8 @@ export async function deactivateUser(db: Db, actor: Actor, { userId }: { userId:
     updatedAt: new Date(),
   });
   await ctx.internalAdapter.deleteUserSessions(userId);
+  // Connected apps go too, so reactivating the account doesn't quietly reconnect them (M2).
+  await revokeAllOAuthGrants(db, userId);
 }
 
 /**

@@ -5,6 +5,7 @@ export * from "./daily";
 export * from "./leave";
 export * from "./mcp";
 export * from "./notifications";
+export * from "./oauth";
 export * from "./org";
 export * from "./scheduler";
 export * from "./work-items";

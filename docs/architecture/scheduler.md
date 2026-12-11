@@ -57,7 +57,7 @@ A failure in one workspace (for example an unknown timezone) is logged and repor
 
 ## Housekeeping (2026-12-11)
 
-After the workspaces, every tick deletes AI assistant rows it no longer needs: rate-limit windows older than an hour (`mcp_rate_limits`) and write log rows older than 90 days (`mcp_write_log`). See [mcp](../features/mcp/functionality.md). A failure here is logged and never fails the tick.
+After the workspaces, every tick deletes AI assistant rows it no longer needs: rate-limit windows older than an hour (`mcp_rate_limits`) write log rows older than 90 days (`mcp_write_log`), and self-registered OAuth apps nobody allowed, a day after they registered (`oauth_client`). See [mcp](../features/mcp/functionality.md). A failure here is logged and never fails the tick.
 
 ## Database compute budget
 

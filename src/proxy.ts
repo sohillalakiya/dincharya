@@ -8,6 +8,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Skips /login itself (no redirect loop), the auth API and static files.
-  matcher: ["/((?!login|api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
+  // Skips /login itself (no redirect loop), the auth API, OAuth discovery (/.well-known, read by AI
+  // apps with no session, M2) and static files.
+  matcher: ["/((?!login|api|\\.well-known|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)"],
 };
