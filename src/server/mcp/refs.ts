@@ -201,3 +201,23 @@ export async function todaysPlanEntries(
     .orderBy(asc(planEntries.position));
   return { dayPlanId: plan.id, entries: rows.map((r) => ({ entryId: r.entryId, ref: `${project.key}-${r.number}` })) };
 }
+
+/**
+ * The plan's date and project key, and each entry's `KEY-12` and title, for the `submit_eod`
+ * confirmation message (`ISSUES.md` M4). Call after `checkEod`, which checks the plan is the person's own.
+ */
+export async function eodPlanLabels(
+  ctx: McpContext,
+  dayPlanId: string,
+): Promise<{ date: string; projectKey: string; entries: Map<string, { ref: string; title: string }> }> {
+  const rows = await ctx.db
+    .select({ entryId: planEntries.id, date: dayPlans.date, key: projects.key, number: workItems.number, title: workItems.title })
+    .from(dayPlans)
+    .innerJoin(projects, eq(dayPlans.projectId, projects.id))
+    .leftJoin(planEntries, eq(planEntries.dayPlanId, dayPlans.id))
+    .leftJoin(workItems, eq(planEntries.workItemId, workItems.id))
+    .where(and(eq(dayPlans.id, dayPlanId), eq(dayPlans.orgId, ctx.actor.orgId)));
+  const entries = new Map<string, { ref: string; title: string }>();
+  for (const r of rows) if (r.entryId && r.number !== null) entries.set(r.entryId, { ref: `${r.key}-${r.number}`, title: r.title ?? "" });
+  return { date: rows[0]?.date ?? "", projectKey: rows[0]?.key ?? "", entries };
+}

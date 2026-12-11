@@ -1,9 +1,9 @@
-import type { McpServer } from "@modelcontextprotocol/server";
+import { inputRequired, inputResponse, type McpServer } from "@modelcontextprotocol/server";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { estimateDays } from "@/lib/estimate";
 import { requiredTagsField } from "@/lib/validation/work-items";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatDay } from "@/lib/format";
 import { leaves } from "@/server/db/schema";
 import { AppError } from "@/server/result";
 import { raiseBlocker, resolveBlocker } from "@/server/services/blockers";
@@ -18,13 +18,14 @@ import {
   submitPlan,
   undoNoWork,
 } from "@/server/services/day-plans";
-import { submitEod } from "@/server/services/eod";
+import { checkEod, submitEod } from "@/server/services/eod";
 import { addLeave, removeLeave } from "@/server/services/leave";
 import { addNote, reEstimate } from "@/server/services/work-item-notes";
 import { changeAssignee, changeStatus, createWorkItem, updateWorkItem } from "@/server/services/work-items";
 import type { McpContext } from "../context";
 import {
   entryIdsForPlan,
+  eodPlanLabels,
   resolveLeavePerson,
   resolveProject,
   resolveProjectMember,
@@ -32,7 +33,7 @@ import {
   resolveWorkItem,
   todaysPlanEntries,
 } from "../refs";
-import { defineTool } from "../tool";
+import { canConfirm, defineTool, NotConfirmed } from "../tool";
 
 // Each tool calls the service the matching Server Action calls, with the server clock, so every rule
 // (permissions, visibility, edit windows, the day lock, a final EOD) is the app's own.
@@ -61,8 +62,34 @@ const personField = z
   .optional()
   .describe('Whose leave: "me" (the default), or the email or name of someone whose leave you manage (members of projects you lead, or of workspaces you administer).');
 
+/** The one field of `submit_eod`'s confirmation form (M4). */
+const EOD_CONFIRM_SCHEMA = z.object({ confirm: z.boolean().describe("Submit this EOD now. It can't be changed afterwards.") });
+
+/** A note or reason cut for the confirmation message. */
+function clip(text: string, max = 80): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
+}
+
 /** The write tools: the daily cycle (plan, EOD), work items and notes, blockers, leave. */
 export function registerWriteTools(server: McpServer, ctx: McpContext): void {
+  /** What the person is asked to confirm: the day, then one line per row with its status, note and any overrun. */
+  async function eodConfirmMessage(
+    dayPlanId: string,
+    rows: { entryId: string; status: string; note?: string; overrunReason?: string; newEstimateDays?: number }[],
+  ): Promise<string> {
+    const plan = await eodPlanLabels(ctx, dayPlanId);
+    const lines = rows.map((row) => {
+      const label = plan.entries.get(row.entryId);
+      const parts = [`- ${label ? `${label.ref} ${label.title}` : row.entryId}: ${row.status.replace("_", " ")}`];
+      if (row.note) parts.push(`"${clip(row.note)}"`);
+      if (row.overrunReason) parts.push(`overrun: "${clip(row.overrunReason)}"`);
+      if (row.newEstimateDays !== undefined && row.status !== "done") parts.push(`new estimate ${row.newEstimateDays}d`);
+      return parts.join(" · ");
+    });
+    return [`Submit your EOD for ${plan.projectKey} on ${formatDay(plan.date)}? It's final.`, ...lines].join("\n");
+  }
+
   defineTool(
     server,
     ctx,
@@ -271,7 +298,7 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
     {
       title: "Submit the end-of-day update",
       description:
-        "Submits the EOD update for one day plan (dayPlanId from get_today: today's, or yesterdayEodPending's). Give every entry a status: done (closes the work item), partial or not_done (both need a note). An item over estimate needs an overrunReason, and, unless done, a newEstimateDays above its days worked. FINAL: it cannot be changed afterwards, so confirm the statuses and notes with the person before calling.",
+        "Submits the EOD update for one day plan (dayPlanId from get_today: today's, or yesterdayEodPending's). Give every entry a status: done (closes the work item), partial or not_done (both need a note). An item over estimate needs an overrunReason, and, unless done, a newEstimateDays above its days worked. FINAL: it cannot be changed afterwards, so confirm the statuses and notes with the person before calling. Clients that support confirmation forms also show the person the rows to confirm; if they decline, nothing is saved (NOT_CONFIRMED).",
       inputSchema: z.object({
         dayPlanId: z.string().min(1),
         rows: z
@@ -288,14 +315,28 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
       }),
       annotations: { ...WRITE, destructiveHint: true },
     },
-    async ({ dayPlanId, rows }, now) => {
+    async ({ dayPlanId, rows }, now, sdk) => {
       const ids = await entryIdsForPlan(ctx, dayPlanId, rows.map((r) => r.entry));
-      const plan = await submitEod(ctx.db, ctx.actor, {
-        dayPlanId,
-        rows: rows.map(({ entry, ...row }) => ({ ...row, entryId: ids.get(entry)! })),
-        now,
-        viaAssistant: true,
-      });
+      const input = { dayPlanId, rows: rows.map(({ entry, ...row }) => ({ ...row, entryId: ids.get(entry)! })), now, viaAssistant: true };
+      // Every check first, so the person never confirms an EOD that would then be refused.
+      await checkEod(ctx.db, ctx.actor, input);
+
+      // The person's answer, when the client is retrying after the confirmation form (M4).
+      const answer = inputResponse(sdk.mcpReq.inputResponses, "confirm");
+      if (answer.kind === "elicit") {
+        if (answer.action === "cancel") throw new NotConfirmed("The confirmation was dismissed. Nothing was saved.");
+        if (answer.action !== "accept" || answer.content?.confirm !== true) {
+          throw new NotConfirmed("The person declined. Nothing was saved: ask them what to change.");
+        }
+      } else if (canConfirm(sdk)) {
+        return inputRequired({
+          inputRequests: {
+            confirm: inputRequired.elicit({ message: await eodConfirmMessage(dayPlanId, input.rows), requestedSchema: EOD_CONFIRM_SCHEMA }),
+          },
+        });
+      }
+
+      const plan = await submitEod(ctx.db, ctx.actor, input);
       return { dayPlanId: plan.id, date: plan.date, eodSubmitted: true, late: plan.lateEod };
     },
   );
