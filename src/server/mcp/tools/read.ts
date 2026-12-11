@@ -7,10 +7,11 @@ import { user, workItemStatusEnum, workItemTypeEnum, workItemPriorityEnum } from
 import { searchPlannableItems } from "@/server/queries/plannable";
 import { getTodayView } from "@/server/queries/today";
 import { getWorkItemDetail, listWorkItems } from "@/server/queries/work-items";
+import { listLeaveFor } from "@/server/services/leave";
 import { localDate } from "@/server/time";
 import type { McpContext } from "../context";
 import { formatBoardDay, formatPlannable, formatToday, formatWorkItem, formatWorkItemList } from "../format";
-import { listVisibleProjects, parseItemRef, resolveProject } from "../refs";
+import { listVisibleProjects, parseItemRef, resolveLeavePerson, resolveProject } from "../refs";
 import { defineTool } from "../tool";
 
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false } as const;
@@ -173,6 +174,28 @@ export function registerReadTools(server: McpServer, ctx: McpContext): void {
         ...board,
         members: needle ? board.members.filter((m) => m.name.toLowerCase().includes(needle)) : board.members,
       };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "list_leave",
+    {
+      title: "List leave",
+      description:
+        'Lists the leave recorded for you, or for someone whose leave you manage as a lead or workspace admin: each date and whether it is the full day, morning (am) or afternoon (pm), latest first.',
+      inputSchema: z.object({
+        person: z.string().min(1).optional().describe('"me" (the default), or the email or name of someone whose leave you manage.'),
+        from: dateField.optional().describe("Only leave on or after this date, yyyy-MM-dd."),
+        to: dateField.optional().describe("Only leave on or before this date, yyyy-MM-dd."),
+      }),
+      annotations: READ_ONLY,
+    },
+    async ({ person, from, to }) => {
+      const who = await resolveLeavePerson(ctx, person);
+      const rows = await listLeaveFor(ctx.db, ctx.actor, who.userId, { from, to });
+      return { person: who.name, leave: rows.map((r) => ({ date: r.date, part: r.part })) };
     },
   );
 }

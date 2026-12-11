@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
-import { dayPlans, planEntries, projects, workItems, workspaces } from "@/server/db/schema";
+import { and, asc, eq, inArray, isNull, or } from "drizzle-orm";
+import { dayPlans, planEntries, projectMembers, projects, user, workItems, workspaceMembers, workspaces } from "@/server/db/schema";
 import { listSwitcher } from "@/server/queries/switcher";
 import { listActiveProjectMembers } from "@/server/queries/work-items";
 import { AppError } from "@/server/result";
@@ -132,4 +132,72 @@ export async function entryIdsForPlan(ctx: McpContext, dayPlanId: string, refs: 
     result.set(ref, byRef.get(bare) ?? ref);
   }
   return result;
+}
+
+/**
+ * A person whose leave the actor manages, from `me`, an email (exact, case-insensitive) or a name
+ * (an exact match wins, else a unique partial one). Only people the actor could record leave for are
+ * candidates: themselves, members of projects they lead and of workspaces they administer, or anyone
+ * in the organisation for the Super Admin; so a member can't use this to look up other names.
+ * `addLeave`/`removeLeave`/`listLeaveFor` still check access.
+ */
+export async function resolveLeavePerson(ctx: McpContext, ref: string | undefined): Promise<{ userId: string; name: string }> {
+  const wanted = (ref ?? "me").trim().toLowerCase();
+  const { actor } = ctx;
+  const [me] = await ctx.db.select({ name: user.name }).from(user).where(eq(user.id, actor.userId));
+  if (wanted === "me") return { userId: actor.userId, name: me?.name ?? "" };
+
+  const ledProjects = Object.entries(actor.projectRoles).filter(([, r]) => r === "lead").map(([id]) => id);
+  const adminWorkspaces = Object.entries(actor.workspaceRoles).filter(([, r]) => r === "admin").map(([id]) => id);
+  let candidateIds: string[] | null = null;
+  if (!actor.isSuperAdmin) {
+    const [viaProjects, viaWorkspaces] = await Promise.all([
+      ledProjects.length
+        ? ctx.db.select({ id: projectMembers.userId }).from(projectMembers).where(and(inArray(projectMembers.projectId, ledProjects), isNull(projectMembers.removedAt)))
+        : Promise.resolve([]),
+      adminWorkspaces.length
+        ? ctx.db
+            .select({ id: workspaceMembers.userId })
+            .from(workspaceMembers)
+            .where(and(inArray(workspaceMembers.workspaceId, adminWorkspaces), isNull(workspaceMembers.removedAt)))
+        : Promise.resolve([]),
+    ]);
+    candidateIds = [...new Set([actor.userId, ...viaProjects.map((r) => r.id), ...viaWorkspaces.map((r) => r.id)])];
+  }
+  const people = await ctx.db
+    .select({ userId: user.id, name: user.name, email: user.email })
+    .from(user)
+    .where(and(eq(user.orgId, actor.orgId), or(isNull(user.banned), eq(user.banned, false)), candidateIds ? inArray(user.id, candidateIds) : undefined))
+    .orderBy(asc(user.name));
+
+  const byEmail = people.filter((p) => p.email.toLowerCase() === wanted);
+  const exact = people.filter((p) => p.name.toLowerCase() === wanted);
+  const partial = people.filter((p) => p.name.toLowerCase().includes(wanted));
+  const matches = byEmail.length > 0 ? byEmail : exact.length > 0 ? exact : partial;
+  if (matches.length === 0) throw new AppError("VALIDATION", `No one whose leave you manage matches "${ref}"`);
+  if (matches.length > 1) {
+    const choices = matches.map((p) => `${p.name} <${p.email}>`).join(", ");
+    throw new AppError("VALIDATION", `"${ref}" matches more than one person: use an email, one of ${choices}`);
+  }
+  return { userId: matches[0].userId, name: matches[0].name };
+}
+
+/** Today's plan for the person in `project` (the workspace's local date) with its entries as `KEY-12`, in plan order. */
+export async function todaysPlanEntries(
+  ctx: McpContext,
+  project: ResolvedProject,
+  now: Date,
+): Promise<{ dayPlanId: string; entries: { entryId: string; ref: string }[] }> {
+  const [plan] = await ctx.db
+    .select({ id: dayPlans.id })
+    .from(dayPlans)
+    .where(and(eq(dayPlans.userId, ctx.actor.userId), eq(dayPlans.projectId, project.id), eq(dayPlans.date, localDate(project.ws, now))));
+  if (!plan) throw new AppError("VALIDATION", `You have no plan for ${project.key} today`);
+  const rows = await ctx.db
+    .select({ entryId: planEntries.id, number: workItems.number })
+    .from(planEntries)
+    .innerJoin(workItems, eq(planEntries.workItemId, workItems.id))
+    .where(eq(planEntries.dayPlanId, plan.id))
+    .orderBy(asc(planEntries.position));
+  return { dayPlanId: plan.id, entries: rows.map((r) => ({ entryId: r.entryId, ref: `${project.key}-${r.number}` })) };
 }

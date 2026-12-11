@@ -6,7 +6,7 @@ Status (2026-12-10): built. Personal access tokens, the MCP server at `/api/mcp`
 
 ## Purpose (user's call, 2026-12-09)
 
-A member can run the daily cycle from an AI assistant (Claude Code, Claude Desktop, Cursor or any other MCP client): see their day, plan, post the EOD and raise blockers. Dinacharya is the MCP **server**; it does not call other MCP servers. The assistant signs in with a **personal access token** the member makes on `/profile`, and acts as that member with exactly their rights. There is no OAuth sign-in yet.
+A member can run the daily cycle from an AI assistant (Claude Code, Claude Desktop, Cursor or any other MCP client): see their day, plan, post the EOD and raise blockers, and since 2026-12-11 reorder the plan, change an item's status, assignee, details or estimate, and record leave. Admin settings stay in the app. Dinacharya is the MCP **server**; it does not call other MCP servers. The assistant signs in with a **personal access token** the member makes on `/profile`, and acts as that member with exactly their rights. There is no OAuth sign-in yet.
 
 ## Personal access tokens
 
@@ -55,11 +55,12 @@ All are marked read-only.
 | `list_work_items` | `project`, `status[]?` (default open and in progress), `assignee?` (`me`, `unassigned`, `me_and_unassigned`), `type[]?`, `priority[]?`, `overEstimateOnly?`, `limit?` (default 50, at most 200) | the items with total and shown counts | `listWorkItems` |
 | `search_plannable_items` | `project`, `query` | up to 20 items the person can plan today (theirs or unassigned, open or in progress, not already planned), matched by `WEB-12`, number, title word or tag | `searchPlannableItems` |
 | `get_work_item` | `item` (`WEB-12`) | the item in full: description, status, estimates, tags, blockers, the last 30 daily-log rows and notes (with totals) | `getWorkItemDetail` |
+| `list_leave` | `person?` (`me` by default, or the email or name of someone whose leave you manage), `from?`, `to?` | the person's leave dates, each `full`, `am` or `pm`, latest first | `listLeaveFor` (2026-12-11) |
 | `get_board_day` | `project`, `date?` (default today), `member?` (name contains) | the board's Day tab: counts, each member's plan and EOD state and entries, items over estimate, open blockers; a member gets only their own row | `getBoardDay` |
 
 ### Write tools (built)
 
-Each calls the service the matching Server Action calls, with the server's clock, so the app's rules apply unchanged: permissions, visibility, which items can be planned, the day lock, late flags, notifications and a final EOD. Tools that act on a plan entry take the work item (`WEB-12`) and find it in today's plan for its project; "not in today's plan" is a `VALIDATION` error. `submit_eod` and `remove_plan_entry` are marked destructive, and the server's instructions tell the assistant to confirm an EOD, or any change the person didn't spell out, before calling.
+Each calls the service the matching Server Action calls, with the server's clock, so the app's rules apply unchanged: permissions, visibility, which items can be planned, the day lock, late flags, notifications and a final EOD. Tools that act on a plan entry take the work item (`WEB-12`) and find it in today's plan for its project; "not in today's plan" is a `VALIDATION` error. `submit_eod`, `remove_plan_entry` and `remove_leave` are marked destructive, and the server's instructions tell the assistant to confirm an EOD, or any change the person didn't spell out, before calling.
 
 | Tool | Input | Does | Backed by |
 |---|---|---|---|
@@ -76,6 +77,13 @@ Each calls the service the matching Server Action calls, with the server's clock
 | `submit_eod` | `dayPlanId` (from `get_today`, today's or the pending previous day's), `rows[]`: `entry` (`WEB-12` or an `entryId`), `status` (`done`, `partial`, `not_done`), `note?`, `overrunReason?`, `newEstimateDays?` | submits the EOD; Done closes the item. Final | `submitEod` |
 | `raise_blocker` | `item`, `description` | raises a blocker; the project's leads are alerted | `raiseBlocker` |
 | `resolve_blocker` | `blockerId` (from `get_work_item` or `get_board_day`) | resolves it; the raiser, leads and admins can | `resolveBlocker` |
+| `reorder_plan` | `project`, `items[]` (every planned item once, in the new order) | reorders today's plan; a list that misses, repeats or adds an item is refused | `reorderEntries` (2026-12-11) |
+| `change_status` | `item`, `to` (`in_progress`, `done`, `reopen`) | starts, finishes or reopens an item; its reporter or assignee, anyone when it is unassigned, and leads | `changeStatus` (2026-12-11) |
+| `change_assignee` | `item`, `assignee` (`me`, a member's email or name, or `null` to unassign) | changes the assignee, by the same rule; someone else is notified and offered it on Today | `changeAssignee` (2026-12-11) |
+| `edit_work_item` | `item`, `title?`, `description?`, `type?`, `priority?`, `tags?` (replaces the list) | edits the item; its reporter and leads | `updateWorkItem` (2026-12-11) |
+| `re_estimate` | `item`, `estimateDays`, `reason` | sets a new estimate, not below days worked, kept as a re-estimate note; its reporter or assignee, and leads | `reEstimate` (2026-12-11) |
+| `record_leave` | `date`, `part` (`full`, `am`, `pm`), `person?` | records leave for you, or as a lead or WS admin for someone you manage, as the Board's leave actions do | `addLeave` (2026-12-11) |
+| `remove_leave` | `date`, `person?` | removes that date's leave: your own from today on, or anyone's you manage, past dates included | `removeLeave` (2026-12-11) |
 
 ## Connecting an assistant
 
@@ -111,6 +119,8 @@ Other clients take a JSON config with `"type": "http"`, the URL and the `Authori
 | `add_plan_entry` on a no-work day | `VALIDATION`, "The plan is closed"; `undo_no_work` reopens it |
 | `submit_eod` on someone else's plan | `NOT_FOUND`; nothing changes |
 | `submit_eod` twice | `VALIDATION`, "This EOD is already submitted" |
+| `reorder_plan` with an item missing, repeated or not in the plan | `VALIDATION`, listing today's plan |
+| `record_leave`, `remove_leave` or `list_leave` naming someone you don't manage | `VALIDATION`, "No one whose leave you manage matches …"; their name is never confirmed |
 | Owner deactivated, or must change their password | Refused until reactivated, or until the password is changed |
 | Admin resets the owner's password | All the owner's tokens are revoked |
 
@@ -126,7 +136,8 @@ Other clients take a JSON config with `"type": "http"`, the URL and the `Authori
 - [x] A member's assistant sees only what that member sees in the app: their own items and board row; a lead's sees the whole project.
 - [x] A project key in two of the person's workspaces asks for the slug.
 - [x] Write tools follow the same rules as the app: a whole day (plan, submit, blocker raised and resolved by the lead, EOD closing a Done item) works through MCP, and the app's refusals come back as tool errors.
-- [x] `submit_eod` and `remove_plan_entry` are marked destructive; the assistant is told to confirm an EOD first.
+- [x] `submit_eod`, `remove_plan_entry` and `remove_leave` are marked destructive; the assistant is told to confirm an EOD first.
+- [x] Reorder, status, assignee, edit, re-estimate and leave tools follow the app's rules, with the app's refusals as tool errors (M5).
 - [x] A token's 61st request in a clock minute gets `429` with `Retry-After`; another token, or the next minute, is not affected (M1).
 - [x] Every write tool call is recorded with its target and outcome, read calls are not, and the owner sees their last 20 on `/profile` (M3).
 - [x] A plan or EOD sent through an assistant is marked on the Board's member sheet; one sent in the app is not (M3).
