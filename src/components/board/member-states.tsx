@@ -31,6 +31,14 @@ export const ENTRY_STATUSES: Record<string, State> = {
   not_done: { label: "Not done", tone: "red" },
 };
 
+/** "Plan via assistant", "EOD via assistant" or both, or null when the member sent them in the app (`ISSUES.md` M3). */
+export function assistantLabel(assistant: { plan: boolean; eod: boolean }): string | null {
+  if (assistant.plan && assistant.eod) return "Plan & EOD via assistant";
+  if (assistant.plan) return "Plan via assistant";
+  if (assistant.eod) return "EOD via assistant";
+  return null;
+}
+
 export function StateTag({ label, tone }: State) {
   return <InkTag tone={tone}>{label}</InkTag>;
 }

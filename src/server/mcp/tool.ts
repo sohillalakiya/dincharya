@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { CallToolResult, McpServer, ToolAnnotations } from "@modelcontextprotocol/server";
 import type { z } from "zod";
+import { mcpWriteLog } from "@/server/db/schema";
 import { logError, logInfo } from "@/server/log";
 import { AppError } from "@/server/result";
 import type { McpContext } from "./context";
@@ -21,25 +22,62 @@ export function toolError(code: string, message: string, fieldErrors?: Record<st
   return { isError: true, content: [{ type: "text", text: lines.join("\n") }] };
 }
 
+/** What a write call acted on, for the write log: the item it created, else the item or project it was given. */
+function auditTarget(input: unknown, result: unknown): string | null {
+  const pick = (o: unknown, key: string) =>
+    o && typeof o === "object" && typeof (o as Record<string, unknown>)[key] === "string" ? ((o as Record<string, string>)[key] ?? null) : null;
+  return pick(result, "created") ?? pick(input, "item") ?? pick(input, "project");
+}
+
+/**
+ * Records one write call in `mcp_write_log` (`ISSUES.md` M3). A failure here is logged and never
+ * fails the tool: the change itself has already happened or been refused.
+ */
+async function recordWrite(ctx: McpContext, tool: string, input: unknown, result: unknown, code: string | null): Promise<void> {
+  try {
+    await ctx.db.insert(mcpWriteLog).values({
+      orgId: ctx.actor.orgId,
+      userId: ctx.actor.userId,
+      tokenKey: ctx.tokenKey,
+      tokenLabel: ctx.tokenLabel,
+      tool,
+      target: auditTarget(input, result),
+      ok: code === null,
+      code,
+    });
+  } catch (error) {
+    logError("mcp write log", error, { tool, userId: ctx.actor.userId });
+  }
+}
+
 /**
  * The MCP twin of `defineAction`: runs one tool call with the server clock, maps an `AppError` to a
  * tool error with its code and message, and an unexpected error to a logged "INTERNAL" one. Every call
- * is logged with the tool, user, token, duration and outcome (no inputs, which may hold notes).
+ * is logged with the tool, user, token, duration and outcome (no inputs, which may hold notes). With
+ * `audit`, a write tool's call is also recorded in `mcp_write_log`, whether it worked or not.
  */
-export async function runTool(ctx: McpContext, tool: string, fn: () => Promise<unknown>): Promise<CallToolResult> {
+export async function runTool(
+  ctx: McpContext,
+  tool: string,
+  fn: () => Promise<unknown>,
+  audit?: { input: unknown },
+): Promise<CallToolResult> {
   const started = Date.now();
-  const base = { tool, userId: ctx.actor.userId, tokenId: ctx.tokenId };
+  const base = { tool, userId: ctx.actor.userId, tokenKey: ctx.tokenKey };
   try {
-    const result = toolOk(await fn());
+    const data = await fn();
     logInfo("mcp tool call", { ...base, ok: true, ms: Date.now() - started });
-    return result;
+    if (audit) await recordWrite(ctx, tool, audit.input, data, null);
+    return toolOk(data);
   } catch (error) {
     if (error instanceof AppError) {
       logInfo("mcp tool call", { ...base, ok: false, code: error.code, ms: Date.now() - started });
+      if (audit) await recordWrite(ctx, tool, audit.input, null, error.code);
       return toolError(error.code, error.message, error.fieldErrors);
     }
     const requestId = randomUUID();
     logError(requestId, error, { ...base, ms: Date.now() - started });
+    if (audit) await recordWrite(ctx, tool, audit.input, null, "INTERNAL");
     return toolError("INTERNAL", `Something went wrong (ref ${requestId})`);
   }
 }
@@ -51,7 +89,10 @@ type ToolConfig<S extends z.ZodObject> = {
   annotations?: ToolAnnotations;
 };
 
-/** Registers a tool whose handler gets the parsed input and `now`, and runs through `runTool`. */
+/**
+ * Registers a tool whose handler gets the parsed input and `now`, and runs through `runTool`. A tool
+ * not annotated `readOnlyHint: true` is a write tool, and its calls go to the write log.
+ */
 export function defineTool<S extends z.ZodObject>(
   server: McpServer,
   ctx: McpContext,
@@ -67,5 +108,6 @@ export function defineTool<S extends z.ZodObject>(
     config: ToolConfig<S>,
     cb: (input: z.infer<S>) => Promise<CallToolResult>,
   ) => void;
-  register(name, config, (input) => runTool(ctx, name, () => handler(input, new Date())));
+  const audited = config.annotations?.readOnlyHint !== true;
+  register(name, config, (input) => runTool(ctx, name, () => handler(input, new Date()), audited ? { input } : undefined));
 }

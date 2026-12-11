@@ -4,6 +4,7 @@ import { PageContainer } from "@/components/page-header";
 import { db } from "@/server/db";
 import { user, workspaces } from "@/server/db/schema";
 import { listMyApiTokens } from "@/server/services/api-tokens";
+import { listMyMcpActivity } from "@/server/services/mcp-activity";
 import { requireActor } from "@/server/session";
 import { ApiTokens } from "./api-tokens";
 import { ProfileForm } from "./form";
@@ -18,9 +19,10 @@ export const instant = false;
 export default async function ProfilePage() {
   const actor = await requireActor();
   const workspaceIds = Object.keys(actor.workspaceRoles);
-  const [[me], tokens, [firstWorkspace]] = await Promise.all([
+  const [[me], tokens, activity, [firstWorkspace]] = await Promise.all([
     db.select({ name: user.name, email: user.email }).from(user).where(eq(user.id, actor.userId)),
     listMyApiTokens(db, actor, new Date()),
+    listMyMcpActivity(db, actor),
     workspaceIds.length
       ? db.select({ timezone: workspaces.timezone }).from(workspaces).where(inArray(workspaces.id, workspaceIds)).orderBy(asc(workspaces.name)).limit(1)
       : Promise.resolve([]),
@@ -36,7 +38,7 @@ export default async function ProfilePage() {
         <p className="text-sm text-muted-foreground">Your name, and the tokens that let an AI assistant work as you.</p>
       </header>
       <ProfileForm name={me.name} email={me.email} />
-      <ApiTokens tokens={tokens} timeZone={timeZone} />
+      <ApiTokens tokens={tokens} activity={activity} timeZone={timeZone} />
     </PageContainer>
   );
 }

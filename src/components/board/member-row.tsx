@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BoardBlockerList } from "@/components/board/board-blocker-list";
 import { BoardLeaveActions } from "@/components/board/leave-actions";
-import { ENTRY_STATUSES, EOD_STATES, memberAnchor, PLAN_STATES, StateTag } from "@/components/board/member-states";
+import { assistantLabel, ENTRY_STATUSES, EOD_STATES, memberAnchor, PLAN_STATES, StateTag } from "@/components/board/member-states";
 import { InkTag } from "@/components/ink-tag";
 import { TagBadge } from "@/components/work-items/work-item-badges";
 import { workItemLink } from "@/lib/links";
@@ -86,6 +86,9 @@ export function MemberRow({
           <span className="text-xs text-muted-foreground">{member.role === "lead" ? "Lead" : "Member"}</span>
           <StateTag {...PLAN_STATES[member.planState]} />
           {member.eodState && <StateTag {...EOD_STATES[member.eodState]} />}
+          {assistantLabel(member.assistant) && (
+            <span className="text-xs text-muted-foreground">{assistantLabel(member.assistant)}</span>
+          )}
           {(member.leavePart === "am" || member.leavePart === "pm") && (
             <InkTag>Half-day leave ({member.leavePart.toUpperCase()})</InkTag>
           )}

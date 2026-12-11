@@ -370,7 +370,7 @@ export async function setEntryDone(db: Db, actor: Actor, input: unknown) {
 export async function submitPlan(db: Db, actor: Actor, input: unknown) {
   const parsed = submitPlanSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { projectId, now } = parsed.data;
+  const { projectId, now, viaAssistant = false } = parsed.data;
 
   const project = await loadProjectForActor(db, actor, projectId);
   const clock: WsClock = project.ws;
@@ -391,7 +391,12 @@ export async function submitPlan(db: Db, actor: Actor, input: unknown) {
   return db.transaction(async (tx) => {
     const [row] = await tx
       .update(dayPlans)
-      .set({ planSubmittedAt: now, latePlan: workingDay && isPastDue(clock, "plan", now, date), updatedAt: new Date() })
+      .set({
+        planSubmittedAt: now,
+        latePlan: workingDay && isPastDue(clock, "plan", now, date),
+        planByAssistant: viaAssistant,
+        updatedAt: new Date(),
+      })
       .where(eq(dayPlans.id, dayPlan.id))
       .returning();
     // Submitting shares every item in the plan, including ones created from Today and still private.
@@ -418,7 +423,7 @@ export async function submitPlan(db: Db, actor: Actor, input: unknown) {
 export async function markNoWork(db: Db, actor: Actor, input: unknown) {
   const parsed = markNoWorkSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { projectId, now } = parsed.data;
+  const { projectId, now, viaAssistant = false } = parsed.data;
 
   const project = await loadProjectForActor(db, actor, projectId);
   const clock: WsClock = project.ws;
@@ -440,6 +445,8 @@ export async function markNoWork(db: Db, actor: Actor, input: unknown) {
       eodSubmittedAt: now,
       latePlan: false,
       lateEod: false,
+      planByAssistant: viaAssistant,
+      eodByAssistant: viaAssistant,
       updatedAt: new Date(),
     })
     .where(eq(dayPlans.id, dayPlan.id))
@@ -473,7 +480,7 @@ export async function undoNoWork(db: Db, actor: Actor, input: unknown) {
 
   const [row] = await db
     .update(dayPlans)
-    .set({ noWork: false, planSubmittedAt: null, eodSubmittedAt: null, updatedAt: new Date() })
+    .set({ noWork: false, planSubmittedAt: null, eodSubmittedAt: null, planByAssistant: false, eodByAssistant: false, updatedAt: new Date() })
     .where(eq(dayPlans.id, dayPlan.id))
     .returning();
   return row;

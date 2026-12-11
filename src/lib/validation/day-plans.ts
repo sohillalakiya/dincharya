@@ -52,16 +52,20 @@ export const setEntryDoneActionSchema = setEntryDoneSchema.omit({ now: true });
 export const submitPlanSchema = z.object({
   projectId: z.string(),
   now: z.date(),
+  /** Set by the MCP `submit_plan` tool only, so the Board can print "via assistant" (`ISSUES.md` M3). */
+  viaAssistant: z.boolean().optional(),
 });
 export type SubmitPlanInput = z.infer<typeof submitPlanSchema>;
-export const submitPlanActionSchema = submitPlanSchema.omit({ now: true });
+export const submitPlanActionSchema = submitPlanSchema.omit({ now: true, viaAssistant: true });
 
 export const markNoWorkSchema = z.object({
   projectId: z.string(),
   now: z.date(),
+  /** Set by the MCP `mark_no_work` tool only (`ISSUES.md` M3). */
+  viaAssistant: z.boolean().optional(),
 });
 export type MarkNoWorkInput = z.infer<typeof markNoWorkSchema>;
-export const markNoWorkActionSchema = markNoWorkSchema.omit({ now: true });
+export const markNoWorkActionSchema = markNoWorkSchema.omit({ now: true, viaAssistant: true });
 
 export const undoNoWorkSchema = z.object({
   projectId: z.string(),

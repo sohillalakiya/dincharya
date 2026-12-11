@@ -20,10 +20,11 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatDateTime } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import { createApiTokenAction, revokeApiTokenAction } from "@/server/actions/api-tokens";
 import type { ApiTokenRow } from "@/server/services/api-tokens";
+import type { McpActivityRow } from "@/server/services/mcp-activity";
 
 const LIFETIMES = [
   { value: "30", label: "30 days" },
@@ -36,7 +37,7 @@ const LIFETIMES = [
  * "AI assistant access": the person's personal access tokens for the MCP server at `/api/mcp`. A token
  * is shown once, in the dialog that made it, with the setup to paste into an AI client.
  */
-export function ApiTokens({ tokens, timeZone }: { tokens: ApiTokenRow[]; timeZone: string }) {
+export function ApiTokens({ tokens, activity, timeZone }: { tokens: ApiTokenRow[]; activity: McpActivityRow[]; timeZone: string }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -65,8 +66,36 @@ export function ApiTokens({ tokens, timeZone }: { tokens: ApiTokenRow[]; timeZon
           ))}
         </ul>
       )}
+      <RecentActivity activity={activity} timeZone={timeZone} />
       <NewTokenDialog open={open} onOpenChange={setOpen} />
     </RuledSection>
+  );
+}
+
+/**
+ * The person's last changes made through an AI assistant (`ISSUES.md` M3): when, which tool, on what,
+ * through which token, and whether it failed. Read calls are not recorded. Hidden when there are none.
+ */
+function RecentActivity({ activity, timeZone }: { activity: McpActivityRow[]; timeZone: string }) {
+  const headingId = useId();
+  if (activity.length === 0) return null;
+  return (
+    <div className="mt-6 flex flex-col gap-1.5">
+      <h3 id={headingId} className="text-xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+        Recent activity
+      </h3>
+      <ul aria-labelledby={headingId} className="flex flex-col">
+        {activity.map((row) => (
+          <li key={row.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 border-b py-1.5 text-sm">
+            <span className="w-36 shrink-0 text-xs text-muted-foreground tabular-nums">{formatDateTime(row.createdAt, timeZone)}</span>
+            <code className="font-mono text-[0.8125rem]">{row.tool}</code>
+            {row.target && <span className="font-semibold">{row.target}</span>}
+            {!row.ok && <span className="text-xs font-medium text-destructive">failed · {row.code}</span>}
+            <span className="ml-auto text-xs text-muted-foreground">{row.tokenLabel}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 

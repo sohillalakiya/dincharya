@@ -36,10 +36,13 @@ A request with the token is refused (as if it had no token) when:
 
 - Streamable HTTP at `<site>/api/mcp`, with `Authorization: Bearer dct_…`. It serves the 2026-07-28 MCP revision and, for older clients, the 2025 stateless handshake (`initialize`). It is stateless: every request builds a fresh server for the token's owner, so it runs on serverless functions and keeps nothing between requests.
 - A missing, unknown, revoked or expired token, a deactivated owner or one due a password change gets `401` with `WWW-Authenticate: Bearer` and no detail.
+- **Rate limit** (2026-12-11, `ISSUES.md` M1): each token may make 60 requests a clock minute, every MCP request counting (`initialize` and `tools/list` too). Past that the route answers `429` with `Retry-After` (seconds to the next minute) and `RATE_LIMITED`, "Too many requests: 60 a minute per token. Try again in Ns.", before any tool runs. The count is kept in Postgres (`mcp_rate_limits`), so every serverless instance shares it; the tick deletes windows older than an hour.
 - On connecting, the assistant is told the vocabulary (workspace, project, work item, plan, EOD, blocker, day lock) and to start with `whoami`, then `get_today`.
 - **References:** a project is its key (`WEB`), or `workspace-slug/WEB` when the person has that key in more than one workspace; the error then lists the choices. A work item is `WEB-12` or `web-team/WEB-12`. Keys and slugs are case-insensitive. Dates are `yyyy-MM-dd` in the workspace's calendar, and times are shown in the workspace's timezone.
 - **Errors:** a refused call comes back as a tool error with the app's code and message (for example `NOT_FOUND: Not found`, or `VALIDATION: …` with field errors), so the assistant can explain or retry. Anything unexpected is logged and returned as `INTERNAL` with a reference id.
-- **Logs:** each call writes one `mcp tool call` log line with the tool, user, token id, duration and outcome. Inputs are not logged, since they may hold notes.
+- **Logs:** each call writes one `mcp tool call` log line with the tool, user, token key, duration and outcome. Inputs are not logged, since they may hold notes.
+- **Write log** (2026-12-11, `ISSUES.md` M3): every call to a write tool (any tool not marked read-only) is also kept in `mcp_write_log`, whether it worked or was refused: the user, the token and its name at the time, the tool, what it acted on (the item it created, else the item or project it was given, e.g. `WEB-12`), and the error code if refused. No other input is kept. Rows are kept 90 days (the tick deletes older ones). The owner sees them on `/profile` as Recent activity.
+- **Via assistant** (2026-12-11, owner's call): a plan sent with `submit_plan`, an EOD sent with `submit_eod`, and a day marked with `mark_no_work` are flagged (`day_plans.plan_by_assistant`, `eod_by_assistant`). The Board's member sheet then says "Plan via assistant", "EOD via assistant" or "Plan & EOD via assistant", so leads can tell. Only the MCP tools set the flags; the app's own actions can't. Undoing no work, or a plan going back to draft, clears them.
 
 ### Read tools (built)
 
@@ -100,6 +103,7 @@ Other clients take a JSON config with `"type": "http"`, the URL and the `Authori
 | 11th active token | `CONFLICT`, "You already have 10 active tokens. Revoke one first." |
 | Revoking someone else's token, an unknown one or one already revoked | `NOT_FOUND`; nothing changes |
 | A request with a revoked, expired or unknown token, or none | `401` with `WWW-Authenticate: Bearer`; the server says nothing about why |
+| A 61st request from one token in the same minute | `429` with `Retry-After`, `RATE_LIMITED`; nothing runs |
 | A project key in two of the person's workspaces | `VALIDATION`, listing `slug/KEY` for each |
 | A project or item the person can't see | `NOT_FOUND`, as in the app |
 | A malformed item reference | `VALIDATION`, "… is not a work item reference like WEB-12" |
@@ -123,3 +127,6 @@ Other clients take a JSON config with `"type": "http"`, the URL and the `Authori
 - [x] A project key in two of the person's workspaces asks for the slug.
 - [x] Write tools follow the same rules as the app: a whole day (plan, submit, blocker raised and resolved by the lead, EOD closing a Done item) works through MCP, and the app's refusals come back as tool errors.
 - [x] `submit_eod` and `remove_plan_entry` are marked destructive; the assistant is told to confirm an EOD first.
+- [x] A token's 61st request in a clock minute gets `429` with `Retry-After`; another token, or the next minute, is not affected (M1).
+- [x] Every write tool call is recorded with its target and outcome, read calls are not, and the owner sees their last 20 on `/profile` (M3).
+- [x] A plan or EOD sent through an assistant is marked on the Board's member sheet; one sent in the app is not (M3).

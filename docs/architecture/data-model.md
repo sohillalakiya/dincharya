@@ -20,7 +20,7 @@
 | `work_item_notes` | work_item_id, author_id, kind `comment \| progress \| overrun \| re_estimate`, body (1-5 000), old_estimate_days, new_estimate_days, deleted_at | estimate columns used by `overrun` and `re_estimate` only; on an `overrun` note, new_estimate_days is empty when the item was completed at the same EOD |
 | `tags` | workspace_id, name (1-30), color | unique (workspace_id, lower(name)); shared by all projects in the workspace |
 | `work_item_tags` | work_item_id, tag_id | unique (work_item_id, tag_id); at most 10 per work item; rows removed when the tag is deleted; the create forms need at least one tag (checked in the action schemas, not the database) |
-| `day_plans` | user_id, project_id, date, no_work (bool), plan_submitted_at, eod_submitted_at, late_plan, late_eod | unique (user_id, project_id, date); `no_work` sets both submitted times and never sets `late_plan` or `late_eod`; late flags are set only on a working day; when today's submitted plan (EOD not submitted) loses its last entry, plan_submitted_at and late_plan are cleared |
+| `day_plans` | user_id, project_id, date, no_work (bool), plan_submitted_at, eod_submitted_at, late_plan, late_eod, plan_by_assistant, eod_by_assistant | unique (user_id, project_id, date); `no_work` sets both submitted times and never sets `late_plan` or `late_eod`; late flags are set only on a working day; when today's submitted plan (EOD not submitted) loses its last entry, plan_submitted_at and late_plan are cleared; plan_by_assistant and eod_by_assistant (migration `0004`, 2026-12-11) are set when the MCP tools submitted them, and cleared with the submission |
 | `plan_entries` | day_plan_id, work_item_id, today_note (up to 2000), position, status `planned \| done \| partial \| not_done` (default `planned`), eod_note, item_completed (bool, default false) | unique (day_plan_id, work_item_id); work_item_id required; item_completed is set when the EOD status is Done, which closes the work item (before 2026-12-09 it recorded a separate "Work item complete" toggle); removing an entry from a plan deletes the row |
 | `blockers` | work_item_id, description, raised_by, raised_at, raised_on (date), resolved_at, resolved_by | raised_on is the date in the workspace's timezone when the blocker was raised |
 | `leaves` | user_id, date, part `full \| am \| pm` | unique (user_id, date) |
@@ -28,6 +28,8 @@
 | `notifications` | recipient_id, type, payload jsonb, link, read_at | |
 | `check_runs` | project_id, date, kind `plan_missing \| eod_digest` | unique (project_id, date, kind), for idempotency |
 | `api_tokens` | user_id, name (1-60), token_hash, token_prefix, last_used_at, expires_at, revoked_at | personal access tokens for the MCP server (`/api/mcp`); token_hash (SHA-256 of the `dct_` token) unique, the token itself is never stored; at most 10 active per user; an admin password reset revokes them all; last_used_at is written at most every 5 minutes; added in migration `0002` |
+| `mcp_rate_limits` | token_key, window_start, count | primary key (token_key, window_start); one row per token and clock minute; token_key is `api:<api_tokens.id>`; windows older than an hour are deleted by the tick; migration `0004` |
+| `mcp_write_log` | user_id, token_key, token_label, tool, target, ok, code, created_at | one row per write tool call through MCP, kept 90 days (the tick deletes older ones); token_label is the token's name at the time; target is e.g. `WEB-12`; no other input is kept; migration `0004` |
 
 ## Calculated values
 
@@ -68,4 +70,4 @@ These values are calculated in queries, and the 30-day member summary is also ca
 | `blockers` | [blockers](../features/blockers/functionality.md) |
 | `notifications`, `check_runs` | [notifications](../features/notifications/functionality.md), [scheduler](scheduler.md) |
 | `leaves`, `holidays` | [leave-and-holidays](../features/leave-and-holidays/functionality.md) |
-| `api_tokens` | [mcp](../features/mcp/functionality.md) (written with the MCP server) |
+| `api_tokens`, `mcp_rate_limits`, `mcp_write_log` | [mcp](../features/mcp/functionality.md) (written with the MCP server) |

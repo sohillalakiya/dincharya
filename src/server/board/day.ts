@@ -89,6 +89,8 @@ export type BoardMemberRow = {
   leavePart: LeavePart;
   /** The leave row backing `leavePart`, or `null` when not on leave — targets `removeLeave`. */
   leaveId: string | null;
+  /** Whether the submitted plan and EOD came through an AI assistant (MCP), printed "via assistant" (`ISSUES.md` M3). */
+  assistant: { plan: boolean; eod: boolean };
   entries: BoardEntry[];
   /** Open blockers on work items assigned to this member (project-wide, not scoped to this date). */
   openBlockers: BoardBlocker[];
@@ -244,6 +246,8 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
         eodSubmittedAt: dayPlans.eodSubmittedAt,
         latePlan: dayPlans.latePlan,
         lateEod: dayPlans.lateEod,
+        planByAssistant: dayPlans.planByAssistant,
+        eodByAssistant: dayPlans.eodByAssistant,
       })
       .from(dayPlans)
       .innerJoin(user, eq(dayPlans.userId, user.id))
@@ -446,6 +450,10 @@ export async function getBoardDay(db: Db, actor: Actor, input: GetBoardDayInput)
       }),
       leavePart,
       leaveId: leave?.id ?? null,
+      assistant: {
+        plan: Boolean(plan?.planSubmittedAt && plan.planByAssistant),
+        eod: Boolean(plan?.eodSubmittedAt && plan.eodByAssistant),
+      },
       entries: plan ? (entriesByDayPlan.get(plan.dayPlanId) ?? []) : [],
       openBlockers: openBlockersByAssignee.get(userId) ?? [],
     };
