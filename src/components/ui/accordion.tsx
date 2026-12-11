@@ -43,7 +43,7 @@ function AccordionTrigger({
         <ChevronDownIcon
           aria-hidden="true"
           data-slot="accordion-trigger-icon"
-          className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-panel-open/accordion-trigger:rotate-180"
+          className="size-4 shrink-0 text-muted-foreground group-data-panel-open/accordion-trigger:rotate-180"
         />
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
@@ -55,7 +55,7 @@ function AccordionPanel({ className, ...props }: AccordionPrimitive.Panel.Props)
     <AccordionPrimitive.Panel
       data-slot="accordion-panel"
       className={cn(
-        "h-(--accordion-panel-height) overflow-hidden transition-[height] duration-200 ease-out data-ending-style:h-0 data-starting-style:h-0",
+        "h-(--accordion-panel-height) overflow-hidden data-ending-style:h-0 data-starting-style:h-0",
         className
       )}
       {...props}

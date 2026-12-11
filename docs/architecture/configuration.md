@@ -82,7 +82,7 @@ Day-to-day tasks (rotating `CRON_SECRET`, migrations, logs, password resets, mov
 | Workflow | Trigger | Steps |
 |---|---|---|
 | `ci.yml` | every push and pull request | Two jobs, each with a Postgres 17 service container and Node from `.nvmrc`. `check`: install with pnpm, `pnpm lint`, `pnpm typecheck`, `pnpm test`. `e2e`: install, `pnpm db:migrate`, install Playwright's Chromium, `pnpm test:e2e`. Test-only values for the app variables are set in the workflow. |
-| `tick.yml` | `schedule: "45 1-23/2 * * *"` (UTC), plus `workflow_dispatch` | `curl -fsS --max-time 60 -X POST -H "Authorization: Bearer $CRON_SECRET" "$TICK_URL"`, with a 2-minute job timeout and one run at a time (`concurrency: tick`) |
+| `tick.yml` | `schedule: "45 1-23/2 * * *"` (UTC), plus `workflow_dispatch` | `curl --fail-with-body -sS --max-time 60 -X POST -H "Authorization: Bearer $CRON_SECRET" "$TICK_URL"`, with a 2-minute job timeout and one run at a time (`concurrency: tick`) |
 
 - `45 1-23/2 * * *` in UTC is minute 15 of every odd hour in Asia/Kolkata (19:45 UTC is 01:15 IST). See [scheduler.md](scheduler.md#schedule-agents-call).
 - The tick runs at minute 45 UTC, away from the start of the hour, when GitHub is busiest. Scheduled runs can still be delayed, or dropped under very high load. The next run catches up. See [scheduler.md](scheduler.md#idempotency).

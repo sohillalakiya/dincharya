@@ -182,11 +182,7 @@ export function NewItemDialog({
                 for now: only you can see it until it is in a submitted plan.
               </DialogDescription>
             </DialogHeader>
-            {add.error && (
-              <p role="alert" className="text-sm text-destructive">
-                {add.error}
-              </p>
-            )}
+            <FormError error={add.error} />
             <DialogFooter>
               <DialogClose render={<Button type="button" variant="outline" disabled={add.submitting} />}>Not now</DialogClose>
               <Button type="button" loading={add.submitting} onClick={addToPlan}>
@@ -295,11 +291,7 @@ export function NewItemDialog({
             />
             <FormError error={tagsError} />
           </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          <FormError error={error} />
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={submitting} />}>Cancel</DialogClose>
             {forSomeoneElse ? (

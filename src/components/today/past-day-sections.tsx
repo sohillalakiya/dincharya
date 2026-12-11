@@ -47,7 +47,7 @@ function PastEntry({ entry, wsSlug, projectKey }: { entry: EntryView; wsSlug: st
         {entry.todayNote && <p className="whitespace-pre-wrap text-muted-foreground">{entry.todayNote}</p>}
         {entry.eodNote && (
           <p className="whitespace-pre-wrap">
-            <span className="font-semibold">EOD: </span>
+            <span className="font-semibold text-indigo-ink">EOD: </span>
             {entry.eodNote}
           </p>
         )}

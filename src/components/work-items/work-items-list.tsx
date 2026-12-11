@@ -53,15 +53,6 @@ const HEAD = "text-[0.6875rem] font-bold tracking-[0.12em] text-muted-foreground
 /** The search params the filters write; any of them present means the list is filtered. */
 const FILTER_PARAMS = ["type", "status", "priority", "assigneeId", "tagIds", "overEstimateOnly", "createdFrom", "createdTo"] as const;
 
-function ErrorAlert({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="border-l-2 border-destructive py-1 pl-3 text-sm text-destructive">
-      {error}
-    </p>
-  );
-}
-
 /** A label above a native select, tied by id (the select sits in a wrapper, so the label can't just wrap it). */
 function SelectField({
   label,
@@ -419,7 +410,7 @@ export function CreateWorkItemForm({
             />
             <FormError error={tagsError} />
           </div>
-          <ErrorAlert error={error} />
+          <FormError error={error} />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={submitting} onClick={() => setOpen(false)}>
               Cancel

@@ -427,6 +427,7 @@ A small printed label with a hairline outline, never a filled chip.
 
 ### Navigation (app bar)
 - **Style:** a 56px indigo bar, sticky, holding the mark and name, full-height nav items, a workspace switcher (ghost button with a 35% white stroke), a Settings item (gear and label, a full-height nav item like Today) for a workspace you manage, the bell and the account menu.
+- **Toasts:** top right, on the popover's paper with a hairline border and a close button; never a tinted ground. The icon alone carries the ink: indigo check for success, saffron triangle for a warning, red octagon for an error (2026-12-11).
 - **Progress line:** a 3px saffron run, a quarter of the bar wide, slides along the bar's bottom edge (1.1s ease-in-out, looping) while a change saves or the next page loads after a click. It is the only progress indicator besides a button's own spinner. Under reduced motion it holds still as a full-width line at 70%.
 - **States:** inactive items in Shell Muted; hover in Shell Hover; the current page in white with a 3px saffron underline; focus a 2px saffron outline inset.
 - **Account menu:** a real menu with Profile, My leave, Change password, a Theme radio group (Light, Dark, System) and Log out. Theme follows the system until chosen; switching disables transitions.

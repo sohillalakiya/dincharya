@@ -10,7 +10,7 @@ Several steps need the owner's accounts and secrets (GitHub, Vercel, Neon). They
 
 | Check | Source |
 |---|---|
-| `POST https://<app>/api/cron/tick` with the secret returns a JSON summary; without it returns 401 | [testing.md](../architecture/testing.md#build-verification-future-work) |
+| `POST https://<app>/api/cron/tick` with the secret returns a JSON summary; without it returns 401 | [testing.md](../architecture/testing.md#build-verification) |
 | A manual run of `tick.yml` succeeds and its log shows the JSON summary | [configuration.md](../architecture/configuration.md#pilot-deploy) |
 | The seed ran once on Neon: one organisation, one Super Admin | [configuration.md](../architecture/configuration.md#pnpm-dbseed-rules) |
 | The production smoke test passes against the live URL | this sprint |

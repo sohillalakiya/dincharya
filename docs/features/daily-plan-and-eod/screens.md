@@ -31,7 +31,7 @@ User's call, 2026-12-08. Rules: [functionality.md](functionality.md#past-days-us
 
 ### Yesterday's EOD
 
-- Shown at the top of the project until today's plan-due time, for the previous working day, when that day's plan was submitted and its EOD update was not (user's call, 2026-12-08: a submitted one is not shown; 2026-12-09: nor is a plan that was never submitted).
+- Shown at the top of the project until the previous working day locks, at the next working day's plan-due (on a working day that is today's plan-due; at the weekend, Friday's stays until Monday's, 2026-12-11, `ISSUES.md` B3), for the previous working day, when that day's plan was submitted and its EOD update was not (user's call, 2026-12-08: a submitted one is not shown; 2026-12-09: nor is a plan that was never submitted).
 - It is outlined in red with an "EOD pending" tag, and shows the EOD form for that day with a **Submit EOD** button. Once submitted, the section disappears.
 - After plan-due, the section disappears and that day is locked. Entries left `planned` then show as Not done ("no EOD").
 

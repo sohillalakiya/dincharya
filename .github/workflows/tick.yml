@@ -18,12 +18,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      # -f fails the run on any non-2xx answer, so a 401 or 500 shows as a red run. --max-time caps
-      # the call at 60 seconds. On success, curl prints the JSON summary to the log.
+      # --fail-with-body fails the run on any non-2xx answer, so a 401, or a 500 when a workspace's
+      # checks failed, shows as a red run; it still prints the JSON summary, which names the failing
+      # workspace. --max-time caps the call at 60 seconds.
       - name: Run due checks
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           TICK_URL: ${{ secrets.TICK_URL }}
         run: |
-          curl -fsS --max-time 60 -X POST -H "Authorization: Bearer ${CRON_SECRET}" "${TICK_URL}"
+          curl --fail-with-body -sS --max-time 60 -X POST -H "Authorization: Bearer ${CRON_SECRET}" "${TICK_URL}"
           echo
