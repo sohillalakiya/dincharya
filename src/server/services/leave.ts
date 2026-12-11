@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
 import { addLeaveSchema, removeLeaveSchema } from "@/lib/validation/leave";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
@@ -110,6 +110,27 @@ export async function removeLeave(db: Db, actor: Actor, input: unknown) {
 }
 
 export type MyLeaveRow = { id: string; date: string; part: "full" | "am" | "pm" };
+
+/**
+ * `userId`'s leave rows between `from` and `to` (inclusive, either optional), most future-dated
+ * first. Requires `leave.recordFor` on them, as recording would: themselves, a lead of one of their
+ * projects, a WS admin of one of their workspaces, or the Super Admin. For the MCP `list_leave` tool.
+ */
+export async function listLeaveFor(db: Db, actor: Actor, userId: string, range: { from?: string; to?: string } = {}): Promise<MyLeaveRow[]> {
+  await assertLeaveAccess(db, actor, "leave.recordFor", userId);
+  return db
+    .select({ id: leaves.id, date: leaves.date, part: leaves.part })
+    .from(leaves)
+    .where(
+      and(
+        eq(leaves.userId, userId),
+        eq(leaves.orgId, actor.orgId),
+        range.from ? gte(leaves.date, range.from) : undefined,
+        range.to ? lte(leaves.date, range.to) : undefined,
+      ),
+    )
+    .orderBy(desc(leaves.date));
+}
 
 /** The actor's own leave rows, most future-dated first. */
 export async function listMyLeave(db: Db, actor: Actor): Promise<MyLeaveRow[]> {

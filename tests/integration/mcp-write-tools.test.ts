@@ -30,7 +30,7 @@ afterAll(async () => {
 const newItem = { project: "WEB", type: "task", title: "Write the release notes", description: "Notes for 1.2", estimateDays: 1, tags: ["docs"] };
 
 describe("/api/mcp write tools", () => {
-  test("the write tools are listed; submit_eod and remove_plan_entry are marked destructive", async () => {
+  test("the write tools are listed; submit_eod, remove_plan_entry and remove_leave are marked destructive", async () => {
     const { asha } = await setup();
     const { tools } = await (await connect(await tokenFor(asha.id))).listTools();
     const writes = tools.filter((t) => t.annotations?.readOnlyHint === false);
@@ -38,11 +38,18 @@ describe("/api/mcp write tools", () => {
       [
         "add_plan_entry",
         "add_work_item_note",
+        "change_assignee",
+        "change_status",
         "create_and_plan_work_item",
         "create_work_item",
+        "edit_work_item",
         "mark_no_work",
         "raise_blocker",
+        "re_estimate",
+        "record_leave",
+        "remove_leave",
         "remove_plan_entry",
+        "reorder_plan",
         "resolve_blocker",
         "set_goal_done",
         "set_today_note",
@@ -52,7 +59,7 @@ describe("/api/mcp write tools", () => {
       ].sort(),
     );
     const destructive = writes.filter((t) => t.annotations?.destructiveHint === true).map((t) => t.name);
-    expect(destructive.sort()).toEqual(["remove_plan_entry", "submit_eod"]);
+    expect(destructive.sort()).toEqual(["remove_leave", "remove_plan_entry", "submit_eod"]);
   });
 
   test("a whole day: plan, note, submit, blocker, lead resolves it, EOD closes the item", async () => {

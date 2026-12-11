@@ -1,24 +1,37 @@
 import type { McpServer } from "@modelcontextprotocol/server";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { estimateDays } from "@/lib/estimate";
 import { requiredTagsField } from "@/lib/validation/work-items";
 import { formatDateTime } from "@/lib/format";
+import { leaves } from "@/server/db/schema";
+import { AppError } from "@/server/result";
 import { raiseBlocker, resolveBlocker } from "@/server/services/blockers";
 import {
   addEntry,
   createAndPlanWorkItem,
   markNoWork,
   removeEntry,
+  reorderEntries,
   setEntryDone,
   setTodayNote,
   submitPlan,
   undoNoWork,
 } from "@/server/services/day-plans";
 import { submitEod } from "@/server/services/eod";
-import { addNote } from "@/server/services/work-item-notes";
-import { createWorkItem } from "@/server/services/work-items";
+import { addLeave, removeLeave } from "@/server/services/leave";
+import { addNote, reEstimate } from "@/server/services/work-item-notes";
+import { changeAssignee, changeStatus, createWorkItem, updateWorkItem } from "@/server/services/work-items";
 import type { McpContext } from "../context";
-import { entryIdsForPlan, resolveProject, resolveProjectMember, resolveTodaysEntry, resolveWorkItem } from "../refs";
+import {
+  entryIdsForPlan,
+  resolveLeavePerson,
+  resolveProject,
+  resolveProjectMember,
+  resolveTodaysEntry,
+  resolveWorkItem,
+  todaysPlanEntries,
+} from "../refs";
 import { defineTool } from "../tool";
 
 // Each tool calls the service the matching Server Action calls, with the server clock, so every rule
@@ -38,7 +51,17 @@ const newItemFields = {
   tags: requiredTagsField.describe("At least one tag name; a new name creates the tag in the workspace."),
 };
 
-/** The write tools: the daily cycle (plan, EOD), work items and notes, blockers. */
+const leaveDateField = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use yyyy-MM-dd")
+  .describe("The leave date, yyyy-MM-dd.");
+const personField = z
+  .string()
+  .min(1)
+  .optional()
+  .describe('Whose leave: "me" (the default), or the email or name of someone whose leave you manage (members of projects you lead, or of workspaces you administer).');
+
+/** The write tools: the daily cycle (plan, EOD), work items and notes, blockers, leave. */
 export function registerWriteTools(server: McpServer, ctx: McpContext): void {
   defineTool(
     server,
@@ -308,6 +331,162 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
     async ({ blockerId }, now) => {
       const blocker = await resolveBlocker(ctx.db, ctx.actor, { blockerId, now });
       return { blockerId: blocker.id, resolved: true };
+    },
+  );
+
+  // Member-level actions that were only in the app (ISSUES.md M5, 2026-12-11). Each calls the
+  // service its Server Action calls, so the app's permission rules apply unchanged.
+
+  defineTool(
+    server,
+    ctx,
+    "reorder_plan",
+    {
+      title: "Reorder today's plan",
+      description:
+        "Puts today's plan for a project in a new order. List every item in the plan exactly once, in the order you want. Not possible once the day's EOD is submitted or the day is locked.",
+      inputSchema: z.object({ project: projectField, items: z.array(itemField).min(1).describe("Every planned item, in the new order.") }),
+      annotations: { ...WRITE, idempotentHint: true },
+    },
+    async ({ project: ref, items }, now) => {
+      const project = await resolveProject(ctx, ref);
+      const plan = await todaysPlanEntries(ctx, project, now);
+      const byRef = new Map(plan.entries.map((e) => [e.ref, e.entryId]));
+      const wanted = items.map((i) => i.trim().replace(/^[a-z0-9-]+\//i, "").toUpperCase());
+      const unknown = wanted.filter((r) => !byRef.has(r));
+      if (unknown.length > 0) throw new AppError("VALIDATION", `Not in today's ${project.key} plan: ${unknown.join(", ")}`);
+      const missing = plan.entries.map((e) => e.ref).filter((r) => !wanted.includes(r));
+      if (missing.length > 0 || new Set(wanted).size !== wanted.length) {
+        throw new AppError("VALIDATION", `List every planned item once. Today's plan has: ${plan.entries.map((e) => e.ref).join(", ")}`);
+      }
+      await reorderEntries(ctx.db, ctx.actor, { dayPlanId: plan.dayPlanId, entryIds: wanted.map((r) => byRef.get(r)!), now });
+      return { project: `${project.wsSlug}/${project.key}`, order: wanted };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "change_status",
+    {
+      title: "Change a work item's status",
+      description:
+        "Starts a work item (in_progress), marks it done, or reopens a done one (it goes back to in progress, or open if it was never planned). Allowed for its reporter or assignee, anyone when it is unassigned, and the project's leads. A cancelled item must be un-cancelled in the app first.",
+      inputSchema: z.object({ item: itemField, to: z.enum(["in_progress", "done", "reopen"]) }),
+      annotations: { ...WRITE, idempotentHint: true },
+    },
+    async ({ item: ref, to }) => {
+      const item = await resolveWorkItem(ctx, ref);
+      const row = await changeStatus(ctx.db, ctx.actor, { id: item.id, to });
+      return { item: item.ref, status: row.status };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "change_assignee",
+    {
+      title: "Change a work item's assignee",
+      description:
+        'Assigns a work item to an active member of its project ("me", their email or name), or unassigns it with null. Allowed for its reporter or assignee, anyone when it is unassigned, and the project\'s leads. Someone else is notified and offered the item on their Today.',
+      inputSchema: z.object({ item: itemField, assignee: z.string().min(1).nullable().describe('"me", a member\'s email or name, or null to unassign.') }),
+      annotations: WRITE,
+    },
+    async ({ item: ref, assignee }) => {
+      const item = await resolveWorkItem(ctx, ref);
+      const member = assignee === null ? null : await resolveProjectMember(ctx, item.project, assignee);
+      await changeAssignee(ctx.db, ctx.actor, { id: item.id, assigneeId: member?.userId ?? null });
+      return { item: item.ref, assignee: member?.name ?? null };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "edit_work_item",
+    {
+      title: "Edit a work item",
+      description:
+        "Changes a work item's title, description, type, priority or tags; give only what changes. Tags replace the item's whole tag list (a new name creates the tag). Allowed for its reporter and the project's leads. To change the estimate, use re_estimate.",
+      inputSchema: z.object({
+        item: itemField,
+        title: z.string().optional().describe("1-200 characters."),
+        description: z.string().optional().describe("1-10 000 characters."),
+        type: newItemFields.type.optional(),
+        priority: z.enum(["high", "medium", "low"]).optional(),
+        tags: z.array(z.string()).max(50).optional().describe("The full new list of tag names."),
+      }),
+      annotations: { ...WRITE, idempotentHint: true },
+    },
+    async ({ item: ref, ...changes }) => {
+      const item = await resolveWorkItem(ctx, ref);
+      if (Object.values(changes).every((v) => v === undefined)) throw new AppError("VALIDATION", "Give at least one field to change");
+      await updateWorkItem(ctx.db, ctx.actor, { id: item.id, ...changes });
+      return { item: item.ref, changed: Object.keys(changes).filter((k) => changes[k as keyof typeof changes] !== undefined) };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "re_estimate",
+    {
+      title: "Re-estimate a work item",
+      description:
+        "Sets a new estimate in days, with the reason (kept as a re-estimate note; the reporter and assignee are notified). It can't go below the days already worked. Allowed for its reporter or assignee and the project's leads.",
+      inputSchema: z.object({
+        item: itemField,
+        estimateDays: estimateDays.describe("The new estimate: 0.5 to 60, in steps of 0.5."),
+        reason: z.string().describe("Why the estimate changes, 1-1000 characters."),
+      }),
+      annotations: WRITE,
+    },
+    async ({ item: ref, estimateDays: newEstimateDays, reason }) => {
+      const item = await resolveWorkItem(ctx, ref);
+      const row = await reEstimate(ctx.db, ctx.actor, { workItemId: item.id, newEstimateDays, reason });
+      return { item: item.ref, estimateDays: row.estimateDays };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "record_leave",
+    {
+      title: "Record leave",
+      description:
+        "Records a day's leave (full day, or the morning or afternoon) for you or, as a lead or workspace admin, for someone in your projects or workspaces. On leave, no plan or EOD is expected. One leave per person and date.",
+      inputSchema: z.object({ date: leaveDateField, part: z.enum(["full", "am", "pm"]).describe("full, am or pm."), person: personField }),
+      annotations: WRITE,
+    },
+    async ({ date, part, person }) => {
+      const who = await resolveLeavePerson(ctx, person);
+      const leave = await addLeave(ctx.db, ctx.actor, { userId: who.userId, date, part });
+      return { person: who.name, date: leave.date, part: leave.part };
+    },
+  );
+
+  defineTool(
+    server,
+    ctx,
+    "remove_leave",
+    {
+      title: "Remove leave",
+      description:
+        "Removes the leave recorded on a date. Your own leave can be removed for today or later; a lead or workspace admin can remove anyone's they manage, past dates included.",
+      inputSchema: z.object({ date: leaveDateField, person: personField }),
+      annotations: { ...WRITE, destructiveHint: true },
+    },
+    async ({ date, person }, now) => {
+      const who = await resolveLeavePerson(ctx, person);
+      const [leave] = await ctx.db
+        .select({ id: leaves.id })
+        .from(leaves)
+        .where(and(eq(leaves.userId, who.userId), eq(leaves.date, date), eq(leaves.orgId, ctx.actor.orgId)));
+      if (!leave) throw new AppError("NOT_FOUND", `No leave recorded for ${who.name} on ${date}`);
+      await removeLeave(ctx.db, ctx.actor, { leaveId: leave.id, now });
+      return { person: who.name, removed: date };
     },
   );
 }

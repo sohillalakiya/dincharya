@@ -73,7 +73,7 @@ describe("/api/mcp read tools", () => {
     const client = await connect(await tokenFor(asha.id));
     const { tools } = await client.listTools();
     const readOnly = tools.filter((t) => t.annotations?.readOnlyHint === true).map((t) => t.name);
-    expect(readOnly.sort()).toEqual(["get_board_day", "get_today", "get_work_item", "list_work_items", "search_plannable_items", "whoami"].sort());
+    expect(readOnly.sort()).toEqual(["get_board_day", "get_today", "get_work_item", "list_leave", "list_work_items", "search_plannable_items", "whoami"].sort());
     expect(client.getInstructions()).toContain("Dinacharya");
   });
 
