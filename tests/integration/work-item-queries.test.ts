@@ -35,6 +35,14 @@ describe("listWorkItems", () => {
     await resetDb();
   });
 
+  test("a tag id that no longer exists is dropped from the filter instead of emptying the list (B1)", async () => {
+    const { project, reporter, actor } = await setup();
+    const item = await makeWorkItem(db, { orgId: project.orgId, projectId: project.id, reporterId: reporter.id, number: 1 });
+
+    const rows = await listWorkItems(db, actor, project.id, { tagIds: ["00000000-0000-4000-8000-000000000000"] });
+    expect(rows.map((r) => r.id)).toEqual([item.id]);
+  });
+
   test("a deleted item is never returned", async () => {
     const { project, reporter, actor } = await setup();
     const visible = await makeWorkItem(db, {

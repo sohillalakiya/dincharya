@@ -140,6 +140,19 @@ export type WorkItemListRow = {
  * `listProjectMembers`). `getDaysWorked` is called once for all matched rows, and
  * `overEstimateOnly` is applied in application code against the computed flag.
  */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The ids in `ids` that are tags of this workspace now; anything else from the URL is dropped. */
+async function existingTagIds(db: Db, workspaceId: string, ids: string[]): Promise<string[]> {
+  const candidates = ids.filter((id) => UUID.test(id));
+  if (candidates.length === 0) return [];
+  const rows = await db
+    .select({ id: tags.id })
+    .from(tags)
+    .where(and(inArray(tags.id, candidates), eq(tags.workspaceId, workspaceId)));
+  return rows.map((r) => r.id);
+}
+
 export async function listWorkItems(
   db: Db,
   actor: Actor,
@@ -191,12 +204,15 @@ export async function listWorkItems(
     .where(and(...conditions))
     .orderBy(asc(workItems.number));
 
+  // Only tags that still exist in this workspace: one deleted since the URL was made is dropped
+  // rather than emptying the list with no chip left to remove (B1).
+  const tagIds = await existingTagIds(db, project.workspaceId, filters.tagIds ?? []);
   let matched = rows;
-  if (filters.tagIds && filters.tagIds.length > 0 && rows.length > 0) {
+  if (tagIds.length > 0 && rows.length > 0) {
     const tagMatches = await db
       .select({ workItemId: workItemTags.workItemId })
       .from(workItemTags)
-      .where(and(inArray(workItemTags.workItemId, rows.map((r) => r.id)), inArray(workItemTags.tagId, filters.tagIds)));
+      .where(and(inArray(workItemTags.workItemId, rows.map((r) => r.id)), inArray(workItemTags.tagId, tagIds)));
     const matchedIds = new Set(tagMatches.map((t) => t.workItemId));
     matched = rows.filter((r) => matchedIds.has(r.id));
   }

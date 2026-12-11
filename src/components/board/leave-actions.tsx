@@ -9,6 +9,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { formatDay } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import { addLeaveAction, removeLeaveAction } from "@/server/actions/leave";
+import { FormError } from "@/components/register/form-error";
 
 /**
  * Record or remove leave for one member row on the board, shown to leads and WS admins (Task 8.3).
@@ -37,11 +38,7 @@ export function BoardLeaveActions({
     if (result.ok) setRecording(false);
   }
 
-  const errorAlert = error && (
-    <p role="alert" className="w-full text-sm text-destructive">
-      {error}
-    </p>
-  );
+  const errorAlert = <FormError error={error} className="w-full" />;
 
   if (leaveId) {
     return (

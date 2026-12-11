@@ -44,4 +44,18 @@ describe("POST /api/cron/tick", () => {
     expect(new Date(body.ranAt).getTime()).toBeGreaterThanOrEqual(before - 1000);
     expect(body.workspaces.map((w) => w.slug)).toEqual(["web-team"]);
   });
+
+  test("a workspace that fails makes the tick answer 500, with every workspace's result (B4)", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const org = await makeOrg(db);
+    await makeWorkspace(db, { orgId: org.id, slug: "web-team" });
+    await makeWorkspace(db, { orgId: org.id, slug: "broken", timezone: "Not/AZone" });
+
+    const res = await POST(tickRequest(`Bearer ${process.env.CRON_SECRET}`));
+
+    expect(res.status).toBe(500);
+    const body = (await res.json()) as { workspaces: Array<{ slug: string; error?: string }> };
+    expect(body.workspaces.find((w) => w.slug === "web-team")?.error).toBeUndefined();
+    expect(body.workspaces.find((w) => w.slug === "broken")?.error).toBeTruthy();
+  });
 });

@@ -20,7 +20,6 @@ import {
   dueAt,
   isLocked,
   isoDayOfWeek,
-  isPastDue,
   isWorkingDay,
   localDate,
   previousWorkingDay,
@@ -437,7 +436,9 @@ export async function getTodayView(db: Db, actor: Actor, now: Date, opts: { date
         : { items: [], total: 0 };
       // Shown only up to today's own plan-due (the sprint doc's literal condition — see
       // `loadYesterday`'s doc comment for why this isn't re-derived through `isLocked` instead).
-      const yesterday = pastDay || isPastDue(clock, "plan", now, date)
+      // Shown until the previous working day locks, at the plan-due of the working day after it: on a
+      // working day that is today's plan-due, and at a weekend Friday's stays open until Monday's (B3).
+      const yesterday = pastDay || isLocked(clock, previousWorkingDay(clock, date, holidaySet), holidaySet, now)
         ? null
         : await loadYesterday(db, actor, p.id, clock, holidaySet, date, now);
       projectViews.push({

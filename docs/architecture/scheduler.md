@@ -53,7 +53,7 @@ With 2 hours between runs, a workspace whose EOD-due is after the last run of th
 
 ## Failure isolation
 
-A failure in one workspace (for example an unknown timezone) is logged and reported as `error` on that workspace in the JSON summary. It does not stop the checks for the other workspaces, and the tick still answers 200, so the GitHub Actions run stays green. Check the summary in the run's log.
+A failure in one workspace (for example an unknown timezone) is logged and reported as `error` on that workspace in the JSON summary. It does not stop the checks for the other workspaces. The tick then answers 500 with the full summary, so the workflow's `curl --fail-with-body` fails, still printing it, and the GitHub Actions run turns red (2026-12-11, `ISSUES.md` B4). The summary in the run's log names the failing workspace.
 
 ## Database compute budget
 

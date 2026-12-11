@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/lib/use-action";
 import { raiseBlockerAction } from "@/server/actions/blockers";
+import { FormError } from "@/components/register/form-error";
 
 /**
  * "Raise blocker" (screens.md: "a small dialog with a description field"), shown both on a `/today`
@@ -80,11 +81,7 @@ export function RaiseBlockerDialog({
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
+          <FormError error={error} />
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline" disabled={submitting} />}>Cancel</DialogClose>
             <Button type="submit" loading={submitting}>

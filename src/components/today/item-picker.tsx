@@ -34,15 +34,7 @@ import { StatusBadge } from "@/components/work-items/work-item-badges";
 import { answerAssignmentAction } from "@/server/actions/work-items";
 import { workItemLink } from "@/lib/links";
 import type { DayPlanSummary, EntryView, WorkItemSummary } from "@/server/queries/today";
-
-function ErrorAlert({ error }: { error: string | null }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className="text-sm text-destructive">
-      {error}
-    </p>
-  );
-}
+import { FormError } from "@/components/register/form-error";
 
 /** A sub-section heading inside a project, printed small and tracked like the leaf's labels. */
 function SectionHeading({ title, hint, actions }: { title: string; hint?: React.ReactNode; actions?: React.ReactNode }) {
@@ -148,7 +140,7 @@ function SuggestionRow({
           </Button>
         </div>
       </div>
-      <ErrorAlert error={error} />
+      <FormError error={error} />
       <ConfirmAction
         open={confirmDrop}
         onOpenChange={setConfirmDrop}
@@ -211,7 +203,7 @@ function SearchResultRow({
           {planSubmitted ? "Add & submit" : "Add"}
         </Button>
       </div>
-      <ErrorAlert error={error} />
+      <FormError error={error} />
     </li>
   );
 }
@@ -297,7 +289,7 @@ function SearchBox({
         </div>
         {trailing}
       </div>
-      <ErrorAlert error={error} />
+      <FormError error={error} />
       {results.length > 0 ? (
         <ul className="flex flex-col border-t">
           {results.map((item) => (
@@ -455,7 +447,7 @@ function OfferRow({
           </Button>
         </div>
       </div>
-      <ErrorAlert error={add.error ?? notNow.error} />
+      <FormError error={add.error ?? notNow.error} />
     </li>
   );
 }
@@ -636,7 +628,7 @@ function EntryRow({
           <input
             type="checkbox"
             className="size-4 shrink-0"
-            aria-label={`Done: ${entry.title}`}
+            aria-label={`Goal done: ${entry.title}`}
             checked={done}
             aria-busy={toggle.submitting}
             onChange={(e) => {
@@ -689,7 +681,7 @@ function EntryRow({
           )}
         </div>
       </div>
-      <ErrorAlert error={edit.error ?? remove.error} />
+      <FormError error={edit.error ?? remove.error} />
     </li>
   );
 }
@@ -753,7 +745,7 @@ function EntriesList({
           />
         ))}
       </ul>
-      <ErrorAlert error={error} />
+      <FormError error={error} />
     </div>
   );
 }
@@ -862,8 +854,8 @@ export function ItemPicker({
           </p>
         )}
       </div>
-      <ErrorAlert error={noWorkAction.error} />
-      <ErrorAlert error={submitAction.error} />
+      <FormError error={noWorkAction.error} />
+      <FormError error={submitAction.error} />
     </div>
   );
 

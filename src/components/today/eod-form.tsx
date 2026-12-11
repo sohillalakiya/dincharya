@@ -2,6 +2,7 @@
 
 import { CircleAlertIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
+import { ENTRY_STATUSES } from "@/components/board/member-states";
 import { InkTag } from "@/components/ink-tag";
 import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAction } from "@/lib/use-action";
 import { submitEodAction } from "@/server/actions/eod";
 import type { EntryView } from "@/server/queries/today";
+import { FormError } from "@/components/register/form-error";
 
 const STATUS_OPTIONS = [
   { value: "done", label: "Done" },
@@ -94,7 +96,7 @@ function EodRow({
           {!hasErrors && noteMissing && <span className="text-xs font-medium text-destructive">Note needed</span>}
           {entry.overEstimate && <InkTag tone="red">Over estimate</InkTag>}
           {statusLabel ? (
-            <InkTag tone={row.status === "done" ? "success" : row.status === "partial" ? "saffron" : "plain"}>{statusLabel}</InkTag>
+            <InkTag tone={ENTRY_STATUSES[row.status]?.tone ?? "plain"}>{statusLabel}</InkTag>
           ) : (
             !hasErrors && <span className="text-xs font-medium text-destructive">Status needed</span>
           )}
@@ -180,9 +182,7 @@ function EodRow({
             </div>
           )}
           {fieldErrors?.map((msg) => (
-            <p key={msg} role="alert" className="text-sm text-destructive">
-              {msg}
-            </p>
+            <FormError key={msg} error={msg} />
           ))}
         </div>
       </AccordionPanel>
@@ -290,11 +290,7 @@ export function EodForm({
           ))}
         </Accordion>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormError error={error} />
       <div className="flex flex-wrap items-center justify-end gap-3">
         <span className="text-xs text-muted-foreground">Once sent, it can no longer be changed.</span>
         <Button type="submit" size="lg" className="px-4 font-semibold" loading={submitting}>

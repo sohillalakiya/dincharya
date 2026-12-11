@@ -62,7 +62,7 @@
 
 Each feature's `functionality.md` lists its acceptance criteria, and each criterion becomes at least one test. The scheduler's criteria are in [scheduler.md](scheduler.md#acceptance-criteria).
 
-## Build verification (future work)
+## Build verification
 
 - **Each change:** `pnpm lint && pnpm typecheck && pnpm test` pass locally and in GitHub Actions CI, with integration tests against Postgres.
 - **End to end:** `pnpm test:e2e` (Playwright) runs locally and as its own CI job. It covers user creation, the forced password change, plan, EOD, tick and the lead's digest.

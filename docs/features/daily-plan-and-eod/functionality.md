@@ -52,7 +52,7 @@ The next morning, the plan form suggests the member's work items that were in th
 
 ## Yesterday's EOD and day lock (agent's call)
 
-- Until today's plan-due time, `/today` offers the EOD form for the previous working day if its plan was submitted and its EOD update is missing. A submitted EOD is not shown (user's call, 2026-12-08), nor is a plan that was never submitted (2026-12-09, `ISSUES.md` B2).
+- Until that day locks (the next working day's plan-due: today's on a working day, Monday's all weekend for a Friday; 2026-12-11, `ISSUES.md` B3), `/today` offers the EOD form for the previous working day if its plan was submitted and its EOD update is missing. A submitted EOD is not shown (user's call, 2026-12-08), nor is a plan that was never submitted (2026-12-09, `ISSUES.md` B2).
 - An EOD needs a submitted plan: submitting one for a plan that was never submitted fails with `VALIDATION` "Submit the plan before the EOD" (2026-12-09).
 - At plan-due, that day locks. Nothing is written when it locks. Entries still `planned` are shown and counted as `not_done`, with the note "no EOD", wherever they are read: the board, the work item's daily log, the EOD digest and the 30-day summary.
 - A day locks at the plan-due time of the next working day after it. Submitting or editing its EOD after that fails with `VALIDATION` "This day is locked".

@@ -63,19 +63,11 @@ import {
 } from "@/server/actions/work-items";
 import type { ActiveProjectMember, WorkItemDetail } from "@/server/queries/work-items";
 import type { WorkItemPermissions } from "@/server/work-item-permissions";
+import { FormError } from "@/components/register/form-error";
 
 /** "1 day", "1.5 days", "3 days". */
 function daysLabel(days: number): string {
   return `${days} ${days === 1 ? "day" : "days"}`;
-}
-
-function ErrorAlert({ error, className }: { error: string | null; className?: string }) {
-  if (!error) return null;
-  return (
-    <p role="alert" className={cn("border-l-2 border-destructive py-1 pl-3 text-sm text-destructive", className)}>
-      {error}
-    </p>
-  );
 }
 
 /** Column heads of a ruled table: small tracked capitals, no fill. */
@@ -126,7 +118,7 @@ function Section({
  * Edit, Cancel / Un-cancel and Delete show only when the server worked out (`workItemPermissions`)
  * that the actor may use them: `workItem.edit`, i.e. the reporter, leads, WS admins and the Super
  * Admin. The server still checks, so a stale page gets its `NOT_FOUND` as a toast and in the
- * `ErrorAlert`. Cancel and Delete ask first (ConfirmAction); the rest are easy to undo.
+ * `FormError`. Cancel and Delete ask first (ConfirmAction); the rest are easy to undo.
  */
 function WorkItemActions({
   item,
@@ -240,7 +232,7 @@ function WorkItemActions({
           />
         )}
       </div>
-      <ErrorAlert error={error} />
+      <FormError error={error} />
     </div>
   );
 }
@@ -342,7 +334,7 @@ function WorkItemDetailsSection({ item, members, canAssign }: { item: WorkItemDe
             </NativeSelect>
           </div>
         )}
-        <ErrorAlert error={error} />
+        <FormError error={error} />
         <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] border-t text-sm [&>dd]:border-b [&>dd]:py-2 [&>dt]:border-b [&>dt]:py-2">
           {!canAssign && (
             <>
@@ -412,7 +404,7 @@ function WorkItemTags({ item, canTag }: { item: WorkItemDetail; canTag: boolean 
             ))}
           </div>
         )}
-        <ErrorAlert error={error} />
+        <FormError error={error} />
       </div>
     </Section>
   );
@@ -421,7 +413,7 @@ function WorkItemTags({ item, canTag }: { item: WorkItemDetail; canTag: boolean 
 /**
  * Re-estimate dialog (Task 4.7). Rendered regardless of the actor's role (same choice as the other
  * controls on this page): `workItem.reEstimate` is narrower than `project.view`, so a denied actor
- * sees the form but gets the server's `VALIDATION`/`NOT_FOUND` in `ErrorAlert`.
+ * sees the form but gets the server's `VALIDATION`/`NOT_FOUND` in `FormError`.
  */
 function ReEstimateDialog({ item, itemKey }: { item: WorkItemDetail; itemKey: string }) {
   const { run, submitting, error, clearError } = useAction();
@@ -480,7 +472,7 @@ function ReEstimateDialog({ item, itemKey }: { item: WorkItemDetail; itemKey: st
             <Label htmlFor={ids.reason}>Reason</Label>
             <Textarea id={ids.reason} required maxLength={1000} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
-          <ErrorAlert error={error} />
+          <FormError error={error} />
           <DialogFooter>
             <Button type="button" variant="outline" disabled={submitting} onClick={() => setOpen(false)}>
               Cancel
@@ -639,7 +631,7 @@ function WorkItemAddNote({ item }: { item: WorkItemDetail }) {
           Add note
         </Button>
       </div>
-      <ErrorAlert error={error} />
+      <FormError error={error} />
     </form>
   );
 }
@@ -689,7 +681,7 @@ function WorkItemNoteItem({
           {note.oldEstimateDays} → {note.newEstimateDays === null ? "-" : daysLabel(note.newEstimateDays)}
         </p>
       )}
-      <ErrorAlert error={error} className="mt-2" />
+      <FormError error={error} className="mt-2" />
       <AlertDialog open={confirming} onOpenChange={(next) => !submitting && setConfirming(next)}>
         <AlertDialogContent>
           <AlertDialogHeader>

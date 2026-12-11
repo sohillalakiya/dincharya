@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/format";
 import { useAction } from "@/lib/use-action";
 import { resolveBlockerAction } from "@/server/actions/blockers";
 import type { WorkItemDetail } from "@/server/queries/work-items";
+import { FormError } from "@/components/register/form-error";
 
 /**
  * One blocker row: who raised it, when, the description, and, for an open blocker the actor may
@@ -53,11 +54,7 @@ function BlockerRowView({
           Resolved by {blocker.resolvedByName} &middot; {formatDateTime(blocker.resolvedAt, timezone)}
         </p>
       )}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormError error={error} />
     </li>
   );
 }
