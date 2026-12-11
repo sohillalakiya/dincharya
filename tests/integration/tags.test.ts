@@ -2,9 +2,9 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, test } from "vitest";
 import { TAG_COLORS } from "@/lib/tags";
 import { db } from "@/server/db";
-import { tags, workItemTags } from "@/server/db/schema";
+import { tags, workItems, workItemTags } from "@/server/db/schema";
 import { listWorkItems } from "@/server/queries/work-items";
-import { deleteTag, recolorTag, renameTag, searchTags, setItemTags } from "@/server/services/tags";
+import { deleteTag, listTagUsage, recolorTag, renameTag, searchTags, setItemTags } from "@/server/services/tags";
 import { actorFor } from "../helpers/actors";
 import { resetDb } from "../helpers/db";
 import { makeMember, makeOrg, makeProject, makeUser, makeWorkItem, makeWorkspace } from "../helpers/factories";
@@ -184,5 +184,23 @@ describe("listWorkItems tag filter (regression)", () => {
     const rows = await listWorkItems(db, await actorFor(db, reporter.id), webDev.id, { tagIds: [tag1.id, tag2.id] });
     expect(rows.map((r) => r.id).sort()).toEqual([itemA.id, itemB.id].sort());
     expect(rows.some((r) => r.id === itemC.id)).toBe(false);
+  });
+});
+
+describe("listTagUsage (the Tags tab)", () => {
+  test("counts the live work items using each tag, not deleted ones (ISSUES.md B5)", async () => {
+    const { org, web, webDev, reporter } = await setup();
+    const actor = await actorFor(db, reporter.id);
+    const kept = await makeWorkItem(db, { orgId: org.id, projectId: webDev.id, reporterId: reporter.id, number: 1 });
+    const deleted = await makeWorkItem(db, { orgId: org.id, projectId: webDev.id, reporterId: reporter.id, number: 2 });
+    await setItemTags(db, actor, { workItemId: kept.id, names: ["frontend"] });
+    await setItemTags(db, actor, { workItemId: deleted.id, names: ["frontend", "legacy"] });
+    await db.update(workItems).set({ deletedAt: new Date() }).where(eq(workItems.id, deleted.id));
+
+    const rows = await listTagUsage(db, web.id);
+    expect(rows.map((r) => [r.name, r.itemCount])).toEqual([
+      ["frontend", 1],
+      ["legacy", 0],
+    ]);
   });
 });

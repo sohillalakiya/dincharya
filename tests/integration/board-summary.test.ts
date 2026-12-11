@@ -67,6 +67,16 @@ describe("getBoardSummary", () => {
     expect(rows.find((r) => r.userId === wendy.id)).toBeUndefined();
   });
 
+  test("the name link goes to the last day with a submitted plan, not a later draft (ISSUES.md B7)", async () => {
+    const { ws, project, asha, leo } = await setup();
+    await makeDayPlan(db, { orgId: ws.orgId, userId: asha.id, projectId: project.id, date: "2026-11-30", planSubmittedAt: new Date("2026-11-30T04:00:00Z") });
+    await makeDayPlan(db, { orgId: ws.orgId, userId: asha.id, projectId: project.id, date: "2026-12-01" });
+
+    const rows = await getBoardSummary(db, await actorFor(db, leo.id), { wsSlug: "web-team", key: "WEB", now: NOW });
+    expect(rows.find((r) => r.userId === asha.id)?.lastPlanDate).toBe("2026-11-30");
+    expect(rows.find((r) => r.userId === leo.id)?.lastPlanDate).toBeNull();
+  });
+
   test("an item completed in range then reopened (completedAt cleared) is not counted", async () => {
     const { ws, project, asha, leo } = await setup();
     const item = await makeWorkItem(db, { orgId: ws.orgId, projectId: project.id, reporterId: asha.id, assigneeId: asha.id, number: 1 });

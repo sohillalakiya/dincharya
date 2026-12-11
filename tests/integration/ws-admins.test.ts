@@ -92,6 +92,31 @@ describe("ws-admins", () => {
     });
   });
 
+  describe("createWsAdmin scope (ISSUES.md B6)", () => {
+    test("a workspace or an existing account in another organisation is NOT_FOUND; the email is trimmed", async () => {
+      const org = await makeOrg(db);
+      const other = await makeOrg(db);
+      const superAdmin = await makeUser(db, { orgId: org.id, isSuperAdmin: true });
+      const actor = await actorFor(db, superAdmin.id);
+      const ws = await makeWorkspace(db, { orgId: org.id, slug: "ours" });
+      const theirWs = await makeWorkspace(db, { orgId: other.id, slug: "theirs" });
+      const outsider = await makeUser(db, { orgId: other.id, email: "outsider@other.test" });
+      const insider = await makeUser(db, { orgId: org.id, email: "insider@demo.test" });
+
+      await expect(
+        createWsAdmin(db, actor, { workspaceId: theirWs.id, name: "X", email: "new@demo.test", tempPassword: "a-temp-password" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      await expect(
+        createWsAdmin(db, actor, { workspaceId: ws.id, name: "X", email: "outsider@other.test", tempPassword: "a-temp-password" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      const [stillOutside] = await db.select().from(workspaceMembers).where(eq(workspaceMembers.userId, outsider.id));
+      expect(stillOutside).toBeUndefined();
+
+      const { userId } = await createWsAdmin(db, actor, { workspaceId: ws.id, name: "X", email: "  Insider@Demo.test ", tempPassword: "a-temp-password" });
+      expect(userId).toBe(insider.id);
+    });
+  });
+
   describe("setWorkspaceRole", () => {
     test("demoting clears workspace.manage but keeps project memberships", async () => {
       const org = await makeOrg(db);

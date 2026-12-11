@@ -9,7 +9,7 @@ One function, `runDueChecks(now)`, runs **every 2 hours**. How it is called depe
 | Host | Trigger |
 |---|---|
 | Vercel Hobby (pilot) | A GitHub Actions scheduled workflow calls `POST /api/cron/tick` every 2 hours (agent's call). Vercel Hobby cron runs at most once a day, so it cannot be used. Fallback: cron-job.org. See [configuration.md](configuration.md#github-actions). |
-| Vercel Pro | Vercel Cron on the same 2-hour schedule. Vercel Cron sends `GET`, and the route has only `POST`, so this needs a `GET` handler first (not built). |
+| Vercel Pro | Vercel Cron on the same 2-hour schedule. Vercel Cron sends `GET`; the route answers `GET` the same way as `POST`, with the same `CRON_SECRET` check (added 2026-12-11, `ISSUES.md` B8), so only `vercel.json`'s `crons` entry is missing. |
 | Own server (Docker) | `pnpm tick:loop` in a container calls the function on the same schedule. |
 | Local development | `pnpm tick` runs once (optional `--at` time). `pnpm tick:loop` repeats every 2 hours. |
 
