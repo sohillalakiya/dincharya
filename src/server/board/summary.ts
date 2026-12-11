@@ -125,9 +125,9 @@ export type SummaryRow = {
   overruns: number;
   blockersRaised: number;
   /**
-   * The most recent date in range with a `day_plans` row for this member (submitted or not), or
+   * The most recent date in range with a submitted plan for this member (a no-work day counts), or
    * `null` if none — Task 7.5 links the member's name on the Summary tab to the Day tab at this
-   * date.
+   * date. Drafts don't count: the Day tab shows only submitted plans (`ISSUES.md` B7).
    */
   lastPlanDate: string | null;
 };
@@ -193,8 +193,8 @@ export function computeMemberSummary(input: SummaryInput): SummaryRow {
   const blockersRaised = blockersRaisedOn.filter((d) => dateSet.has(d)).length;
 
   let lastPlanDate: string | null = null;
-  for (const d of plansByDate.keys()) {
-    if (lastPlanDate === null || d > lastPlanDate) lastPlanDate = d;
+  for (const [d, plan] of plansByDate) {
+    if (plan.planSubmittedAt && (lastPlanDate === null || d > lastPlanDate)) lastPlanDate = d;
   }
 
   return {

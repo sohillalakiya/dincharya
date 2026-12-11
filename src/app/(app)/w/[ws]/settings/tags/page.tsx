@@ -1,10 +1,9 @@
-import { count, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { assertCan } from "@/server/authz";
 import { db } from "@/server/db";
-import { tags, workItemTags } from "@/server/db/schema";
 import { getWorkspaceBySlug } from "@/server/queries/workspaces";
 import { AppError } from "@/server/result";
+import { listTagUsage } from "@/server/services/tags";
 import { requireActor } from "@/server/session";
 import { RuledSection } from "@/components/register/ruled-section";
 import { TagsTable } from "./tags-tab";
@@ -21,13 +20,7 @@ export default async function TagsPage({ params }: { params: Promise<{ ws: strin
     const workspace = await getWorkspaceBySlug(db, actor, ws);
     assertCan(actor, "tag.manage", { type: "workspace", workspaceId: workspace.id });
 
-    rows = await db
-      .select({ id: tags.id, name: tags.name, color: tags.color, itemCount: count(workItemTags.id) })
-      .from(tags)
-      .leftJoin(workItemTags, eq(workItemTags.tagId, tags.id))
-      .where(eq(tags.workspaceId, workspace.id))
-      .groupBy(tags.id, tags.name, tags.color)
-      .orderBy(tags.name);
+    rows = await listTagUsage(db, workspace.id);
   } catch (error) {
     if (error instanceof AppError && error.code === "NOT_FOUND") notFound();
     throw error;

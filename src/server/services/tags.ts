@@ -1,9 +1,9 @@
-import { and, asc, eq, ilike, inArray } from "drizzle-orm";
+import { and, asc, count, eq, ilike, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { isValidTagName, normalizeTagName, TAG_COLORS } from "@/lib/tags";
 import { assertCan } from "@/server/authz";
 import type { createDb } from "@/server/db";
-import { tags, workItemTags } from "@/server/db/schema";
+import { tags, workItems, workItemTags } from "@/server/db/schema";
 import type { ProjectTag } from "@/server/queries/work-items";
 import { AppError } from "@/server/result";
 import type { Actor } from "@/server/session";
@@ -151,4 +151,19 @@ export async function searchTags(db: Db, actor: Actor, workspaceId: string, q?: 
     .from(tags)
     .where(and(...conditions))
     .orderBy(asc(tags.name));
+}
+
+/**
+ * A workspace's tags, by name, each with how many work items use it: the Tags tab and its delete
+ * confirmation. Deleted items don't count (`ISSUES.md` B5). No permission check: the page has made it.
+ */
+export async function listTagUsage(db: Db, workspaceId: string): Promise<Array<{ id: string; name: string; color: string; itemCount: number }>> {
+  return db
+    .select({ id: tags.id, name: tags.name, color: tags.color, itemCount: count(workItems.id) })
+    .from(tags)
+    .leftJoin(workItemTags, eq(workItemTags.tagId, tags.id))
+    .leftJoin(workItems, and(eq(workItems.id, workItemTags.workItemId), isNull(workItems.deletedAt)))
+    .where(eq(tags.workspaceId, workspaceId))
+    .groupBy(tags.id, tags.name, tags.color)
+    .orderBy(tags.name);
 }

@@ -19,11 +19,15 @@ import {
 } from "../services/users";
 import { searchUsersToAdd } from "../queries/workspace-members";
 
+// The same limits as `createUserSchema` (`ISSUES.md` B6).
 const createWsAdminSchema = z.object({
   workspaceId: z.string(),
-  name: z.string().trim().min(1, "Name is required"),
-  email: z.string().email(),
-  tempPassword: z.string().min(10, "Password must be at least 10 characters"),
+  name: userNameSchema,
+  email: z.string().trim().toLowerCase().email(),
+  tempPassword: z
+    .string()
+    .min(10, "Password must be at least 10 characters")
+    .max(128, "Password must be at most 128 characters"),
 });
 
 export const createWsAdminAction = defineAction(createWsAdminSchema, async (actor, input) => {

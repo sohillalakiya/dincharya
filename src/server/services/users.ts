@@ -49,19 +49,24 @@ export async function createWsAdmin(
   { workspaceId, name, email, tempPassword }: { workspaceId: string; name: string; email: string; tempPassword: string },
 ): Promise<{ userId: string }> {
   assertCan(actor, "wsAdmin.manage", { type: "org" });
+  // The same scope checks as `createUser` (`ISSUES.md` B6): the workspace and any existing account
+  // must be in the actor's organisation; to anyone else they don't exist.
+  await assertWorkspaceInOrg(db, actor, workspaceId);
 
-  const normalizedEmail = email.toLowerCase();
-  const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.email, normalizedEmail));
+  const normalizedEmail = email.trim().toLowerCase();
+  const [existing] = await db.select({ id: user.id, orgId: user.orgId }).from(user).where(eq(user.email, normalizedEmail));
 
   let userId: string;
   if (existing) {
+    if (existing.orgId !== actor.orgId) throw new AppError("NOT_FOUND", "Not found");
     userId = existing.id;
   } else {
+    await assertPasswordLength(tempPassword);
     const created = await auth.api.createUser({
       body: {
         email: normalizedEmail,
         password: tempPassword,
-        name,
+        name: name.trim(),
         data: { orgId: actor.orgId, isSuperAdmin: false, mustChangePassword: true },
       },
     });
