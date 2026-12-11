@@ -43,6 +43,13 @@
       "when": 1796968613305,
       "tag": "0005_oauth",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796972574605,
+      "tag": "0006_oauth_client_disconnected",
+      "breakpoints": true
     }
   ]
 }

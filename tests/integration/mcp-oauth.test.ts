@@ -39,6 +39,9 @@ const REDIRECT = "http://localhost:9999/callback";
 function authRequest(path: string, init: RequestInit & { cookie?: string } = {}) {
   const headers = new Headers(init.headers);
   if (init.cookie) headers.set("cookie", init.cookie);
+  // Each request from its own address: Better Auth allows 5 registrations a minute per IP, and these
+  // tests register many apps.
+  headers.set("x-forwarded-for", `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`);
   return auth.handler(new Request(`${BASE}/api/auth${path}`, { ...init, headers }));
 }
 
@@ -55,8 +58,8 @@ async function setup() {
   return { org, ws, project, asha: { id: created.user.id, email, password } };
 }
 
-/** The whole sign-in an app such as claude.ai goes through; returns its tokens. */
-async function connectApp(asha: { email: string; password: string }) {
+/** The sign-in an app such as claude.ai goes through, up to the code it gets back. */
+async function authorizeApp(asha: { email: string; password: string }, opts: { scope?: string } = {}) {
   const registered = await authRequest("/oauth2/register", {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -84,7 +87,7 @@ async function connectApp(asha: { email: string; password: string }) {
       response_type: "code",
       client_id: clientId,
       redirect_uri: REDIRECT,
-      scope: "mcp offline_access",
+      scope: opts.scope ?? "mcp offline_access",
       state: "s1",
       code_challenge: challenge,
       code_challenge_method: "S256",
@@ -107,19 +110,29 @@ async function connectApp(asha: { email: string; password: string }) {
   const back = new URL(url);
   expect(`${back.origin}${back.pathname}`).toBe(REDIRECT);
   expect(back.searchParams.get("state")).toBe("s1");
+  return { clientId, code: back.searchParams.get("code") ?? "", verifier };
+}
 
-  const token = await authRequest("/oauth2/token", {
+/** Exchanges a code for tokens, as the app's server does. */
+function exchange(clientId: string, code: string, verifier: string) {
+  return authRequest("/oauth2/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       grant_type: "authorization_code",
-      code: back.searchParams.get("code") ?? "",
+      code,
       redirect_uri: REDIRECT,
       client_id: clientId,
       code_verifier: verifier,
       resource: MCP_RESOURCE,
     }),
   });
+}
+
+/** The whole sign-in; returns the app's tokens. */
+async function connectApp(asha: { email: string; password: string }, opts: { scope?: string } = {}) {
+  const { clientId, code, verifier } = await authorizeApp(asha, opts);
+  const token = await exchange(clientId, code, verifier);
   expect(token.status).toBe(200);
   const tokens = (await token.json()) as { access_token: string; refresh_token?: string };
   return { clientId, tokens };
@@ -199,13 +212,54 @@ describe("OAuth sign-in for AI apps (M2)", () => {
     expect(server.code_challenge_methods_supported).toContain("S256");
   });
 
+  test("Disconnect also kills a code the app held back, and a token is useless without the person's consent", async () => {
+    const { asha } = await setup();
+    const { clientId } = await connectApp(asha);
+    // A second code, not exchanged yet, then Disconnect.
+    const held = await authorizeApp(asha);
+    expect(held.clientId).not.toBe(clientId); // each authorizeApp registers anew
+    const actor = await actorFor(db, asha.id);
+    await disconnectApp(db, actor, { clientId: held.clientId });
+    const late = await exchange(held.clientId, held.code, held.verifier);
+    expect(late.ok).toBe(false);
+    expect(await db.select().from(oauthAccessToken).where(eq(oauthAccessToken.clientId, held.clientId))).toEqual([]);
+
+    // Belt and braces: a token minted without a consent behind it (as a held code would give) is refused.
+    const { tokens } = await connectApp(asha);
+    const [{ clientId: id2 }] = await db.select({ clientId: oauthAccessToken.clientId }).from(oauthAccessToken).where(eq(oauthAccessToken.token, hashToken(tokens.access_token.slice(4))));
+    await db.delete(oauthConsent).where(eq(oauthConsent.clientId, id2));
+    expect(await resolveOAuthActor(db, `Bearer ${tokens.access_token}`, new Date())).toBeNull();
+  });
+
+  test("a token without the mcp scope is refused, and the rate limit is per app and person", async () => {
+    const { asha } = await setup();
+    const narrow = await connectApp(asha, { scope: "offline_access" });
+    expect(await resolveOAuthActor(db, `Bearer ${narrow.tokens.access_token}`, new Date())).toBeNull();
+
+    const { clientId, tokens } = await connectApp(asha);
+    const resolved = await resolveOAuthActor(db, `Bearer ${tokens.access_token}`, new Date());
+    expect(resolved?.tokenKey).toBe(`oauth:${clientId}:${asha.id}`);
+  });
+
+  test("the plugin's unused client and consent endpoints are switched off", async () => {
+    for (const path of ["/oauth2/create-client", "/oauth2/delete-consent", "/oauth2/update-consent", "/oauth2/get-clients"]) {
+      const res = await authRequest(path, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+      expect(res.status, path).toBe(404);
+    }
+  });
+
   test("the tick's prune removes self-registered apps nobody allowed after a day, and keeps allowed ones", async () => {
     const { asha } = await setup();
     const { clientId } = await connectApp(asha);
     await db.insert(oauthClient).values({ id: randomUUID(), clientId: "unused", redirectUris: [REDIRECT], createdAt: new Date(Date.now() - 2 * 86_400_000) });
     await db.update(oauthClient).set({ createdAt: new Date(Date.now() - 2 * 86_400_000) }).where(eq(oauthClient.clientId, clientId));
 
+    // A disconnected app is kept, so it can reconnect with the client id it holds.
+    const gone = await connectApp(asha);
+    await disconnectApp(db, await actorFor(db, asha.id), { clientId: gone.clientId });
+    await db.update(oauthClient).set({ createdAt: new Date(Date.now() - 2 * 86_400_000) }).where(eq(oauthClient.clientId, gone.clientId));
+
     expect(await pruneUnusedOAuthClients(db, new Date())).toBe(1);
-    expect((await db.select({ clientId: oauthClient.clientId }).from(oauthClient)).map((r) => r.clientId)).toEqual([clientId]);
+    expect((await db.select({ clientId: oauthClient.clientId }).from(oauthClient)).map((r) => r.clientId).sort()).toEqual([clientId, gone.clientId].sort());
   });
 });

@@ -40,6 +40,9 @@ export const oauthClient = pgTable(
     requirePKCE: boolean("require_pkce"),
     referenceId: text("reference_id"),
     metadata: jsonb("metadata"),
+    // Ours, not the plugin's: when a person last disconnected the app. Such an app was in use, so the
+    // tick keeps it and the app can reconnect with the client id it holds.
+    disconnectedAt: timestamp("disconnected_at", { withTimezone: true }),
   },
   (t) => [index("oauth_client_user_id_idx").on(t.userId)],
 );
