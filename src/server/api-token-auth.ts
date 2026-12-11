@@ -18,12 +18,12 @@ export async function resolveTokenActor(
   db: Db,
   authorization: string | null,
   now: Date,
-): Promise<{ actor: Actor; tokenId: string } | null> {
+): Promise<{ actor: Actor; tokenId: string; tokenKey: string; tokenLabel: string } | null> {
   const token = parseBearer(authorization);
   if (!token) return null;
 
   const [row] = await db
-    .select({ id: apiTokens.id, userId: apiTokens.userId, lastUsedAt: apiTokens.lastUsedAt })
+    .select({ id: apiTokens.id, userId: apiTokens.userId, name: apiTokens.name, lastUsedAt: apiTokens.lastUsedAt })
     .from(apiTokens)
     .where(
       and(
@@ -45,5 +45,5 @@ export async function resolveTokenActor(
       .where(and(eq(apiTokens.id, row.id), or(isNull(apiTokens.lastUsedAt), lt(apiTokens.lastUsedAt, staleBefore))));
   }
 
-  return { actor, tokenId: row.id };
+  return { actor, tokenId: row.id, tokenKey: `api:${row.id}`, tokenLabel: row.name };
 }

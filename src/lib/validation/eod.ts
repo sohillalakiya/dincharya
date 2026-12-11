@@ -26,6 +26,8 @@ export const submitEodSchema = z.object({
   dayPlanId: z.string(),
   rows: z.array(eodRowSchema).min(1),
   now: z.date(),
+  /** Set by the MCP `submit_eod` tool only, so the Board can print "via assistant" (`ISSUES.md` M3). */
+  viaAssistant: z.boolean().optional(),
 });
 export type SubmitEodInput = z.infer<typeof submitEodSchema>;
-export const submitEodActionSchema = submitEodSchema.omit({ now: true });
+export const submitEodActionSchema = submitEodSchema.omit({ now: true, viaAssistant: true });

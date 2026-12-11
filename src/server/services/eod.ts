@@ -60,7 +60,7 @@ async function loadWorkspaceAndHolidays(
 export async function submitEod(db: Db, actor: Actor, input: unknown) {
   const parsed = submitEodSchema.safeParse(input);
   if (!parsed.success) throw new AppError("VALIDATION", parsed.error.issues[0]?.message ?? "Invalid input");
-  const { dayPlanId, rows, now } = parsed.data;
+  const { dayPlanId, rows, now, viaAssistant = false } = parsed.data;
 
   const [dayPlan] = await db
     .select()
@@ -178,7 +178,12 @@ export async function submitEod(db: Db, actor: Actor, input: unknown) {
     // and its whole transaction rolls back.
     const [row] = await tx
       .update(dayPlans)
-      .set({ eodSubmittedAt: now, lateEod: isWorkingDay(ws, dayPlan.date, holidaySet) && isPastDue(ws, "eod", now, dayPlan.date), updatedAt: now })
+      .set({
+        eodSubmittedAt: now,
+        lateEod: isWorkingDay(ws, dayPlan.date, holidaySet) && isPastDue(ws, "eod", now, dayPlan.date),
+        eodByAssistant: viaAssistant,
+        updatedAt: now,
+      })
       .where(and(eq(dayPlans.id, dayPlanId), isNull(dayPlans.eodSubmittedAt)))
       .returning();
     if (!row) throw new AppError("VALIDATION", ALREADY_SUBMITTED);

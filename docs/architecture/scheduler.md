@@ -55,6 +55,10 @@ With 2 hours between runs, a workspace whose EOD-due is after the last run of th
 
 A failure in one workspace (for example an unknown timezone) is logged and reported as `error` on that workspace in the JSON summary. It does not stop the checks for the other workspaces. The tick then answers 500 with the full summary, so the workflow's `curl --fail-with-body` fails, still printing it, and the GitHub Actions run turns red (2026-12-11, `ISSUES.md` B4). The summary in the run's log names the failing workspace.
 
+## Housekeeping (2026-12-11)
+
+After the workspaces, every tick deletes AI assistant rows it no longer needs: rate-limit windows older than an hour (`mcp_rate_limits`) and write log rows older than 90 days (`mcp_write_log`). See [mcp](../features/mcp/functionality.md). A failure here is logged and never fails the tick.
+
 ## Database compute budget
 
 Neon Free stops the database after 5 minutes without queries and gives 100 CU-hours per project per month (about 400 hours at the smallest size, 0.25 CU). A run every 5 minutes would keep it awake all month, about 180 CU-hours. With 12 runs a day, each waking the database for about 5 minutes, the scheduler uses about 30 hours a month, about 7.5 CU-hours, plus normal daytime use. Sources: https://neon.com/docs/introduction/plans , https://neon.com/pricing (checked 2026-12-02).

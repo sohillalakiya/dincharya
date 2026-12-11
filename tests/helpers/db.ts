@@ -5,6 +5,8 @@ export const testDb = createDb(process.env.TEST_DATABASE_URL!);
 
 const APP_AND_AUTH_TABLES = [
   "api_tokens",
+  "mcp_rate_limits",
+  "mcp_write_log",
   "account",
   "session",
   "user",

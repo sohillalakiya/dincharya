@@ -29,6 +29,13 @@
       "when": 1796906056036,
       "tag": "0003_work_item_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796961948317,
+      "tag": "0004_mcp_limits_and_log",
+      "breakpoints": true
     }
   ]
 }

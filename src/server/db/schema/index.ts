@@ -3,6 +3,7 @@ export * from "./auth";
 export * from "./blockers";
 export * from "./daily";
 export * from "./leave";
+export * from "./mcp";
 export * from "./notifications";
 export * from "./org";
 export * from "./scheduler";

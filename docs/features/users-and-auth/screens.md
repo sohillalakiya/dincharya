@@ -26,7 +26,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 - **Name:** editable, with **Save**. Saving shows a "Name updated" toast, and the header's name and initials change at once.
 - **Email:** shown greyed out, with the hint that it can't be changed.
 - Rules: [functionality.md](functionality.md#changing-your-own-name-users-call-2026-12-08).
-- **AI assistant access** (2026-12-10): below the details, the person's tokens for AI assistants, with **New token** and **Revoke**. See [mcp](../mcp/screens.md).
+- **AI assistant access** (2026-12-10): below the details, the person's tokens for AI assistants, with **New token** and **Revoke**, and their Recent activity (2026-12-11). See [mcp](../mcp/screens.md).
 
 ## `/admin`: Workspace admins section (Super Admin only)
 

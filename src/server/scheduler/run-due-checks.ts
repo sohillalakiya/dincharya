@@ -32,6 +32,8 @@ import { getDaysWorked } from "@/server/queries/work-items";
 import { isLocked, isPastDue, isWorkingDay, localDate, previousWorkingDay, type WsClock } from "@/server/time";
 import { buildDigest } from "./digest";
 import { getEligibleMembers } from "./eligible";
+import { pruneMcpRateLimits } from "@/server/mcp/rate-limit";
+import { pruneMcpWriteLog } from "@/server/services/mcp-activity";
 
 type Db = ReturnType<typeof createDb>;
 
@@ -95,6 +97,15 @@ export async function runDueChecks(now: Date, db: Db = defaultDb): Promise<TickS
       logError(`tick:${ws.id}`, error, { workspace: ws.slug });
       summary.workspaces.push({ slug: ws.slug, checks, error: error instanceof Error ? error.message : String(error) });
     }
+  }
+
+  // Housekeeping for the AI assistant endpoint (`ISSUES.md` M1, M3): old rate-limit windows and write
+  // log rows. A failure here is logged and never fails the tick: it isn't a workspace's check.
+  try {
+    const [windows, logRows] = await Promise.all([pruneMcpRateLimits(db, now), pruneMcpWriteLog(db, now)]);
+    if (windows + logRows > 0) logInfo("tick pruned mcp rows", { windows, logRows });
+  } catch (error) {
+    logError("tick:mcp-prune", error);
   }
 
   logInfo("tick finished", {

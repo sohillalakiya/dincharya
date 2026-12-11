@@ -196,7 +196,7 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
     },
     async ({ project: ref }, now) => {
       const project = await resolveProject(ctx, ref);
-      const plan = await submitPlan(ctx.db, ctx.actor, { projectId: project.id, now });
+      const plan = await submitPlan(ctx.db, ctx.actor, { projectId: project.id, now, viaAssistant: true });
       return {
         project: `${project.wsSlug}/${project.key}`,
         dayPlanId: plan.id,
@@ -219,7 +219,7 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
     },
     async ({ project: ref }, now) => {
       const project = await resolveProject(ctx, ref);
-      const plan = await markNoWork(ctx.db, ctx.actor, { projectId: project.id, now });
+      const plan = await markNoWork(ctx.db, ctx.actor, { projectId: project.id, now, viaAssistant: true });
       return { project: `${project.wsSlug}/${project.key}`, dayPlanId: plan.id, noWork: true };
     },
   );
@@ -271,6 +271,7 @@ export function registerWriteTools(server: McpServer, ctx: McpContext): void {
         dayPlanId,
         rows: rows.map(({ entry, ...row }) => ({ ...row, entryId: ids.get(entry)! })),
         now,
+        viaAssistant: true,
       });
       return { dayPlanId: plan.id, date: plan.date, eodSubmitted: true, late: plan.lateEod };
     },

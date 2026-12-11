@@ -1,3 +1,4 @@
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 import { expect, test } from "@playwright/test";
 import { ASHA_EMAIL, ASHA_PASSWORD } from "./fixtures";
 
@@ -8,7 +9,7 @@ test.beforeAll(async () => {
   await new Promise((resolve) => setTimeout(resolve, 10_500));
 });
 
-test("Asha creates an AI assistant token on /profile, sees it once, copies it and revokes it", async ({ page }) => {
+test("Asha creates an AI assistant token on /profile, sees it once, copies it, sees its activity and revokes it", async ({ page, baseURL }) => {
   await test.step("Asha logs in and opens her profile", async () => {
     await page.goto("/login");
     await page.getByLabel("Email").fill(ASHA_EMAIL);
@@ -48,6 +49,24 @@ test("Asha creates an AI assistant token on /profile, sees it once, copies it an
     await expect(page.getByText(`${token.slice(0, 8)}…`)).toBeVisible();
     await expect(page.getByText(token)).toHaveCount(0);
     await page.screenshot({ path: "test-results/api-tokens-list.png", fullPage: true });
+  });
+
+  await test.step("an assistant's call with the token shows under Recent activity (ISSUES.md M3)", async () => {
+    // A refused call: it is recorded, and changes nothing the later specs rely on.
+    const client = new Client({ name: "e2e", version: "1.0.0" });
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL("/api/mcp", baseURL), { requestInit: { headers: { Authorization: `Bearer ${token}` } } }),
+    );
+    const result = await client.callTool({ name: "add_plan_entry", arguments: { item: "WEB-999" } });
+    expect(result.isError).toBe(true);
+    await client.close();
+
+    await page.reload();
+    const activity = page.getByRole("list", { name: "Recent activity" });
+    const row = activity.locator("li").filter({ hasText: "add_plan_entry" });
+    await expect(row).toContainText("WEB-999");
+    await expect(row).toContainText("E2E laptop");
+    await expect(row).toContainText(/failed · [A-Z_]+/);
   });
 
   await test.step("revokes it after confirming", async () => {

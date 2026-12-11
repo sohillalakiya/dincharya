@@ -53,7 +53,7 @@ export async function reopenEmptiedPlans(tx: Tx, dayPlanIds: string[], now: Date
 
   await tx
     .update(dayPlans)
-    .set({ planSubmittedAt: null, latePlan: false, updatedAt: new Date() })
+    .set({ planSubmittedAt: null, latePlan: false, planByAssistant: false, updatedAt: new Date() })
     .where(inArray(dayPlans.id, emptied));
   return emptied;
 }

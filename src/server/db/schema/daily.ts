@@ -33,6 +33,10 @@ export const dayPlans = pgTable(
     eodSubmittedAt: timestamp("eod_submitted_at", { withTimezone: true }),
     latePlan: boolean("late_plan").notNull().default(false),
     lateEod: boolean("late_eod").notNull().default(false),
+    /** Submitted through an AI assistant (MCP `submit_plan`), shown on the Board as "via assistant". */
+    planByAssistant: boolean("plan_by_assistant").notNull().default(false),
+    /** Submitted through an AI assistant (MCP `submit_eod`). */
+    eodByAssistant: boolean("eod_by_assistant").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
