@@ -62,6 +62,7 @@ GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 | Route | Who | Feature doc |
 |---|---|---|
 | `/login`, `/change-password` | everyone | [users-and-auth](../features/users-and-auth/screens.md) |
+| `/oauth/consent?client_id=…&redirect_uri=…&sig=…` | a signed-in person an AI app sent to sign in: Allow or Deny the app | [mcp](../features/mcp/screens.md) |
 | `/` | everyone | redirects to `/today` |
 | `/admin` | Super Admin | [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md) |
 | `/today`, `/today?date=YYYY-MM-DD` (an earlier day, read-only) | every member | [daily-plan-and-eod](../features/daily-plan-and-eod/screens.md), [blockers](../features/blockers/screens.md) |
@@ -70,16 +71,17 @@ GitHub Actions cron ───>  POST /api/cron/tick  (every 2 h, bearer secret)
 | `/w/[ws]/p/[key]/work-items?type=&status=&priority=&tagIds=&assigneeId=<userId\|mine\|none>&createdFrom=&createdTo=&overEstimateOnly=1&page=&size=10\|25\|50`, `/w/[ws]/p/[key]/work-items/[number]` | project members (every item in their projects, user's call 2026-12-10), WS admins, Super Admin | [work-items](../features/work-items/screens.md) |
 | `/w/[ws]/settings/{users,projects,schedule,tags,holidays}` (`users` takes `?page=&size=`) and `/w/[ws]/settings/projects/[key]` (one project's members and leads); bare `/w/[ws]/settings` redirects to `users` | WS admins, Super Admin | tabs split across [users-and-auth](../features/users-and-auth/screens.md), [workspaces-and-projects](../features/workspaces-and-projects/screens.md), [work-items](../features/work-items/screens.md) (Tags), [leave-and-holidays](../features/leave-and-holidays/screens.md) |
 | `/leave` | every member | [leave-and-holidays](../features/leave-and-holidays/screens.md) |
-| `/profile` | every user: change your own name (the email is read-only); make and revoke AI assistant tokens | [users-and-auth](../features/users-and-auth/screens.md), [mcp](../features/mcp/screens.md) |
+| `/profile` | every user: change your own name (the email is read-only); make and revoke AI assistant tokens, see Recent activity, disconnect connected apps | [users-and-auth](../features/users-and-auth/screens.md), [mcp](../features/mcp/screens.md) |
 | header bell | every member | [notifications](../features/notifications/screens.md) |
-| `/api/auth/*` | Better Auth (login, logout, sessions) | [users-and-auth](../features/users-and-auth/functionality.md) |
+| `/api/auth/*` | Better Auth (login, logout, sessions), and its OAuth server for AI apps under `/api/auth/oauth2/*` (register, authorize, consent, token, revoke, introspect, userinfo; the client and consent management endpoints are switched off) | [users-and-auth](../features/users-and-auth/functionality.md), [mcp](../features/mcp/functionality.md#signing-in-with-oauth-2026-12-11-issuesmd-m2) |
+| `GET /.well-known/oauth-protected-resource[/api/mcp]`, `GET /.well-known/oauth-authorization-server[/api/auth]` | anyone (public, any origin): OAuth discovery | [mcp](../features/mcp/functionality.md#signing-in-with-oauth-2026-12-11-issuesmd-m2) |
 | `GET /api/notifications` | logged-in users | [notifications](../features/notifications/functionality.md) |
-| `POST /api/cron/tick` | GitHub Actions with the secret | [scheduler](scheduler.md) |
-| `POST /api/mcp` (also `GET`, `DELETE`) | AI assistants with a personal access token (`Authorization: Bearer dct_…`); stateless Streamable HTTP MCP server | [mcp](../features/mcp/functionality.md) |
+| `POST /api/cron/tick` (also `GET`, for Vercel Cron) | GitHub Actions with the secret | [scheduler](scheduler.md) |
+| `POST /api/mcp` (also `GET`, `DELETE`) | AI assistants with a personal access token (`Authorization: Bearer dct_…`) or an OAuth app's access token (`Bearer dca_…`); stateless Streamable HTTP MCP server, 60 requests a minute per token or app and person | [mcp](../features/mcp/functionality.md) |
 
 ## Out of scope
 
-Email, Slack and Teams, browser push, SSO, self sign-up, multi-organisation UI and billing, reports and analytics beyond the 30-day member summary, attachments, realtime (websockets), mobile app, i18n, audit log, data export, external monitoring.
+Email, Slack and Teams, browser push, SSO, self sign-up, multi-organisation UI and billing, reports and analytics beyond the 30-day member summary, attachments, realtime (websockets), mobile app, i18n, audit log (apart from the MCP write log, shown to each person on `/profile`), data export, external monitoring.
 
 ## Related docs
 

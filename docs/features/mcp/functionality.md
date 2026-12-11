@@ -6,7 +6,7 @@ Status (2026-12-10): built. Personal access tokens, the MCP server at `/api/mcp`
 
 ## Purpose (user's call, 2026-12-09)
 
-A member can run the daily cycle from an AI assistant (Claude Code, Claude Desktop, Cursor or any other MCP client): see their day, plan, post the EOD and raise blockers, and since 2026-12-11 reorder the plan, change an item's status, assignee, details or estimate, and record leave. Admin settings stay in the app. Dinacharya is the MCP **server**; it does not call other MCP servers. The assistant signs in with a **personal access token** the member makes on `/profile`, and acts as that member with exactly their rights. There is no OAuth sign-in yet.
+A member can run the daily cycle from an AI assistant (Claude Code, Claude Desktop, Cursor, Claude on claude.ai or any other MCP client): see their day, plan, post the EOD and raise blockers, and since 2026-12-11 reorder the plan, change an item's status, assignee, details or estimate, and record leave. Admin settings stay in the app. Dinacharya is the MCP **server**; it does not call other MCP servers. The assistant signs in with a **personal access token** the member makes on `/profile`, or, for apps that can't take a token such as claude.ai custom connectors, through **OAuth** (since 2026-12-11, see below), and acts as that member with exactly their rights.
 
 ## Personal access tokens
 
@@ -44,7 +44,7 @@ To connect Claude on the web: Settings → Connectors → Add custom connector, 
 ## What a token can do
 
 - Exactly what its owner can do in the app, through the same server code and permission checks (`can()`, `visibleWorkItem`, `canSeeWholeBoard`). A plain member's assistant sees only that member's own board row and work items. A token never adds rights.
-- Admin actions (users, projects, schedule, tags, holidays), leave, deleting and cancelling items are left out of MCP.
+- Admin actions (users, projects, schedule, tags, holidays), deleting and cancelling items are left out of MCP. Leave was added on 2026-12-11 (`ISSUES.md` M5), with the app's rules.
 
 ## The MCP server (`/api/mcp`)
 

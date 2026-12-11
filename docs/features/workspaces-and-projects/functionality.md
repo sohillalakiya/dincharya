@@ -17,7 +17,7 @@ Screens: [screens.md](screens.md). Shared rules: [auth-permissions.md](../../arc
 
 ## Workspace admins
 
-- The Super Admin assigns a workspace admin by email: an existing account with that email becomes an admin of the workspace, and a new email gets a new account with a temporary password. See [users-and-auth](../users-and-auth/screens.md).
+- The Super Admin assigns a workspace admin by email: an existing account with that email becomes an admin of the workspace, and a new email gets a new account with a temporary password. The workspace and an existing account must be in the Super Admin's organisation, as when adding a user; otherwise `NOT_FOUND` (2026-12-11, `ISSUES.md` B6). The email is trimmed and lower-cased; the name is 1 to 100 characters and the password 10 to 128. See [users-and-auth](../users-and-auth/screens.md).
 - The Super Admin can **demote** an admin to a plain member of the workspace, or **remove** them from the workspace (soft remove, as for any member).
 - A workspace admin cannot remove or demote another admin (agent's call).
 - A workspace admin can make a plain member of their workspace an admin, from the member's row menu (Make admin) or by choosing Role: Admin when creating or adding the user. The role defaults to Member. Only the Super Admin can make an admin a member again.

@@ -79,7 +79,7 @@ Every open blocker in the project the viewer may see, whatever its date (for a m
   - overruns
   - blockers raised
 - Columns can be sorted, so a lead can find, for example, the lowest on-time %.
-- Clicking a member's name opens the Day tab filtered to that member, at their most recent date with a day plan in the range. A tag filter carries over. A member with no day plan in the range has no link.
+- Clicking a member's name opens the Day tab filtered to that member, at their most recent date with a submitted plan (or a no-work day) in the range; an unsent draft doesn't count, since the Day tab doesn't show it (2026-12-11, `ISSUES.md` B7). A tag filter carries over. A member with no submitted plan in the range has no link.
 - A member sees only their own row. Leads, workspace admins and the Super Admin see every row.
 
 Metric definitions: [functionality.md](functionality.md#30-day-member-summary).

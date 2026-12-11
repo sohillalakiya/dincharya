@@ -1,17 +1,17 @@
 # Graph Report - dinacharya  (2026-12-11)
 
 ## Corpus Check
-- 446 files · ~309,371 words
+- 446 files · ~310,401 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 4 file(s) not represented in the graph (top: (none) 2, .example 1, .ico 1)
 
 ## Summary
-- 2678 nodes · 9719 edges · 119 communities (109 shown, 10 thin omitted)
+- 2678 nodes · 9718 edges · 119 communities (109 shown, 10 thin omitted)
 - Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 274 edges (avg confidence: 0.94)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7cae3de4`
+- Built from commit: `30e6023d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -149,16 +149,16 @@
 10. `FormError()` - 74 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Design inconsistencies` --references--> `FormError()`  [INFERRED]
-  ISSUES.md → src/components/register/form-error.tsx
-- `Operations and housekeeping` --references--> `createAndPlanWorkItem()`  [INFERRED]
-  ISSUES.md → src/server/services/day-plans.ts
-- `Acceptance criteria` --references--> `runDueChecks()`  [INFERRED]
-  docs/architecture/scheduler.md → src/server/scheduler/run-due-checks.ts
-- `Task 6.3: Yesterday section` --references--> `TodayView`  [INFERRED]
-  docs/sprints/sprint-06-eod-and-blockers.md → src/server/queries/today.ts
-- `Task 1.6: Result types` --references--> `fromZodError()`  [INFERRED]
-  docs/sprints/sprint-01-foundation.md → src/server/result.ts
+- `Capabilities and Constraints` --references--> `useAction()`  [INFERRED]
+  PRODUCT.md → src/lib/use-action.ts
+- `Roles and permissions` --references--> `can()`  [INFERRED]
+  README.md → src/server/authz.ts
+- `Running the scheduler locally` --references--> `runDueChecks()`  [INFERRED]
+  README.md → src/server/scheduler/run-due-checks.ts
+- `Contributing` --references--> `useAction()`  [INFERRED]
+  README.md → src/lib/use-action.ts
+- `Agent's calls` --references--> `useAction()`  [INFERRED]
+  docs/architecture/decisions.md → src/lib/use-action.ts
 
 ## Import Cycles
 - None detected.
@@ -610,16 +610,16 @@ Nodes (5): Concurrency, Error handling, Outputs by case, Server action results, 
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `AppError` connect `assertCan` to `services/users.ts`, `authz.test.ts`, `Empty`, `can`, `services/eod.ts`, `today.ts`, `server/seed-demo.ts`, `services/tags.ts`, `localDate`, `mcp/route.ts`, `mcp-oauth.test.ts`, `work-items/page.tsx`, `vitest`, `memberships.ts`, `AppError`, `queries/work-items.ts`, `actions/projects.ts`, `services/leave.ts`, `summary.ts`, `db/index.ts`, `actions/holidays.ts`, `result.ts`?**
-  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **What connects `RFC-8414`, `RFC-8414`, `RFC-8414` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `services/users.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.07450980392156863 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `vitest` to `mcp-limits-and-log.test.ts`, `authz.test.ts`, `today-sections.tsx`, `can`, `schema/index.ts`, `services/eod.ts`, `services/tags.ts`, `localDate`, `users-tab.tsx`, `validation/work-items.ts`, `mcp/route.ts`, `mcp-oauth.test.ts`, `package.json`, `fixtures.ts`, `work-items/page.tsx`, `Label`, `run-due-checks.test.ts`, `AppError`, `day-leaf.tsx`, `summary.ts`, `digest.test.ts`, `env.ts`, `lib/notifications.ts`, `db/index.ts`, `runDueChecks`, `result.ts`, `scripts/migrate-on-build.ts`, `scripts/seed-demo.ts`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+- **Why does `drizzle-orm` connect `schema/index.ts` to `services/users.ts`, `assertCan`, `mcp-limits-and-log.test.ts`, `Empty`, `services/eod.ts`, `today.ts`, `server/seed-demo.ts`, `services/tags.ts`, `localDate`, `mcp-oauth.test.ts`, `package.json`, `dependencies`, `fixtures.ts`, `run-due-checks.test.ts`, `vitest`, `memberships.ts`, `AppError`, `queries/work-items.ts`, `actions/projects.ts`, `services/leave.ts`, `summary.ts`, `db/index.ts`, `run-due-checks.ts`, `actions/holidays.ts`, `result.ts`, `scripts/migrate-on-build.ts`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Should `assertCan` be split into smaller, more focused modules?**
   _Cohesion score 0.11655874190564293 - nodes in this community are weakly interconnected._
-- **Why does `drizzle-orm` connect `schema/index.ts` to `services/users.ts`, `assertCan`, `mcp-limits-and-log.test.ts`, `Empty`, `services/eod.ts`, `today.ts`, `server/seed-demo.ts`, `services/tags.ts`, `localDate`, `mcp-oauth.test.ts`, `package.json`, `dependencies`, `fixtures.ts`, `run-due-checks.test.ts`, `vitest`, `memberships.ts`, `AppError`, `queries/work-items.ts`, `actions/projects.ts`, `services/leave.ts`, `summary.ts`, `db/index.ts`, `run-due-checks.ts`, `actions/holidays.ts`, `result.ts`, `scripts/migrate-on-build.ts`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `useAction()` connect `useAction` to `work-item-detail.tsx`, `Button`, `bell.tsx`, `useAction`, `pending.ts`, `Empty`, `Product`, `Label`, `Dinacharya`, `lucide-react`, `Decisions and sources`, `users-tab.tsx`, `eod-form.tsx`, `Design System: Dinacharya`?**
+  _High betweenness centrality (0.049) - this node is a cross-community bridge._
 - **Should `Button` be split into smaller, more focused modules?**
   _Cohesion score 0.08947368421052632 - nodes in this community are weakly interconnected._

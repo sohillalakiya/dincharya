@@ -58,8 +58,8 @@ Each entry in today's plan has a ⋯ menu with **Delete work item**, shown only 
 
 ## `/w/[ws]/settings`: Tags tab (workspace admins)
 
-- A list of the workspace's tags, each with its name, colour and the number of work items that use it.
+- A list of the workspace's tags, each with its name, colour and the number of work items that use it. Deleted work items are not counted (2026-12-11, `ISSUES.md` B5).
 - **Colour:** 8 preset swatches on each row (slate, red, orange, amber, green, teal, blue, purple); a click recolours the tag.
 - **Rename** (in the row's ⋯ menu): edit the name in place. A name that another tag already uses is rejected.
-- **Delete** (in the row's ⋯ menu): a confirmation shows how many work items use the tag. Deleting removes the tag from all of them.
+- **Delete** (in the row's ⋯ menu): a confirmation shows how many work items (not deleted) use the tag. Deleting removes the tag from all of them.
 - Tags are created from work items, not on this tab. With none yet, the tab says so.

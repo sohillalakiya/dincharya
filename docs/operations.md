@@ -54,7 +54,13 @@ To run a migration by hand (for example, to check one before merging), use Neon'
 DATABASE_URL='<Neon direct connection string>' pnpm db:migrate
 ```
 
-Migrations so far: `0000` (the schema), `0001_work_item_shared_at`, `0002_api_tokens` (2026-12-10, adds the `api_tokens` table for AI assistant tokens).
+Migrations so far, all applied on the pilot (checked 2026-12-11):
+- `0000` (the schema), `0001_work_item_shared_at`;
+- `0002_api_tokens` (2026-12-10): the `api_tokens` table for AI assistant tokens;
+- `0003_work_item_assignment` (2026-12-10): `work_items.assigned_by` and `assignee_ack_at`, for F1;
+- `0004_mcp_limits_and_log` (2026-12-11): `mcp_rate_limits`, `mcp_write_log`, and `day_plans.plan_by_assistant` / `eod_by_assistant`;
+- `0005_oauth` (2026-12-11): `oauth_client`, `oauth_access_token`, `oauth_refresh_token`, `oauth_consent`;
+- `0006_oauth_client_disconnected` (2026-12-11): `oauth_client.disconnected_at`.
 
 ## Read Vercel runtime logs
 
@@ -90,6 +96,14 @@ People make and revoke their own tokens on `/profile` ([mcp](features/mcp/functi
 - The owner revokes it on `/profile`. It stops working at once.
 - If the owner can't, an admin resets their password: a reset revokes all their tokens. Deactivating them blocks the tokens too.
 - Tokens start with `dct_`, so a secret scanner or a search for `dct_` finds leaked ones.
+
+Apps connected through OAuth (such as a claude.ai custom connector) are listed on the person's `/profile` under **Connected apps**:
+- The person disconnects an app there. Its tokens and unexchanged codes are deleted at once, and connecting again asks again.
+- An admin password reset or a deactivation disconnects every app the person connected.
+- OAuth access tokens start with `dca_` and refresh tokens with `dcr_`. Only their SHA-256 is stored.
+- Anyone may register an app (dynamic client registration), but nothing is granted until a person allows it. Apps nobody allowed are deleted by the tick a day later.
+
+What an assistant changed is listed on the person's `/profile` under **Recent activity** (the last 20 changes; rows are kept 90 days in `mcp_write_log`). Every MCP call, reads included, is also logged as `mcp tool call` in the Vercel runtime logs, with the tool, user and token key but not the input. Each token, or each app and person, may make 60 requests a minute; past that `/api/mcp` answers `429`.
 
 ## If Vercel suspends the Hobby project
 

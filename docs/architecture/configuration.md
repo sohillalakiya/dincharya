@@ -8,7 +8,7 @@ How the app is configured, set up locally and deployed for the pilot. Hosting an
 |---|---|---|---|
 | `DATABASE_URL` | app, migrations, seed | Postgres connection string. Local: the Docker Compose database. Pilot: the Neon connection string. Run migrations with Neon's direct (unpooled) string; they can fail through the pooler. | project owner |
 | `BETTER_AUTH_SECRET` | app | Random, at least 32 bytes, for example `openssl rand -base64 32`. Changing it logs everyone out. | project owner |
-| `BETTER_AUTH_URL` | app | Public base URL, for example `http://localhost:3000` or `https://<app>.vercel.app` | project owner |
+| `BETTER_AUTH_URL` | app | Public base URL, for example `http://localhost:3000` or `https://<app>.vercel.app`. It is also the OAuth issuer and the MCP resource (`<url>/api/mcp`) that AI apps sign in for, so it must be the URL people and apps use | project owner |
 | `CRON_SECRET` | app, GitHub Actions | Random, at least 32 bytes. The same value goes in Vercel and in the GitHub Actions secret. | project owner |
 | `TEST_DATABASE_URL` | tests only | The local `dinacharya_test` database, or the Postgres service in CI. Never the pilot database. | developer |
 | `ORG_NAME` | seed only | The organisation name | project owner |

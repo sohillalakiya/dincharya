@@ -8,6 +8,7 @@ Rules behind these screens: [functionality.md](functionality.md).
 - A wrong email or password shows one generic message, "Email or password is wrong", so the form does not reveal which accounts exist. A deactivated account gets the same message.
 - Too many attempts show "Too many attempts. Try again later." (Better Auth rate limit).
 - There is no sign-up link and no "forgot password" link. Admins create accounts and reset passwords.
+- Reached from an AI app's sign-in (OAuth, 2026-12-11), logging in carries on with that sign-in, to the consent page or back to the app, instead of opening Today. If that sign-in link is over 10 minutes old or was altered, the form says "This sign-in link has expired. Start connecting again from the app."
 - Log in keeps its spinner until Today replaces the page. Logging out lands here with a fresh form, never one still showing the last sign-in's spinner.
 
 ## `/change-password`

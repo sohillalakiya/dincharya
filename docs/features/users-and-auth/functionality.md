@@ -63,12 +63,12 @@ The same form changes a password voluntarily. It needs the current password, and
 - A Super Admin can reset anyone, including another Super Admin (from `/admin`).
 - A workspace admin can reset only plain users (not admins) whose every workspace membership is in workspaces that admin administers. A user in no workspace can be reset only by the Super Admin.
 - This limit stops an admin of workspace A from resetting the password of someone who is also in workspace B and then logging in as them there (agent's call, for security).
-- A reset revokes the user's open sessions (agent's call), and every AI assistant token they hold (2026-12-10; see [mcp](../mcp/functionality.md#when-a-token-stops-working)).
+- A reset revokes the user's open sessions (agent's call), every AI assistant token they hold (2026-12-10), and every app they connected through OAuth (2026-12-11; see [mcp](../mcp/functionality.md#when-a-token-stops-working)).
 - When no Super Admin can log in, an operator resets a password from a shell with `pnpm user:reset-password`. See [operations.md](../../operations.md#reset-a-password).
 
 ## Deactivation and reactivation
 
-- Deactivation uses Better Auth ban. The user cannot log in, and their open sessions and AI assistant tokens stop working. Reactivation brings the tokens back, unless they expired.
+- Deactivation uses Better Auth ban. The user cannot log in, and their open sessions and AI assistant tokens stop working. Reactivation brings the tokens back, unless they expired. Apps they connected through OAuth are disconnected for good (2026-12-11): they must be connected again.
 - Deactivated users are left out of scheduled checks. Their memberships, past plans and work items stay.
 - Reactivation lifts the ban. The user logs in with their existing password and keeps their memberships. An admin can reset the password as well if needed (agent's call).
 - The same limit as password reset applies to who can deactivate or reactivate whom. Nobody deactivates themselves.
@@ -146,5 +146,5 @@ The same form changes a password voluntarily. It needs the current password, and
 - [x] A Super Admin can make an existing account a Super Admin (its password and roles unchanged) or create a new one that must change its temporary password. A workspace admin can't (`NOT_FOUND`).
 - [x] Removing a Super Admin clears both flags and keeps their workspace roles. Nobody can remove themselves, the last active Super Admin can't be removed, and two Super Admins removing each other at once leave one of them.
 - [x] One Super Admin can reset another's password.
-- [x] A password reset revokes the person's AI assistant tokens; deactivation blocks them.
+- [x] A password reset revokes the person's AI assistant tokens; deactivation blocks them. Both disconnect the person's OAuth apps.
 - [x] Anyone can change their own name on `/profile`. The name is trimmed, the email is unchanged, and an empty or over-long name fails with `VALIDATION`.

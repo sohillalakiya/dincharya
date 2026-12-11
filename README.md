@@ -50,7 +50,7 @@ It works the same for engineering teams (developers, QA) and for non-engineering
 - **Blockers:** raise a blocker on a work item. It stays open until resolved, however many days pass.
 - **Leave** (`/leave`): record full-day or half-day leave, so you are not flagged for missing work.
 - **Profile** (`/profile`, from the user menu): change your own name. The email cannot be changed.
-- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. The assistant connects to the MCP server at `/api/mcp` and acts as you, with your rights: it can read your day, your work items and the project board, plan your day, submit the plan and the EOD, add work items and notes, and raise or resolve blockers. Admin tasks stay in the app.
+- **AI assistant access** (on `/profile`): make a personal token to connect an AI assistant such as Claude Code, with the command to paste shown once, and revoke it at any time. Apps that sign in with OAuth, such as a Claude custom connector on claude.ai, need only the URL: you log in and allow them, and they are listed under **Connected apps** with Disconnect. Either way the assistant connects to the MCP server at `/api/mcp` and acts as you, with your rights: it can read your day, your work items, your leave and the project board, plan and reorder your day, submit the plan and the EOD (asking you to confirm the EOD where the app supports it), add, edit, re-estimate and reassign work items, change their status, add notes, raise or resolve blockers, and record leave. Each change it makes is listed under **Recent activity** on `/profile`, the Board marks a plan or EOD sent "via assistant", and each token or app may make 60 requests a minute. Admin tasks stay in the app.
 - **Notification bell:** in-app alerts for blockers, assignments, notes and reminders.
 - **Light and dark themes**, switched from the user menu.
 
@@ -291,7 +291,8 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 .
 ├── src/
 │   ├── app/                Next.js App Router
-│   │   ├── (auth)/         login and change-password
+│   │   ├── (auth)/         login, change-password and the OAuth consent page (oauth/consent)
+│   │   ├── .well-known/    OAuth discovery for AI apps (protected resource and authorization server metadata)
 │   │   ├── (app)/          today, leave, profile, admin, and w/[ws]/… (project, board, work items, settings)
 │   │   └── api/            Better Auth, the notification bell, the cron tick and the MCP server (mcp/)
 │   ├── components/         feature UI (today, board, work-items, blockers, bell), register/ layout pieces, ui/ primitives
@@ -304,7 +305,8 @@ CI runs `lint`, `typecheck` and `test` in one job and `test:e2e` in another, eac
 │       ├── scheduler/      runDueChecks and the digests
 │       ├── db/             Drizzle client and schema
 │       ├── authz.ts        the can() permission module
-│       ├── api-token-auth.ts  Bearer token -> actor, for AI assistants
+│       ├── api-token-auth.ts  personal `dct_` token -> actor, for AI assistants
+│       ├── oauth-token-auth.ts  OAuth `dca_` access token -> actor, for connected apps
 │       ├── mcp/            the MCP server: tools wrapping the queries and services
 │       ├── work-item-visibility.ts  who sees which work items
 │       └── time.ts         timezone and working-day helpers
